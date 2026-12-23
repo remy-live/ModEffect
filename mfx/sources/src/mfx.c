@@ -73,6 +73,7 @@
 #include "lv2-hmi.h"
 #include "control-input-port-change-request.h"   /* kx: write back into our own ports (EQ10 recipe) */
 #include "tuner_core.h"
+#include "mc6-feedback.h"                            /* BUILD71: the controller follows the Dwarf */
 #include "mfx-screen-types.h"                       /* the drawn screen (aLabs HMI widgets) */
 #include <lv2/state/state.h>
 #include <lv2/urid/urid.h>
@@ -260,6 +261,36 @@ enum {
     P_SCENE_TEMPO1,
     P_SCENE_TEMPO2,
     P_SCENE_TEMPO3,  /* 134 */
+    P_SCENE_NEXT,    /* 135 BUILD62: short = next saved scene, held = save */
+    P_NAV2,          /* 136 BUILD64: Switch 1 again, for the Dwarf's second page */
+    P_VALIDATE2,     /* 137 BUILD64: Switch 2 again */
+    P_WEB_NAV,       /* 138 BUILD67: the web page's own feet and encoders */
+    P_WEB_VALIDATE,
+    P_WEB_ENC1,
+    P_WEB_ENC2,
+    P_WEB_ENC3,
+    P_WEB_WATCH,     /* 143 heartbeat of the web page */
+    P_SCR0,          /* 144..175 OUTPUT: the drawn screen, for the web page */
+    P_SCR_LAST = P_SCR0 + 31,
+    P_TUNER_NAV,     /* 176 BUILD68: off = NAV skips the tuner */
+    P_MC_MIDI,       /* 177 BUILD71, atom OUTPUT: feedback to a Morningstar controller */
+    P_MC_CH,         /* 178 its channel */
+    P_MC_DRIVE,      /* 179..187 the preset letter that shows each effect, 0 = none */
+    P_MC_FUZZ,
+    P_MC_CHORUS,
+    P_MC_DELAY,
+    P_MC_SOLO,
+    P_MC_TREM,
+    P_MC_OCTAVE,
+    P_MC_AMP,
+    P_MC_REVERB,
+    P_MC_TEST,       /* 188 any change: say everything again */
+    P_MC_DIAG,       /* 189 OUTPUT: messages sent */
+    P_PN_SHOW,       /* 190 show the page name when its page appears */
+    P_PN1_0,         /* 191..206 the name of screen 1, one character a port */
+    P_PN1_LAST = P_PN1_0 + 15,
+    P_PN2_0,         /* 207..222 the name of screen 2 */
+    P_PN2_LAST = P_PN2_0 + 15,
     N_PORTS
 };
 
@@ -286,10 +317,11 @@ static const char *slot_name(int s)
     return s == SLOT_TUNER ? "TUNER" : (s == SLOT_AMP ? AMP_SLOT_NAME
          : (s == SLOT_REVERB ? "REVERB" : FX_NAME[s]));
 }
+/* BUILD58 and later: one colour says one thing on every pedal of the board.
+   Green = this effect plays. (They each had their own colour before.) */
 static const LV2_HMI_LED_Colour FX_COLOUR[N_FX] = {
-    LV2_HMI_LED_Colour_Red, LV2_HMI_LED_Colour_Yellow,
-    LV2_HMI_LED_Colour_Cyan, LV2_HMI_LED_Colour_Green,
-    LV2_HMI_LED_Colour_Magenta, LV2_HMI_LED_Colour_White, LV2_HMI_LED_Colour_Blue
+    LV2_HMI_LED_Colour_Green, LV2_HMI_LED_Colour_Green, LV2_HMI_LED_Colour_Green, LV2_HMI_LED_Colour_Green,
+    LV2_HMI_LED_Colour_Green, LV2_HMI_LED_Colour_Green, LV2_HMI_LED_Colour_Green
 };
 static const uint32_t FX_ON_PORT[N_FX] = { P_DRIVE_ON, P_FUZZ_ON, P_CHORUS_ON, P_DELAY_ON, P_SOLO_ON, P_TREM_ON, P_OCT_ON };
 static inline bool has_tempo(int fx) { return fx == FX_DELAY || fx == FX_TREM; }
@@ -1129,6 +1161,7 @@ typedef struct Mfx {
        amplifier is not something you switch off inside a song, you change it */
     /* state */
     LV2_URID urid_state, urid_chunk;
+    Mc6      mc6;                    /* BUILD71 */
     MfxImage img_in;                 /* written by restore(), applied by run() */
     volatile int img_ready;
 
@@ -2231,6 +2264,9 @@ static void adopt_extras(Mfx *m)
     /* the web switch */
     {   float rv = *m->port[P_RV_ON];
         if (rv != m->last[P_RV_ON]) { m->last[P_RV_ON] = rv; m->rev_on = rv > 0.5f; m->display_dirty = true; } }
+    /* BUILD71: the amp has its switch too, read the same way: its level is the state */
+    {   float av = *m->port[P_AMP_ON];
+        if (av != m->last[P_AMP_ON]) { m->last[P_AMP_ON] = av; m->amp_on = av > 0.5f; m->display_dirty = true; } }
 }
 
 static void amp_goto(Mfx *m, int v);
@@ -2899,6 +2935,15 @@ static void read_controls(Mfx *m, uint32_t nframes)
            step of navigation — pointing destroys nothing, so it costs the
            toggle nothing and a latched web source is unaffected. */
         float fv = *m->port[p];
+        /* BUILD71: a port no footswitch of the Dwarf holds is driven by MIDI or the
+           web page, which send a state, not a press: its level is the state */
+        if (!m->disp[D_DRIVE + i].addr) {
+            if (fv != m->last[p]) {
+                m->last[p] = fv;
+                if (m->fx_live[i] && m->fx_on[i] != (fv > 0.5f)) toggle_fx(m, i);
+            }
+            continue;
+        }
         if (fv > 0.5f && m->last[p] <= 0.5f) { m->fx_press_time[i] = m->now; m->fx_fired[i] = false; }
         if (fv > 0.5f && !m->fx_fired[i] &&
             m->now + nframes - m->fx_press_time[i] >= (uint64_t)(LONG_MS * 0.001f * m->fs)) {
@@ -3034,6 +3079,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
             LV2_URID_Map *map = (LV2_URID_Map *)features[i]->data;
             m->urid_state = map->map(map->handle, MFX_URI "#state");
             m->urid_chunk = map->map(map->handle, LV2_ATOM__Chunk);
+            mc6_init(&m->mc6, map);
         } else if (!strcmp(features[i]->URI, ALABS_HMI__WidgetDraw) && features[i]->data) {
             const ALABS_HMI_WidgetDraw *wd = (const ALABS_HMI_WidgetDraw *)features[i]->data;
             if (wd->size >= ALABS_HMI_WIDGETDRAW_SIZE_BASE && wd->draw_bitmap) m->scr.draw = wd;
@@ -3069,6 +3115,9 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
     m->dummy[P_AMP_BASS] = 0.5f; m->dummy[P_AMP_TREBLE] = 0.5f; m->dummy[P_AMP_PRESENCE] = 0.4f;
     m->dummy[P_AMP_MASTER] = 0.75f; m->dummy[P_AMP_BRIGHT] = 0.55f;
     m->dummy[P_ENC4] = m->dummy[P_ENC5] = m->dummy[P_ENC6] = 0.5f;
+    m->dummy[P_WEB_ENC1] = m->dummy[P_WEB_ENC2] = m->dummy[P_WEB_ENC3] = 0.5f;
+    m->dummy[P_TUNER_NAV] = 1.0f;
+    m->dummy[P_MC_CH] = 16.0f;
     m->enc_fx = -1;
     for (int e = 0; e < 2 * N_ENC; ++e) m->enc_notch[e] = NOTCH_GUESS;
 
@@ -3166,6 +3215,7 @@ static void connect_port(LV2_Handle inst, uint32_t port, void *data)
 {
     Mfx *m = (Mfx *)inst;
     if (port >= N_PORTS) return;
+    if (port == P_MC_MIDI) { m->mc6.out = (LV2_Atom_Sequence *)data; return; }   /* the only port that is not a float */
     m->port[port] = data ? (float *)data : &m->dummy[port];
 }
 
@@ -3219,10 +3269,43 @@ static inline double now_us(void)
     return (double)t.tv_sec * 1e6 + (double)t.tv_nsec * 1e-3;
 }
 
+/* BUILD71: an effect turned on from the feet or by a scene moves its ON port too, so
+   the web button, the MIDI assignment and the saved pedalboard hold the true state.
+   Only where the port's level IS the state: a port held by a Dwarf footswitch carries
+   presses, and a value written there would be read as one. */
+static void sync_on_ports(Mfx *m)
+{
+    for (int i = 0; i < N_FX; ++i) {
+        const uint32_t p = FX_ON_PORT[i];
+        if (m->disp[D_DRIVE + i].addr) continue;
+        m->shadow[p] = *m->port[p];
+        push_port(m, p, m->fx_on[i] ? 1.0f : 0.0f);
+    }
+    m->shadow[P_AMP_ON] = *m->port[P_AMP_ON];
+    push_port(m, P_AMP_ON, m->amp_on ? 1.0f : 0.0f);
+    m->shadow[P_RV_ON] = *m->port[P_RV_ON];
+    push_port(m, P_RV_ON, m->rev_on ? 1.0f : 0.0f);
+}
+
+/* BUILD71: the controller's switches, in the order of their ports */
+static void mc_feedback(Mfx *m)
+{
+    int letter[N_FX + 2];
+    bool on[N_FX + 2];
+    for (int k = 0; k < N_FX; ++k) on[k] = m->fx_on[k];
+    on[N_FX] = m->amp_on;
+    on[N_FX + 1] = m->rev_on;
+    for (int k = 0; k < N_FX + 2; ++k) letter[k] = (int)(*m->port[P_MC_DRIVE + k] + 0.5f);
+    mc6_feedback(&m->mc6, (double)m->now / m->fs, (int)(*m->port[P_MC_CH] + 0.5f), letter, on, N_FX + 2,
+                 *m->port[P_MC_TEST]);
+}
+
 static void run(LV2_Handle inst, uint32_t nframes)
 {
     const double t_enter = now_us();
     Mfx *m = (Mfx *)inst;
+    mc6_begin_block(&m->mc6);
+    *m->port[P_MC_DIAG] = (float)m->mc6.sent;
     const float *in = m->port[P_IN];
     float *out = m->port[P_OUT];
     if (out == &m->dummy[P_OUT] || in == &m->dummy[P_IN]) {
@@ -3631,6 +3714,8 @@ screen:
     }
     *m->port[P_DL_TIME_OUT] = m->dl_time_target_ms;
     m->now += nframes;
+    sync_on_ports(m);
+    mc_feedback(m);
 
     m->cpu_nframes = nframes;
     { bool show = *m->port[P_CPU_SHOW] > 0.5f;

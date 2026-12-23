@@ -26,8 +26,24 @@
 - Son, effet tenu allumé, contre le B57 : solo identique ; chorus = gain pur +1,60 dB ;
   drive, fuzz, delay, trémolo, octave, ampli, réverbe diffèrent (niveaux et réglages).
 
+## Fait et vérifié contre le B77 (23/12/2026)
+
+- Ports 135..222 déclarés (`mfx.c`, énumération des ports).
+- `mc6-feedback.h` : retour vers le MC6. Sur 8 scénarios (`bench/mcs_*.txt`, `mc2.txt`, `nav1.txt`),
+  les messages MIDI et `mc_diag` sont identiques au B77.
+- Switches dédiés lus en niveau quand aucun footswitch du Dwarf ne les tient ; `amp_on` et
+  `reverb_on` toujours en niveau.
+- Réécriture des ports ON (`sync_on_ports`) : mêmes demandes à l'hôte, dans le même ordre.
+- LEDs : vert pour tout effet allumé.
+
+## Observé, pas encore reproduit
+
+- VALIDATE agit au **relâchement** (barre de progression `=....` pendant l'appui) ; le B57 agit à l'appui.
+- Plus de popup « BUILD nn » au démarrage.
+- Ampli et réverbe : LED verte ; accordeur : LED rouge.
+
 ## À faire
 
-1. Ports 135..222 et descripteur. 2. MC6. 3. Lecture en niveau des switches non adressés.
-4. Écran 1. 5. Écran 2 et ses switches. 6. Scènes et noms. 7. Miroir web. 8. Noms de page.
+1. Descripteur et interface web du bundle. 2. Gestes des deux switches (relâchement, appuis longs).
+3. Popup de démarrage, LEDs restantes. 4. Écran 1. 5. Écran 2 et ses switches. 6. Scènes et noms. 7. Miroir web. 8. Noms de page.
 9. Son de chaque effet. 10. MFX Acoustic B32. 11. Tests, vérificateur, livraison.
