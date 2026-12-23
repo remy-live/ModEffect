@@ -1880,6 +1880,12 @@ static inline bool take_token(Mfx *m)
     return true;
 }
 
+/* one of the two drawn screens is up on the Dwarf: the firmware's own labels are hidden */
+static int screen_drawn(const Mfx *m)
+{
+    return ms_visible(&m->scr) || ms_visible(&m->scr2);
+}
+
 static void send_led(Mfx *m, Disp *d)
 {
     if (!m->hmi || !d->addr || d->no_led || !(caps_of(d) & LV2_HMI_AddressingCapability_LED)) return;
@@ -1919,7 +1925,7 @@ static void send_display(Mfx *m, Disp *d)
         d->led_blink_ms != d->c_led_blink_ms)
         send_led(m, d);
     if (m->freeze_smp) return;                /* a popup is showing: text and bars stay home */
-    if (ms_visible(&m->scr)) return;          /* the drawn screen covers it all: LEDs only */
+    if (screen_drawn(m)) return;              /* a drawn screen covers it all: LEDs only */
     if ((caps & LV2_HMI_AddressingCapability_Label) && strcmp(d->label, d->c_label)) {
         if (!take_token(m)) return;
         h->set_label(h->handle, d->addr, d->label);
@@ -3964,7 +3970,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
 screen:
     /* --- the drawn screen: its own pace, its own budget (TRIO's) --- */
     {
-        const int vis = ms_visible(&m->scr);
+        const int vis = screen_drawn(m);
         if (!vis && m->scr.was_visible) {
             /* it went away: the firmware's screen starts again from nothing */
             for (int i = 0; i < N_DISP; ++i) { forget_cache(&m->disp[i]); m->disp[i].led_dirty = true; }
@@ -3972,7 +3978,7 @@ screen:
         }
         m->scr.was_visible = vis;
         if (!vis) { m->scr.msg_t = 0.0; m->scr.p2_t = 0.0; }   /* nothing stale on the next showing */
-        if (vis) ms_tick(&m->scr, m, (double)nframes / (double)fs);
+        if (ms_visible(&m->scr)) ms_tick(&m->scr, m, (double)nframes / (double)fs);
         if (ms_visible(&m->scr2)) ms_tick(&m->scr2, m, (double)nframes / (double)fs);
     }
     /* --- the same screen on the web page: fast while the page beats --- */
@@ -4029,9 +4035,9 @@ screen:
                 const Disp *d = &m->disp[i];
                 if (d->addr && (strcmp(d->label, d->c_label) || strcmp(d->value, d->c_value))) pending_text = true;
             }
-            if (pending_text && ++m->popup_wait_ticks < 6 && !ms_visible(&m->scr)) goto after_popup;   /* let the faces go out first */
+            if (pending_text && ++m->popup_wait_ticks < 6 && !screen_drawn(m)) goto after_popup;   /* let the faces go out first */
             m->popup_pending = false;
-            if (ms_visible(&m->scr)) goto after_popup;   /* drawn as a banner instead */
+            if (screen_drawn(m)) goto after_popup;       /* drawn as a banner instead */
             m->hmi->popup_message(m->hmi->handle, m->popup_addr, LV2_HMI_Popup_Style_Normal,
                                   m->popup_title, m->popup_body);
             m->freeze_smp = (uint32_t)(POPUP_FREEZE_S * fs);

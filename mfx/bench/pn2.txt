@@ -1,0 +1,67 @@
+addr 2
+addr 25
+set 191 82
+set 192 72
+set 193 89
+set 194 84
+set 195 72
+set 196 77
+set 190 1
+run 0.5
+show screen 1 128 64
+show screen2 2 128 64
+run 0.9
+run 0.04
+snap m01
+run 0.04
+snap m02
+run 0.04
+snap m03
+run 0.04
+snap m04
+run 0.04
+snap m05
+run 0.04
+snap m06
+run 0.04
+snap m07
+run 0.04
+snap m08
+run 0.04
+snap m09
+run 0.04
+snap m10
+run 0.04
+snap m11
+run 2
+set 192 73
+run 0.9
+run 0.04
+snap m12
+run 0.04
+snap m13
+run 0.04
+snap m14
+run 0.04
+snap m15
+run 0.04
+snap m16
+run 0.04
+snap m17
+run 0.04
+snap m18
+run 0.04
+snap m19
+run 0.04
+snap m20
+run 0.04
+snap m21
+run 0.04
+snap m22
+run 1
+set 190 0
+run 0.3
+snap m23
+set 190 1
+run 0.3
+snap m24

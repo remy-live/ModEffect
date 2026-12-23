@@ -87,6 +87,10 @@ typedef struct {
     char    msg_title[12], msg_body[16];
     double  msg_t;
 
+    /* the page's name, shown when the page appears or the name changes */
+    char    name[17];
+    double  name_t;
+
     /* page 2: the encoders 4-6 have no room on the drawn screen, a banner
        shows the one that just moved */
     float   p2_last[3], p1_last[3];

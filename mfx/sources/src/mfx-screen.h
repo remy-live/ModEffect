@@ -48,14 +48,6 @@ static inline float ms_absf(float x) { return x < 0.0f ? -x : x; }
 
 /* ------------------------------------------------------------ text ------ */
 
-/* append, never past the buffer */
-static void ms_cat(char* d, const char* a, int cap)
-{
-    int n = (int)strlen(d);
-    for (int i = 0; a && a[i] && n < cap - 1; i++) d[n++] = a[i];
-    d[n] = 0;
-}
-
 /* ------------------------------------------------------------ knobs ----- */
 
 enum { LOOK_SKIRT = 0, LOOK_CHROME, LOOK_DARK };
@@ -187,53 +179,30 @@ static void ms_overlays(MfxScreen* s, const Mfx* m)
         ms_banner(s, s->msg_title, s->msg_body, NULL, -1.0f);
         return;
     }
-    if (s->p2_t > 0.0) {
-        const Disp *d4 = &m->disp[D_ENC4], *d5 = &m->disp[D_ENC5], *d6 = &m->disp[D_ENC6];
-        char t[28] = "", b[28] = "", u[28] = "";
-        if (s->p2_which == 2) {
-            ms_cat(t, d6->label, 28); ms_cat(t, " ", 28); ms_cat(t, d6->unit, 28);
-            ms_cat(b, d6->value, 28);
-            ms_banner(s, t, b, NULL, -1.0f);
-        } else if (!strcmp(d4->label, "EFFECT")) {
-            ms_cat(t, "EFFECT ", 28); ms_cat(t, d4->unit, 28);
-            ms_cat(b, d4->value, 28);
-            ms_cat(u, d5->label, 28); ms_cat(u, " ", 28); ms_cat(u, d5->value, 28);
-            ms_banner(s, t, b, u, -1.0f);
-        } else {
-            ms_cat(t, d4->label, 28); ms_cat(t, " ", 28); ms_cat(t, d4->unit, 28);
-            ms_cat(b, d5->value, 28);
-            if (d5->unit[0]) { ms_cat(b, " ", 28); ms_cat(b, d5->unit, 28); }
-            ms_banner(s, t, b, NULL, d5->indicator);
-        }
-    }
 }
 
 /* ------------------------------------------------------------ footer ---- */
 
 /* ------------------------------------------------------------ moving --- */
 
-static int ms_nav_style(const Mfx* m)
-{
-    int v = (int)(*m->port[P_SCREEN_NAV] + 0.5f);
-    return v < NAV_ZOOM || v > NAV_DIRECT ? NAV_ZOOM : v;
-}
-
-static int ms_page2_ok(const Mfx* m)
-{
-#ifdef MFX_SCREEN_ED
-    /* the tuner slot has a back too: which effect is in the cycle */
-    return m->pair_state == PAIR_OFF && !m->tuner_on && (m->sel == SLOT_TUNER || extra_count(m) > 0);
-#else
-    return m->pair_state == PAIR_OFF && !m->tuner_on && m->sel != SLOT_TUNER && extra_count(m) > 0;
-#endif
-}
-
 static void ms_page(MfxScreen* s, const Mfx* m);
+
+/* the page's name, over everything: a lit tab hanging from the top */
+static void ms_name_tag(MfxScreen* s)
+{
+    const int w = ru_width(RU_F57, s->name) + 10, x = 64 - (w + 1) / 2;
+    ru_rect(&s->cv, x - 1, 0, w + 2, 12, RU_DARK);
+    ru_rect(&s->cv, x, 0, w, 10, RU_LIT);
+    ru_rect(&s->cv, x + 1, 10, w - 2, 1, RU_LIT);
+    ru_text_c(&s->cv, RU_F57, 64, 2, s->name, RU_DARK);
+}
+
 
 static void ms_render(MfxScreen* s, const Mfx* m)
 {
     ru_begin(&s->cv, s->cur, s->list + 4);
     ms_page(s, m);
+    if (s->name_t > 0.0 && s->name[0]) ms_name_tag(s);
     if (ru_seal(&s->cv, s->list)) memcpy(s->web, s->list, sizeof s->web);   /* a whole list: the page may have it */
 }
 
@@ -326,6 +295,46 @@ static void ms_flush(MfxScreen* s, ALABS_HMI_Widget wh, int mandatory)
 
 /* the clocks and the things the screen notices by itself: an amp change
    (the slide), a page-2 encoder that moved (the banner) */
+/* The page's name ("RHYTHM", "FINE SET"...), written on the web page of the
+   pedal, one character a port. Shown for a moment on top of the screen when
+   the page appears (port pn_show) and whenever the name changes. */
+#define MS_NAME_S   1.0
+#define MS_NAME_N   16
+
+static void ms_name_read(const Mfx* m, int second, char out[MS_NAME_N + 1])
+{
+    const uint32_t first = second ? P_PN2_0 : P_PN1_0;
+    int n = 0;
+    for (; n < MS_NAME_N; ++n) {
+        const int c = (int)(*m->port[first + (uint32_t)n] + 0.5f);
+        if (c < 32 || c > 126) break;
+        out[n] = (char)c;
+    }
+    while (n > 0 && out[n - 1] == ' ') --n;
+    out[n] = 0;
+}
+
+/* ---- the cadence of the pictures ----
+   Carried over from the B57 as the B77 still has it: the state of the old
+   animated screen (zoom between effects, amp slide, back of the pedal). Nothing
+   of it is drawn any more, but it still decides WHEN a picture is drawn after
+   the cursor moves (fewer pictures while "it moves"), and the web page's list
+   follows that pace. Kept for identity with the B77; a candidate for removal
+   once Rémy agrees the pace may change. */
+static int ms_nav_style(const Mfx* m)
+{
+    int v = (int)(*m->port[P_SCREEN_NAV] + 0.5f);
+    return v < NAV_ZOOM || v > NAV_DIRECT ? NAV_ZOOM : v;
+}
+static int ms_page2_ok(const Mfx* m)
+{
+#ifdef MFX_SCREEN_ED
+    /* the tuner slot has a back too: which effect is in the cycle */
+    return m->pair_state == PAIR_OFF && !m->tuner_on && (m->sel == SLOT_TUNER || extra_count(m) > 0);
+#else
+    return m->pair_state == PAIR_OFF && !m->tuner_on && m->sel != SLOT_TUNER && extra_count(m) > 0;
+#endif
+}
 static void ms_watch(MfxScreen* s, const Mfx* m, double dt, int fresh)
 {
     s->clock += dt;
@@ -418,6 +427,19 @@ static void ms_watch(MfxScreen* s, const Mfx* m, double dt, int fresh)
         if (d < 0.03f && d > -0.03f) s->cam = (float)m->sel;
     }
     if (s->scr_t > 0.0) { s->scr_t -= dt; if (s->scr_t < 0.0) s->scr_t = 0.0; }
+
+    /* the page's name: when the page appears, and when the name changes */
+    {
+        char name[MS_NAME_N + 1];
+        if (s->name_t > 0.0) { s->name_t -= dt; if (s->name_t < 0.0) s->name_t = 0.0; }
+        ms_name_read(m, s->second, name);
+        if (strcmp(name, s->name)) {
+            memcpy(s->name, name, sizeof s->name);
+            s->name_t = MS_NAME_S;
+        }
+        /* a page that appears: one picture more (measured on the B77, not read in it) */
+        if (fresh) s->name_t = *m->port[P_PN_SHOW] > 0.5f ? MS_NAME_S + MS_PERIOD_S : 0.0;
+    }
 }
 
 static int ms_moving(const MfxScreen* s, const Mfx* m)
