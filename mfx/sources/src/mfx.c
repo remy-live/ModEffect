@@ -1276,6 +1276,9 @@ typedef struct Mfx {
        amplifier is not something you switch off inside a song, you change it */
     /* state */
     LV2_URID urid_state, urid_chunk;
+    LV2_URID urid_names;             /* the names of the scenes, a property of their own (BUILD75) */
+    char     names_in[N_SCENE][SCENE_NAME_N + 1];   /* restored by the host's thread, taken by run() */
+    int      names_ready;
     Mc6      mc6;                    /* BUILD71 */
     MfxImage img_in;                 /* written by restore(), applied by run() */
     volatile int img_ready;
@@ -2490,7 +2493,8 @@ static void scene_load(Mfx *m, int k)
         push_port(m, P_DL_TIME, t);
     }
     m->scene_cur = k + 1;
-    snprintf(b, sizeof b, "%d", k + 1);
+    if (m->scene_name[k][0]) snprintf(b, sizeof b, "%s", m->scene_name[k]);   /* by its name when it has one */
+    else snprintf(b, sizeof b, "%d", k + 1);
     request_popup(m, D_NAV, "SCENE", b);
     m->display_dirty = true;
     for (int i = 0; i < N_DISP; ++i) m->disp[i].led_dirty = true;
@@ -3367,6 +3371,9 @@ static LV2_State_Status mfx_save(LV2_Handle inst, LV2_State_Store_Function store
     }
     memcpy(img.amp_set, m->amp_set, sizeof img.amp_set);
     memcpy(img.pval, m->pval, sizeof img.pval);
+    if (m->urid_names)
+        store(h, m->urid_names, m->scene_name, sizeof m->scene_name, m->urid_chunk,
+              LV2_STATE_IS_POD | LV2_STATE_IS_PORTABLE);
     return store(h, m->urid_state, &img, sizeof img, m->urid_chunk,
                  LV2_STATE_IS_POD | LV2_STATE_IS_PORTABLE);
 }
@@ -3378,6 +3385,15 @@ static LV2_State_Status mfx_restore(LV2_Handle inst, LV2_State_Retrieve_Function
     (void)flags; (void)features;
     Mfx *m = (Mfx *)inst;
     if (!m->urid_state) return LV2_STATE_ERR_NO_FEATURE;
+    if (m->urid_names) {             /* the scene names: all four or nothing */
+        size_t nsize = 0; uint32_t ntype = 0, nfl = 0;
+        const void *names = retrieve(h, m->urid_names, &nsize, &ntype, &nfl);
+        if (names && nsize == sizeof m->names_in) {
+            memcpy(m->names_in, names, sizeof m->names_in);
+            for (int k = 0; k < N_SCENE; ++k) m->names_in[k][SCENE_NAME_N] = 0;
+            m->names_ready = 1;
+        }
+    }
     size_t size = 0; uint32_t type = 0, fl = 0;
     const void *data = retrieve(h, m->urid_state, &size, &type, &fl);
     if (!data || size < 5 * sizeof(uint32_t)) return LV2_STATE_ERR_NO_PROPERTY;
@@ -3418,6 +3434,11 @@ static const LV2_State_Interface STATE_IFACE = { mfx_save, mfx_restore };
    taken for a fresh hand on the web. */
 static void apply_image(Mfx *m)
 {
+    if (m->names_ready) {
+        memcpy(m->scene_name, m->names_in, sizeof m->scene_name);
+        m->names_ready = 0;
+        m->display_dirty = true;
+    }
     if (!m->img_ready) return;
     const MfxImage *img = &m->img_in;
     m->amp_cur = img->amp_cur >= 0 && img->amp_cur < AMP_N ? img->amp_cur : 0;
@@ -3460,6 +3481,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
             LV2_URID_Map *map = (LV2_URID_Map *)features[i]->data;
             m->urid_state = map->map(map->handle, MFX_URI "#state");
             m->urid_chunk = map->map(map->handle, LV2_ATOM__Chunk);
+            m->urid_names = map->map(map->handle, MFX_URI "#scene_names");
             mc6_init(&m->mc6, map);
             wm_init(&m->web);
         } else if (!strcmp(features[i]->URI, ALABS_HMI__WidgetDraw) && features[i]->data) {

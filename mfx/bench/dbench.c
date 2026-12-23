@@ -22,7 +22,15 @@ static float ctl[MAXP]; static char kind[MAXP], dir[MAXP]; static int np;
 static float* ab[MAXP]; static uint8_t* mb[MAXP];
 static uint8_t fb[8][64][128]; static int fbw[8], fbh[8];
 static char uris[512][200]; static int nuri;
+/* state: `save path` writes what the plugin stores (key URI, type URI, size, bytes in hex, one property a line);
+   `load path` gives it back */
+#include "lv2/state/state.h"
+static FILE* st_out; static char st_keys[8][200]; static unsigned char st_data[8][8192]; static size_t st_size[8]; static int st_n;
 static LV2_URID map(LV2_URID_Map_Handle h, const char* u) { for (int i = 0; i < nuri; ++i) if (!strcmp(uris[i], u)) return i + 1; snprintf(uris[nuri], 200, "%s", u); return ++nuri; }
+static LV2_State_Status st_store(LV2_State_Handle h, uint32_t key, const void* v, size_t size, uint32_t type, uint32_t flags) {
+  fprintf(st_out, "%s %s %zu ", uris[key - 1], uris[type - 1], size); for (size_t i = 0; i < size; ++i) fprintf(st_out, "%02x", ((const unsigned char*)v)[i]); fprintf(st_out, "\n"); return LV2_STATE_SUCCESS; }
+static const void* st_retrieve(LV2_State_Handle h, uint32_t key, size_t* size, uint32_t* type, uint32_t* flags) {
+  for (int i = 0; i < st_n; ++i) if (!strcmp(st_keys[i], uris[key - 1])) { *size = st_size[i]; *type = map(NULL, LV2_ATOM__Chunk); *flags = 3; return st_data[i]; } return NULL; }
 static FILE* hlog; static long ts;
 static void db(ALABS_HMI_WidgetDraw_Handle h, ALABS_HMI_Widget w, uint16_t x, uint16_t y, uint16_t W, uint16_t H, const uint8_t* b)
 { if (getenv("DRAWLOG")) fprintf(stderr, "D %ld %u %u %u %u\n", ts, (unsigned)x, (unsigned)y, (unsigned)W, (unsigned)H); long id = (long)w; if (id < 0 || id > 7) return; int st = (W + 7) / 8;
@@ -77,6 +85,10 @@ int main(int argc, char** argv)
     if (!strcmp(cmd, "set")) { int i; float v; sscanf(line, "%*s %d %f", &i, &v); if (i < np) ctl[i] = v; }
     else if (!strcmp(cmd, "addr")) { int i; sscanf(line, "%*s %d", &i); static LV2_HMI_AddressingInfo inf; inf.caps = 7; inf.label = "X"; inf.max = 1; inf.steps = 201; if (pn && i < np) pn->addressed(h, i, (LV2_HMI_Addressing)(long)(1000 + i), &inf); }
     else if (!strcmp(cmd, "show")) { long id; int w, hh; sscanf(line, "%*s %99s %ld %d %d", a1, &id, &w, &hh); ALABS_HMI_WidgetArea ar; ar.size = sizeof ar; ar.width = w; ar.height = hh; ar.pixelFormat = 0; fbw[id] = w; fbh[id] = hh; memset(fb[id], 0, sizeof fb[id]); if (wn) wn->widget_shown(h, a1, (ALABS_HMI_Widget)id, &ar); }
+    else if (!strcmp(cmd, "save")) { sscanf(line, "%*s %99s", a1); const LV2_State_Interface* si = d->extension_data(LV2_STATE__interface); st_out = fopen(a1, "w"); if (si && st_out) si->save(h, st_store, NULL, 3, NULL); if (st_out) fclose(st_out); }
+    else if (!strcmp(cmd, "load")) { sscanf(line, "%*s %99s", a1); const LV2_State_Interface* si = d->extension_data(LV2_STATE__interface); FILE* f = fopen(a1, "r"); st_n = 0; static char big[20000]; char ty[200];
+      while (f && st_n < 8 && fscanf(f, "%199s %199s %zu %19999s", st_keys[st_n], ty, &st_size[st_n], big) == 4) { for (size_t i = 0; i < st_size[st_n] && i < 8192; ++i) { unsigned v; sscanf(big + 2 * i, "%2x", &v); st_data[st_n][i] = (unsigned char)v; } ++st_n; }
+      if (f) fclose(f); if (si) si->restore(h, st_retrieve, NULL, 0, NULL); }
     else if (!strcmp(cmd, "hide")) { long id; sscanf(line, "%*s %ld", &id); if (wn) wn->widget_hidden(h, (ALABS_HMI_Widget)id); }
     else if (!strcmp(cmd, "snap")) { sscanf(line, "%*s %99s", a1); for (int id = 0; id < 8; ++id) if (fbw[id]) { snprintf(path, 300, "%s.%s.%d.pbm", argv[4], a1, id); FILE* o = fopen(path, "w"); fprintf(o, "P1\n%d %d\n", fbw[id], fbh[id]); for (int y = 0; y < fbh[id]; ++y) { for (int x = 0; x < fbw[id]; ++x) fputc(fb[id][y][x] ? '1' : '0', o); fputc('\n', o); } fclose(o); }
       if (hlog) fprintf(hlog, "--- snap %s @%ld\n", a1, ts); if (getenv("TRACE")) fprintf(stderr, "S %s\n", a1); }

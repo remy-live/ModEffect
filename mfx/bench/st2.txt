@@ -1,0 +1,21 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 0.5
+load STATE
+run 1.0
+snap ld1
+set 2 1
+run 2.2
+set 2 0
+run 0.5
+snap ld2
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+run 0.5
+snap ld3
