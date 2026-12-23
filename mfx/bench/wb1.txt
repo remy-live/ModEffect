@@ -1,0 +1,80 @@
+show screen 1 128 64
+run 1.5
+set 138 1
+run 0.3
+snap e01
+set 138 0
+run 0.3
+snap e02
+set 138 5
+run 0.3
+snap e03
+set 139 1
+run 0.3
+snap e04
+set 139 2
+run 0.3
+snap e05
+set 139 2.5
+run 0.3
+snap e06
+set 140 0.525
+run 0.3
+snap e07
+set 140 0.55
+run 0.3
+snap e08
+set 140 0.5
+run 0.3
+snap e09
+set 140 0.6
+run 0.3
+snap e10
+run 2
+snap e11
+set 141 0.475
+run 0.3
+snap e12
+set 141 0.45
+run 0.3
+snap e13
+run 2
+snap e14
+set 142 0.525
+run 0.1
+snap e15
+set 142 0.55
+run 0.1
+snap e16
+set 142 0.575
+run 0.1
+snap e17
+set 142 0.6
+run 0.1
+snap e18
+set 142 0.7
+run 0.1
+snap e19
+run 2
+snap e20
+set 140 1
+run 0.3
+snap e21
+run 2
+snap e22
+set 140 0
+run 0.3
+snap e23
+run 2
+snap e24
+set 138 6
+run 0.02
+snap e25
+set 138 7
+run 0.02
+snap e26
+set 138 8
+run 0.02
+snap e27
+run 1
+snap e28

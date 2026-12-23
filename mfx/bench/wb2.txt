@@ -1,0 +1,41 @@
+show screen 1 128 64
+run 1.5
+set 140 0.75
+run 1.5
+snap v0.75
+set 140 0.8
+run 1.5
+snap v0.8
+set 140 0.85
+run 1.5
+snap v0.85
+set 140 0.9
+run 1.5
+snap v0.9
+set 140 0.95
+run 1.5
+snap v0.95
+set 140 0.3
+run 1.5
+snap v0.3
+set 140 0.2
+run 1.5
+snap v0.2
+set 140 0.15
+run 1.5
+snap v0.15
+set 140 0.1
+run 1.5
+snap v0.1
+set 140 0.05
+run 1.5
+snap v0.05
+set 141 0.97
+run 0.2
+set 141 0.99
+run 0.2
+set 141 1.0
+run 0.3
+set 141 0.975
+run 1.5
+snap z

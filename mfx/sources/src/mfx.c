@@ -1350,6 +1350,14 @@ typedef struct Mfx {
     /* the Dwarf's second page: encoders 4-6, and the footswitches Tap and
        Scene. The first screen names its two feet after the page last touched. */
     bool     on_page2;
+    /* the web page of the pedal: its two feet (any change of the port is one
+       short press, held here for one block) and its three encoders (40
+       detents a turn; the knob is put back in the middle when it rests near
+       an end, so it never runs out) */
+    uint64_t web_foot_until[2];      /* the click is a press that lasts until then */
+    bool     web_foot[2];
+    float    web_enc_at[N_ENC];      /* the knob's position already taken into account */
+    uint64_t web_enc_moved[N_ENC];   /* when the knob last moved, however little */
     bool     scn_next_held, scn_next_fired;
     uint64_t scn_next_press_t;
     uint32_t tick_smp, tick_acc;
@@ -2628,16 +2636,14 @@ static void rev_apply(Mfx *m, int idx)
 static float foot_port(const Mfx *m, uint32_t first, uint32_t second)
 {
     const float a = *m->port[first], b = *m->port[second];
+    if (m->web_foot[first == P_NAV ? 0 : 1]) return 1.0f;      /* a click on the web page */
     return a > b ? a : b;
 }
 
-/* one fine setting turned by an encoder of the second page: `mag` is how far
-   the port moved, `dir` which way */
-static void extra_turn(Mfx *m, int e, const ParamSpec *xs, int dir, float mag)
+/* one fine setting turned by an encoder of the second page, by so many detents */
+static void extra_turn(Mfx *m, int e, const ParamSpec *xs, int dir, int detents)
 {
-    int n2 = (int)(mag / m->enc_notch[e] + 0.5f);
-    if (n2 < 1) n2 = 1;
-    if (n2 > MAX_DETENTS) n2 = MAX_DETENTS;
+    int n2 = detents;
     uint64_t since2 = m->now - m->enc_last_detent[e];
     if (xs->accel && since2 < (uint64_t)(FAST_MS * 0.001f * m->fs)) n2 *= FAST_MULT;
     m->enc_last_detent[e] = m->now;
@@ -2665,9 +2671,146 @@ static void extra_turn(Mfx *m, int e, const ParamSpec *xs, int dir, float mag)
     push_port(m, xs->port, m->pval[xs->port]);
 }
 
+/* An encoder moved by `n` detents, `dir` = +1 or -1. e: 0-2 the first page,
+   3-5 the second. The Dwarf's encoders and the web page's come through here. */
+static void encoder_turned(Mfx *m, int e, int dir, int n, int enc_fx)
+{
+    const int slot = e % N_ENC;
+    const int page = (e / N_ENC) || m->back;     /* encoders 1-3 also work the back of an effect */
+    if (e < N_ENC && m->on_page2) { m->on_page2 = false; m->display_dirty = true; }   /* a hand back on the first page */
+    if (m->scn_open && e < N_ENC) {            /* the scenes take the three encoders */
+        scenes_turn(m, slot, dir * n);
+        return;
+    }
+    if (page) {
+        /* encoder 4 picks, 5 sets, 6 takes in or out of the chain */
+        const int nx = extra_count(m);
+        if (e >= N_ENC) m->on_page2 = true;
+        if (e >= N_ENC && nx > 0 && nx <= N_ENC) {
+            /* three fine settings or fewer: one encoder each, no picking */
+            if (slot < nx) {
+                m->extra_sel_of[m->sel] = slot;
+                m->back_row[m->sel] = slot;
+                extra_turn(m, e, extra_at(m, slot), dir, n);
+            }
+            m->display_dirty = true;
+            return;
+        }
+#ifdef MFX_SCREEN_ED
+        const int brow = back_row_eff(m);
+        if (m->back && nx > 0 && slot == 0) {
+            const int tot = nx + 3;
+            int r = (brow + dir + tot) % tot;
+            m->back_row[m->sel] = r;
+            if (r < nx) m->extra_sel_of[m->sel] = r;
+        } else if (m->back && nx > 0 && slot == 1 && brow >= nx && brow < nx + 3) {
+            /* a chain line: CHAIN in / out, CYCLE shown / hidden, LOOPER follow / free */
+            const int sl = m->sel;
+            const bool live = slot_live(m, sl), shown = slot_visible(m, sl);
+            if (brow == nx)          chain_set(m, sl, dir > 0, shown || dir > 0);
+            else if (brow == nx + 1) chain_set(m, sl, live, dir > 0);
+            else if (sl <= N_FX + 1) {
+                const uint32_t fp = P_FOLLOW0 + (uint32_t)sl;
+                push_port(m, fp, dir > 0 ? 1.0f : 0.0f);
+                m->follow_shown[sl] = dir > 0 ? 2 : 1;      /* shown at once, before the host echoes */
+            }
+        } else
+#endif
+        if (slot == 0) {
+            if (nx > 0) m->extra_sel_of[m->sel] = (m->extra_sel_of[m->sel] + dir + nx) % nx;
+            else {
+                m->cfg_fx = (m->cfg_fx + dir + HUB_N) % HUB_N;
+#ifdef MFX_ACOUSTIC
+                if (m->cfg_fx == FX_FUZZ) m->cfg_fx = (m->cfg_fx + dir + HUB_N) % HUB_N;
+#endif
+            }
+        } else if (slot == 1) {
+            if (nx > 0) {
+                extra_turn(m, e, extra_at(m, m->extra_sel_of[m->sel] % nx), dir, n);
+            } else if (m->cfg_fx >= N_FX + 2) {
+                scene_save(m, m->cfg_fx - (N_FX + 2));          /* a scene row: encoder 2 stores */
+            } else {
+                const int cs = m->cfg_fx;
+                chain_set(m, cs, slot_live(m, cs), dir > 0);    /* masked or not */
+            }
+        } else if (nx == 0 && m->cfg_fx >= N_FX + 2) {
+            scene_load(m, m->cfg_fx - (N_FX + 2));              /* encoder 3 recalls */
+        } else {
+            /* encoder 6: the slot pointed at (the amp and the
+               reverb too — it used to switch the amp ON/OFF here,
+               which was another job entirely) */
+            const int t = (m->sel < SLOT_TUNER && nx > 0) ? m->sel : m->cfg_fx;
+            const bool shown = t == SLOT_AMP ? m->amp_shown : t == SLOT_REVERB ? m->rev_shown
+                             : (t >= 0 && t < N_FX ? m->fx_shown[t] : true);
+            chain_set(m, t, dir > 0, shown || dir > 0);   /* putting it back shows it */
+        }
+        if (!slot_visible(m, m->sel) && !m->back) set_sel(m, slot_step(m, m->sel, +1));   /* on its back, a hidden effect stays in hand */
+        m->display_dirty = true;
+        return;
+    }
+    const ParamSpec *s = enc_spec(m, page, slot);
+    uint64_t since = m->now - m->enc_last_detent[e];
+    if (s->accel && since < (uint64_t)(FAST_MS * 0.001f * m->fs)) n *= FAST_MULT;
+    m->enc_last_detent[e] = m->now;
+    m->pval[s->port] = p_step(s, m->pval[s->port], dir * n);
+    amp_store(m, s->port, m->pval[s->port]);   /* the amp's own slot stays the truth */
+    push_port(m, s->port, m->pval[s->port]);   /* the web knob turns, the value is saved */
+    if (m->sel != SLOT_AMP) menu_to_manual(m, enc_fx);
+    m->display_dirty = true;
+}
+
+#define WEB_CLICK_MS    60.0f      /* a click on the page: the switch down this long */
+#define WEB_DETENT      0.025f     /* 40 detents for the knob's whole travel */
+#define WEB_REST_MS     400.0f     /* still for this long: it rests */
+#define WEB_NEAR_END    0.1f       /* closer than this to an end: back to the middle */
+
+/* the web page's feet: a change of the port is a short press of the switch */
+static void web_feet(Mfx *m)
+{
+    static const uint32_t PORT[2] = { P_WEB_NAV, P_WEB_VALIDATE };
+    for (int k = 0; k < 2; ++k) {
+        const float v = *m->port[PORT[k]];
+        if (!m->first_run && v != m->last[PORT[k]] && !m->web_foot[k])
+            m->web_foot_until[k] = m->now + (uint64_t)(WEB_CLICK_MS * 0.001f * m->fs);
+        m->web_foot[k] = m->now < m->web_foot_until[k];
+        m->last[PORT[k]] = v;
+    }
+}
+
+/* the web page's encoders: the detents turned since last time, a few a block */
+static void web_encoders(Mfx *m, int enc_fx)
+{
+    for (int e = 0; e < N_ENC; ++e) {
+        const uint32_t p = P_WEB_ENC1 + (uint32_t)e;
+        const float v = clampf(*m->port[p], 0.0f, 1.0f);
+        if (m->first_run) { m->web_enc_at[e] = v; m->last[p] = v; continue; }
+        if (v != m->last[p]) { m->web_enc_moved[e] = m->now; m->last[p] = v; }
+        if (m->pending[p]) {                                /* our own recentring is on its way to the port */
+            if (v == m->shadow[p] || m->now >= m->pending[p]) m->pending[p] = 0;
+            else continue;
+        }
+        const float away = v - m->web_enc_at[e];
+        int n = (int)((away < 0.0f ? -away : away) / WEB_DETENT + 0.5f);
+        if (n > 0) {
+            const int dir = away < 0.0f ? -1 : 1;
+            if (n > MAX_DETENTS) n = MAX_DETENTS;
+            encoder_turned(m, e, dir, n, enc_fx);
+            m->web_enc_at[e] += (float)(dir * n) * WEB_DETENT;
+            m->shadow[p] = v;                               /* the hand's value, not ours any more */
+        } else if ((v < WEB_NEAR_END || v > 1.0f - WEB_NEAR_END) &&
+                   m->now - m->web_enc_moved[e] >= (uint64_t)(WEB_REST_MS * 0.001f * m->fs)) {
+            push_port(m, p, 0.5f);
+            m->web_enc_at[e] = 0.5f;
+            m->last[p] = 0.5f;
+        }
+    }
+}
+
 static void read_controls(Mfx *m, uint32_t nframes)
 {
     float v;
+
+    web_feet(m);
 
     /* ---- delay time: adopted only when the port CHANGES ---- */
     if (m->first_run) {
@@ -2892,12 +3035,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
     for (int e = 0; e < 2 * N_ENC; ++e) {
         const int slot = e % N_ENC;
         uint32_t p = (e / N_ENC) ? (uint32_t)(P_ENC4 + slot) : DISP_PORT[D_ENC1 + slot];
-#ifdef MFX_SCREEN_ED
-        /* encoders 1-3 do it all: the front, the back (page 2), the cursor */
-        const int page = (e / N_ENC) || m->back;
-#else
-        const int page = e / N_ENC;
-#endif
         float ev = clampf(*m->port[p], 0.0f, 1.0f);
         if (!m->first_run && ev != m->last[p]) {
             float delta = ev - m->last[p];
@@ -2907,94 +3044,12 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 int n = (int)(mag / m->enc_notch[e] + 0.5f);
                 if (n < 1) n = 1;
                 if (n > MAX_DETENTS) n = MAX_DETENTS;
-                if (e < N_ENC && m->on_page2) { m->on_page2 = false; m->display_dirty = true; }   /* a hand back on the first page */
-                if (m->scn_open && e < N_ENC) {            /* the scenes take the three encoders */
-                    scenes_turn(m, slot, delta < 0 ? -n : n);
-                    m->last[p] = ev;
-                    continue;
-                }
-                if (page) {
-                    /* encoder 4 picks, 5 sets, 6 takes in or out of the chain */
-                    const int dir = delta < 0 ? -1 : 1;
-                    const int nx = extra_count(m);
-                    if (e >= N_ENC) m->on_page2 = true;
-                    if (e >= N_ENC && nx > 0 && nx <= N_ENC) {
-                        /* three fine settings or fewer: one encoder each, no picking */
-                        if (slot < nx) {
-                            m->extra_sel_of[m->sel] = slot;
-                            m->back_row[m->sel] = slot;
-                            extra_turn(m, e, extra_at(m, slot), dir, mag);
-                        }
-                        m->last[p] = ev;
-                        m->display_dirty = true;
-                        continue;
-                    }
-#ifdef MFX_SCREEN_ED
-                    const int brow = back_row_eff(m);
-                    if (m->back && nx > 0 && slot == 0) {
-                        const int tot = nx + 3;
-                        int r = (brow + dir + tot) % tot;
-                        m->back_row[m->sel] = r;
-                        if (r < nx) m->extra_sel_of[m->sel] = r;
-                    } else if (m->back && nx > 0 && slot == 1 && brow >= nx && brow < nx + 3) {
-                        /* a chain line: CHAIN in / out, CYCLE shown / hidden, LOOPER follow / free */
-                        const int sl = m->sel;
-                        const bool live = slot_live(m, sl), shown = slot_visible(m, sl);
-                        if (brow == nx)          chain_set(m, sl, dir > 0, shown || dir > 0);
-                        else if (brow == nx + 1) chain_set(m, sl, live, dir > 0);
-                        else if (sl <= N_FX + 1) {
-                            const uint32_t fp = P_FOLLOW0 + (uint32_t)sl;
-                            push_port(m, fp, dir > 0 ? 1.0f : 0.0f);
-                            m->follow_shown[sl] = dir > 0 ? 2 : 1;      /* shown at once, before the host echoes */
-                        }
-                    } else
-#endif
-                    if (slot == 0) {
-                        if (nx > 0) m->extra_sel_of[m->sel] = (m->extra_sel_of[m->sel] + dir + nx) % nx;
-                        else {
-                            m->cfg_fx = (m->cfg_fx + dir + HUB_N) % HUB_N;
-#ifdef MFX_ACOUSTIC
-                            if (m->cfg_fx == FX_FUZZ) m->cfg_fx = (m->cfg_fx + dir + HUB_N) % HUB_N;
-#endif
-                        }
-                    } else if (slot == 1) {
-                        if (nx > 0) {
-                            extra_turn(m, e, extra_at(m, m->extra_sel_of[m->sel] % nx), dir, mag);
-                        } else if (m->cfg_fx >= N_FX + 2) {
-                            scene_save(m, m->cfg_fx - (N_FX + 2));          /* a scene row: encoder 2 stores */
-                        } else {
-                            const int cs = m->cfg_fx;
-                            chain_set(m, cs, slot_live(m, cs), dir > 0);    /* masked or not */
-                        }
-                    } else if (nx == 0 && m->cfg_fx >= N_FX + 2) {
-                        scene_load(m, m->cfg_fx - (N_FX + 2));              /* encoder 3 recalls */
-                    } else {
-                        /* encoder 6: the slot pointed at (the amp and the
-                           reverb too — it used to switch the amp ON/OFF here,
-                           which was another job entirely) */
-                        const int t = (m->sel < SLOT_TUNER && nx > 0) ? m->sel : m->cfg_fx;
-                        const bool shown = t == SLOT_AMP ? m->amp_shown : t == SLOT_REVERB ? m->rev_shown
-                                         : (t >= 0 && t < N_FX ? m->fx_shown[t] : true);
-                        chain_set(m, t, dir > 0, shown || dir > 0);   /* putting it back shows it */
-                    }
-                    if (!slot_visible(m, m->sel) && !m->back) set_sel(m, slot_step(m, m->sel, +1));   /* on its back, a hidden effect stays in hand */
-                    m->last[p] = ev;
-                    m->display_dirty = true;
-                    continue;
-                }
-                const ParamSpec *s = enc_spec(m, page, slot);
-                uint64_t since = m->now - m->enc_last_detent[e];
-                if (s->accel && since < (uint64_t)(FAST_MS * 0.001f * m->fs)) n *= FAST_MULT;
-                m->enc_last_detent[e] = m->now;
-                m->pval[s->port] = p_step(s, m->pval[s->port], delta < 0 ? -n : n);
-                amp_store(m, s->port, m->pval[s->port]);   /* the amp's own slot stays the truth */
-                push_port(m, s->port, m->pval[s->port]);   /* the web knob turns, the value is saved */
-                if (m->sel != SLOT_AMP) menu_to_manual(m, enc_fx);
-                m->display_dirty = true;
+                encoder_turned(m, e, delta < 0 ? -1 : 1, n, enc_fx);
             }
         }
         m->last[p] = ev;
     }
+    web_encoders(m, enc_fx);
 
     /* ---- SELECT (encoder, absolute 1..N, reacts to changes only) ---- */
     v = *m->port[P_SELECT];
