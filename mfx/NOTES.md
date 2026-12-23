@@ -165,3 +165,7 @@ En lisant le B21 de Voice, qui partage ce code, un écart est apparu dans MFX B7
 « Show page name » coupé, le B77 n'affiche jamais l'étiquette de nom (ni quand le nom change, ni si on
 coupe pendant qu'elle est levée) ; le B78 l'affichait au changement de nom. Corrigé (`mfx-screen.h`),
 scénario `bench/pnoff.txt` ajouté : identique au B77 et au B32, ainsi que `pn1` à `pn3`.
+
+Passage complet refait sur ces sources (`bench/allboth.sh`, instants des LED compris) : écrans et
+messages identiques sur 51 scénarios sur 51 en électrique (contre le B77) et 51 sur 51 en acoustique
+(contre le B32). C'est le premier passage complet depuis les trois dernières corrections du B78.
