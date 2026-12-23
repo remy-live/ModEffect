@@ -40,35 +40,35 @@ static const NavItem NAV[] = {
     { "TEMPO",       "TEMPO",   NK_INT,     P_TEMPO,       40, 200, 1 },
     { "MODE",        "MODE",    NK_ENUM,    P_MODE,         0,   3, 1 },
     { "STYLE",       "STYLE",   NK_ENUM,    P_STYLE,        0,  23, 1 },
-    { "MESURES",     "MESURES", NK_LIST,    P_BARS,         1,   8, 1 },
-    { "TEMPS",       "TEMPS",   NK_INT,     P_SIG_NUM,      2,  12, 1 },
-    { "UNITE",       "UNITE",   NK_LIST,    P_SIG_DEN,      4,   8, 1 },
+    { "BARS",        "BARS",    NK_LIST,    P_BARS,         1,   8, 1 },
+    { "BEATS",       "BEATS",   NK_INT,     P_SIG_NUM,      2,  12, 1 },
+    { "UNIT",        "UNIT",    NK_LIST,    P_SIG_DEN,      4,   8, 1 },
     { "METRONOME",   "METRO",   NK_PCT,     P_METRO,        0,   1, 0.05f },
-    { "SOUND",       "SOUND",    NK_SND,     -1,             0,  15, 1 },
-    { "SON INCLUS",  "INCLUS",  NK_SND_ON,  5,              0,   1, 1 },
-    { "SON VOLUME",  "VOLUME",  NK_SND_PCT, 1,              0,   1, 0.05f },
-    { "SON HAUTEUR", "HAUTEUR", NK_SND_PCT, 2,            0.5f,  2, 0.05f },
-    { "SON DUREE",   "DUREE",   NK_SND_PCT, 3,              0,   1, 0.05f },
-    { "SON TIMBRE",  "TIMBRE",  NK_SND_PCT, 4,              0,   1, 0.05f },
-    { "SON GAUCHE",  "SON G",   NK_ENUM,    P_SND_L,        0,  15, 1 },
-    { "SON DROIT",   "SON D",   NK_ENUM,    P_SND_R,        0,  15, 1 },
-    { "FAVORI",      "FAVORI",  NK_INT,     P_FAV_SLOT,     1,   8, 1 },
-    { "ACCORDS",     "ACCORDS", NK_BOOL,    P_ACC_ON,       0,   1, 1 },
-    { "TONALITE",    "TONALIT", NK_ENUM,    P_KEY,          0,  23, 1 },
-    { "GRILLE",      "GRILLE",  NK_ENUM,    P_ACC_STYLE,    0,  17, 1 },
-    { "JEU",         "JEU",     NK_ENUM,    P_ACC_VOICING,  0,   7, 1 },
-    { "COULEUR",     "COULEUR", NK_ENUM,    P_ACC_COLOR,    0,   3, 1 },
-    { "PAR ACCORD",  "PAR ACC", NK_INT,     P_ACC_HOLD,     1,   4, 1 },
-    { "SYNCHRO",     "SYNCHRO", NK_ENUM,    P_SYNC,         0,   4, 1 },
-    { "PERCU MIDI",  "MIDI",    NK_BOOL,    P_PERC_MIDI,    0,   1, 1 },
+    { "SOUND",       "SOUND",   NK_SND,     -1,             0,  15, 1 },
+    { "SOUND ON",    "SND ON",  NK_SND_ON,  5,              0,   1, 1 },
+    { "SND VOLUME",  "VOLUME",  NK_SND_PCT, 1,              0,   1, 0.05f },
+    { "SND PITCH",   "PITCH",   NK_SND_PCT, 2,            0.5f,  2, 0.05f },
+    { "SND DECAY",   "DECAY",   NK_SND_PCT, 3,              0,   1, 0.05f },
+    { "SND TONE",    "TONE",    NK_SND_PCT, 4,              0,   1, 0.05f },
+    { "L SOUND",     "SND L",   NK_ENUM,    P_SND_L,        0,  15, 1 },
+    { "R SOUND",     "SND R",   NK_ENUM,    P_SND_R,        0,  15, 1 },
+    { "FAVORITE",    "FAV",     NK_INT,     P_FAV_SLOT,     1,   8, 1 },
+    { "CHORDS",      "CHORDS",  NK_BOOL,    P_ACC_ON,       0,   1, 1 },
+    { "KEY",         "KEY",     NK_ENUM,    P_KEY,          0,  23, 1 },
+    { "CHORD GRID",  "GRID",    NK_ENUM,    P_ACC_STYLE,    0,  17, 1 },
+    { "VOICING",     "VOICING", NK_ENUM,    P_ACC_VOICING,  0,   7, 1 },
+    { "COLOR",       "COLOR",   NK_ENUM,    P_ACC_COLOR,    0,   3, 1 },
+    { "BARS/CHORD",  "BAR/CHD", NK_INT,     P_ACC_HOLD,     1,   4, 1 },
+    { "SYNC",        "SYNC",    NK_ENUM,    P_SYNC,         0,   4, 1 },
+    { "PERC MIDI",   "MIDI",    NK_BOOL,    P_PERC_MIDI,    0,   1, 1 },
     { "MASTER",      "MASTER",  NK_RATIO,   P_MASTER,       0,   2, 0.05f },
 };
 #define NAV_N ((int)(sizeof(NAV) / sizeof(NAV[0])))
 
-static const char* const NAV_MODES[4] = { "PERCU", "SEQ", "RYTHMES", "FAVORIS" };
-static const char* const NAV_VOICE[8] = { "PLAQUE", "ARPEGE", "POMPE", "BASSE-ACC",
-                                          "CHARLEST", "BALLADE", "TRAVIS", "VALSE" };
-static const char* const NAV_COLOR[4] = { "TRIADE", "7E", "9E", "SUS4" };
+static const char* const NAV_MODES[4] = { "PERCU", "SEQ", "RHYTHMS", "FAVS" };
+static const char* const NAV_VOICE[8] = { "BLOCK", "ARPEGGIO", "STRUM", "BASS-CHRD",
+                                          "CHARLEST", "BALLAD", "TRAVIS", "WALTZ" };
+static const char* const NAV_COLOR[4] = { "TRIAD", "7TH", "9TH", "SUS4" };
 static const char* const NAV_SYNC[5]  = { "AUTO", "X1/2", "X1", "X2", "OFF" };
 
 static int nav_port(const Trio* t, int i)
@@ -105,9 +105,9 @@ static void nav_value(const Trio* t, int i, char* b)
     case NK_PCT: case NK_SND_PCT: case NK_RATIO:
         n = put_uint(b, 3, (unsigned)(v * 100.0f + 0.5f)); b[n] = 0; break;
     case NK_BOOL:
-        put_str(b, &n, v > 0.5f ? "OUI" : "NON", 12); b[n] = 0; break;
+        put_str(b, &n, v > 0.5f ? "YES" : "NO", 12); b[n] = 0; break;
     case NK_SND_ON:
-        put_str(b, &n, v > 0.5f ? "NON" : "OUI", 12); b[n] = 0; break;   /* le port dit MUET */
+        put_str(b, &n, v > 0.5f ? "NO" : "YES", 12); b[n] = 0; break;   /* le port dit MUET */
     case NK_SND:
         put_str(b, &n, snd_of(t->nav_snd)->name, 12); b[n] = 0; break;
     case NK_ENUM: {

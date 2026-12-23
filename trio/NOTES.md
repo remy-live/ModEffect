@@ -26,3 +26,16 @@ Sources de départ : `sources-existantes/trio/trio-ecran-BUILD38-sources`. Réf�
   Le pied gauche affiche le texte du switch droit et inversement ; « libellé valeur » si ça tient dans la
   cellule (61 / 62 px), sinon le libellé seul (lu dans le binaire, `f_16ef0`).
 - Nom de page, cadence d'envoi, état, sessions aléatoires, Makefile, tests, livraison.
+
+## Lu dans le B47 (23/12, à recoder)
+
+- Pieds de l'écran (`f_16ef0`) : `sk_bottom(gauche = texte du switch droit, droite = texte du switch gauche)`.
+- Switch droit (hit_r / sw1), dans `run` (`f_1a8d4` @2167-2204) : le temps d'appui est compté (`+13944`) et
+  tout se décide AU RELÂCHEMENT : > 5 s rien ; ≥ 3 s changement de mode (@3332) ; ≥ 1,5 s l'action longue
+  (@4146 : PAIR / CHOOSE / LOCK en PERCU, EDIT / TRANSP en SEQ, PAIR / STYLES / NONE en RHYTHMS et FAVS) ;
+  sinon l'action courte. Le B38 déclenchait l'action longue à 1,5 s pendant la tenue.
+  Pendant la tenue, l'écran annonce ce que fera le relâchement (`+13960` étape 1 « LET GO: x » avec
+  remplissage `+13964`, étape 2 le nom du mode suivant, étape 3 « mode? »).
+- Switch gauche : action longue à 1,5 s pendant la tenue, comme avant (@2126-2137 → @2589).
+- Sous-modes de paire refaits : en PERCU, pendant le choix, les deux pieds disent NEXT (chacun fait défiler
+  son son), tenir à droite = LOCK ; textes BROWSE, SELECT, LOCKED, UNDONE, REDONE, GO.

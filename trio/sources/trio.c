@@ -139,6 +139,10 @@ enum { SUB_MAIN = 0, SUB_PAIRE, SUB_TRANSPORT, SUB_SELECT };
 #define DISP_COLS     8
 #define LONG_S        1.5         /* seuil d'appui long */
 #define LONG_CEIL_S   5.0
+#define MODE_S        3.0         /* right switch held this long : next mode at release */
+#define HINT_S        0.25        /* the screen says what release will do from here */
+/* what the right switch held would do if let go now */
+enum { RS_NONE = 0, RS_LONG, RS_MODE, RS_SHORT };
 #define METRO_STRONG  12          /* COWBELL : le temps 1 */
 #define METRO_WEAK    5           /* SIDESTK : les autres temps */
 
@@ -198,17 +202,17 @@ static const Grid GRIDS[] = {
   { "BOSSA",  4, { II_, V7, I_, I_ },             { II_, V7, i_, i_ } },
   { "ROCK",   4, { I_, I_, IV_, V_ },             { i_, i_, VI_, VII_ } },
   { "BALLAD",4, { I_, vi_, IV_, V_ },            { i_, VI_, III_, VII_ } },
-  { "ANDALOU",4, { I_, VII_, VI_, V_ },           { i_, VII_, VI_, V_ } },
+  { "ANDALUS",4, { I_, VII_, VI_, V_ },           { i_, VII_, VI_, V_ } },
   { "AXE 2",  4, { vi_, IV_, I_, V_ },            { i_, VI_, III_, VII_ } },
   { "AXE 3",  4, { IV_, I_, V_, vi_ },            { VI_, III_, VII_, i_ } },
   { "AXE 4",  4, { V_, vi_, IV_, I_ },            { VII_, i_, VI_, III_ } },
-  { "DORIEN", 2, { i_, IV_ },                     { i_, IV_ } },
+  { "DORIAN", 2, { i_, IV_ },                     { i_, IV_ } },
   { "MIXO",   2, { I7, VII_ },                    { i_, VII_ } },
   { "ANATOLE",8, { I_, vi_, II_, V7, I_, vi_, II_, V7 },
                  { i_, VI_, II_, V7, i_, VI_, II_, V7 } },
   { "PACHELB",8, { I_, V_, vi_, iii_, IV_, I_, IV_, V_ },
                  { i_, VII_, VI_, III_, iv_, i_, iv_, V_ } },
-  { "AUTOMNE",8, { II_, V7, I_, IV_, viid, III7, vi_, vi_ },
+  { "AUTUMN",8, { II_, V7, I_, IV_, viid, III7, vi_, vi_ },
                  { II_, V7, i_, iv_, viid, III7, i_, i_ } },
   { "BLUES", 12, { I7, I7, I7, I7, IV7, IV7, I7, I7, V7, IV7, I7, V7 },
                  { i_, i_, i_, i_, iv_, iv_, i_, i_, v_, iv_, i_, v_ } },
@@ -258,7 +262,7 @@ static const Style STYLES[NSTYLES] = {
                KICK|SHAKER,0,SHAKER,0, RIM|SHAKER,0,SHAKER,0 } },
   { "FUNK", { KICK|SHAKER,0,SHAKER,0, SNARE|SHAKER,0,SHAKER,RIM,
               SHAKER,0,KICK|SHAKER,0, SNARE|SHAKER,0,KICK|SHAKER,0 } },
-  { "VALSE", { KICK,0,0,0, SLAP,0,0,0, SLAP,0,0,0, 0,0,0,0 } },
+  { "WALTZ", { KICK,0,0,0, SLAP,0,0,0, SLAP,0,0,0, 0,0,0,0 } },
   { "CAJON", { KICKAC|SHAKER,0,SHAKER,0, SLAP|TAMBO,0,SHAKER,0,
                KICKAC|SHAKER,0,KICKAC,0, SLAP|TAMBO,0,SHAKER,0 } },
   { "POP", { KICK|SHAKER,0,SHAKER,0, SNARE|SHAKER,0,SHAKER,0,
@@ -275,7 +279,7 @@ static const Style STYLES[NSTYLES] = {
                 SHAKER,0,0,0, KICK|RIM|SHAKER,0,SHAKER,0 } },
   { "SAMBA", { KICK|SHAKER,0,SHAKER,CONGA, SHAKER,0,KICK|SHAKER,0,
                CONGA|SHAKER,0,SHAKER,KICK, SHAKER,0,CONGA|SHAKER,SHAKER } },
-  { "MARCHE", { KICK|SNARE,0,SNARE,0, SNARE,0,SNARE,0,
+  { "MARCH", { KICK|SNARE,0,SNARE,0, SNARE,0,SNARE,0,
                 KICK|SNARE,0,SNARE,0, SNARE,SNARE,SNARE,SNARE } },
   { "COUNTRY", { KICK|SHAKER,0,SHAKER,0, RIM|SHAKER,0,SHAKER,0,
                  KICK|SHAKER,0,SHAKER,0, RIM|SHAKER,0,SHAKER,KICK } },
@@ -342,7 +346,11 @@ typedef struct {
     /* gestes */
     float prev_l, prev_r;
     double held_r, held_l;
-    int fired_r, fired_l;
+    int fired_l;
+    int r_stage;                 /* what letting go of the right switch would do now */
+    float r_fill;                /* how far the hold has gone toward the next level */
+    int lock;                    /* PERCU : a pair has been locked */
+    int lock_l, lock_r;          /* the locked pair */
     double now_s, tap_last;
     int tap_n;
     double tap_iv[3];
@@ -733,7 +741,7 @@ static void fav_to_grid(Trio* t)
         t->kx->request_change(t->kx->handle, P_BARS, (float)t->fav[f].bars);
     }
     t->tempo_set = 1; t->learn = 2;
-    flash(t, "COPIE");
+    flash(t, "COPIED");
 }
 
 static void apply_mode(Trio* t, int m)
@@ -747,7 +755,7 @@ static void apply_mode(Trio* t, int m)
         int k = t->fav[t->fav_sel].used ? t->fav_sel
               : (t->fav_cur >= 0 && t->fav[t->fav_cur].used) ? t->fav_cur : fav_first(t, t->fav_sel);
         if (k >= 0) t->fav_cur = k;
-        else { t->running = 0; flash(t, "AUCUN"); }
+        else { t->running = 0; flash(t, "NONE"); }
     }
     geom(t);
     if (from == M_RYTHME && m == M_SEQ) style_to_grid(t);
@@ -984,7 +992,7 @@ static void style_to_grid(Trio* t)
             }
         }
     }
-    flash(t, "COPIE");
+    flash(t, "COPIED");
 }
 
 static void clear_all(Trio* t)
@@ -1047,17 +1055,13 @@ static int player_can_start(Trio* t)
     if (t->mode != M_FAV) return 1;
     if (item_ok(t, t->fav_cur)) return 1;
     { int k = fav_first(t, t->fav_cur); if (k >= 0) { item_set(t, k); return 1; } }
-    flash(t, "AUCUN");
+    flash(t, "NONE");
     return 0;
 }
 static void press_left(Trio* t)
 {
     if (t->mode == M_PERCU) {
-        if (t->sub == SUB_SELECT) {                /* le gauche balaie les sons */
-            t->sel_val = (t->sel_val + 1) % NSND;
-            voice_start(t, t->sel_val);
-            return;
-        }
+        if (t->sub == SUB_SELECT) return;          /* choosing : each foot steps its sound at release */
         voice_start(t, t->inst_l);
         return;
     }
@@ -1080,7 +1084,7 @@ static void press_left(Trio* t)
             t->pattern[t->inst_l][st] = 1;
             if ((double)st >= t->step_pos) t->skip_once[t->inst_l][st] = 1;
             t->posed_at = st; t->posed_t = 1.0;
-            flash(t, "PARTI");
+            flash(t, "GO");
             return;
         }
         if (!t->running) {
@@ -1095,7 +1099,7 @@ static void press_left(Trio* t)
                 t->pattern[t->inst_l][0] = 1;
                 t->skip_once[t->inst_l][0] = 1;   /* elle vient de sonner sous le pied */
                 t->posed_at = 0; t->posed_t = 1.0;
-                flash(t, "PARTI");
+                flash(t, "GO");
                 return;
             }
             /* Sinon les deux premieres frappes DONNENT le tempo et sont
@@ -1126,7 +1130,7 @@ static void press_left(Trio* t)
                 t->pattern[t->inst_l][t->spb] = 1;
                 t->posed_at = t->spb; t->posed_t = 1.0;
                 t->led_rearm = 1;
-                flash(t, "PARTI");
+                flash(t, "GO");
                 return;
             }
         }
@@ -1173,8 +1177,20 @@ static void press_left(Trio* t)
    - en TRANSPORT et a l'arret : efface tout
    - en edition : annule la piste de l'instrument courant, et un second appui
      long la remet. Reposer un coup sur cet instrument abandonne le retour. */
+static void pair_lock(Trio* t)
+{
+    t->sub = SUB_PAIRE;
+    t->lock = 1; t->lock_l = t->inst_l; t->lock_r = t->inst_r;
+    flash(t, "LOCKED");
+}
 static void long_left(Trio* t)
 {
+    if (t->mode == M_PERCU) {
+        if (t->sub == SUB_SELECT) pair_lock(t);
+        else if (t->sub == SUB_PAIRE) { t->sub = SUB_MAIN; flash(t, "SOLO"); }
+        t->led_dirty = 1;
+        return;
+    }
     if (t->mode != M_SEQ) return;
     if (t->sub == SUB_TRANSPORT) {
         /* la tenue efface tout si l'appui est parti de l'ARRET - le play
@@ -1192,13 +1208,13 @@ static void long_left(Trio* t)
         if (t->undo_has[i]) {                       /* refaire */
             memcpy(t->pattern[i], t->undo_buf[i], sizeof(t->pattern[i]));
             t->undo_has[i] = 0;
-            flash(t, "REFAIT");
+            flash(t, "REDONE");
         } else {                                    /* annuler */
             memcpy(t->undo_buf[i], t->pattern[i], sizeof(t->pattern[i]));
             memset(t->pattern[i], 0, sizeof(t->pattern[i]));
             memset(t->skip_once[i], 0, sizeof(t->skip_once[i]));
             t->undo_has[i] = 1;
-            flash(t, "ANNULE");
+            flash(t, "UNDONE");
         }
         t->led_dirty = 1;
     }
@@ -1271,8 +1287,20 @@ static void press_right(Trio* t)
 }
 
 /* relache court a gauche : le coup pose devient definitif */
+/* the next sound that is on, stepping over the one the other foot holds */
+static int next_but(const Trio* t, int from, int other)
+{
+    int n = next_active(t, from);
+    return n == other ? next_active(t, other) : n;
+}
 static void release_left_short(Trio* t)
 {
+    if (t->mode == M_PERCU && t->sub == SUB_SELECT) {
+        t->inst_l = next_but(t, t->inst_l, t->inst_r);
+        voice_start(t, t->inst_l);
+        t->led_dirty = 1;
+        return;
+    }
     if (t->prov_inst >= 0) {
         t->undo_has[t->prov_inst] = 0;              /* on reedite : plus de refaire */
         t->prov_inst = -1;
@@ -1305,7 +1333,7 @@ static void release_right_short(Trio* t)
                 *pair_b(t) = t->sel_val;
                 t->sub = SUB_PAIRE;
                 item_set(t, *pair_a(t));           /* on repart sur le A */
-                flash(t, "PAIRE");
+                flash(t, "PAIR");
             }
         } else if (t->sub == SUB_MAIN && t->running) {   /* element suivant */
             item_set(t, item_next(t, item_cur(t)));
@@ -1319,7 +1347,7 @@ static void release_right_short(Trio* t)
     if (t->mode == M_SEQ && t->sub == SUB_TRANSPORT) {
         int f = t->fav_sel, i, k, any = 0;
         for (i = 0; i < NSND && !any; i++) for (k = 0; k < t->total_steps; k++) if (t->pattern[i][k]) { any = 1; break; }
-        if (!any) { flash(t, "RIEN"); t->save_arm_t = 0.0; return; }
+        if (!any) { flash(t, "EMPTY"); t->save_arm_t = 0.0; return; }
         if (t->save_arm_t <= 0.0) {
             t->save_arm_t = 3.0;
             flash(t, t->fav[f].used ? "ECRASE?" : "SAUVER?");
@@ -1331,7 +1359,7 @@ static void release_right_short(Trio* t)
             t->fav[f].bars = (uint8_t)(t->total_steps / t->spbar);
             t->fav[f].tempo = t->tempo;
             t->fav[f].used = 1;
-            flash(t, "SAUVE");
+            flash(t, "SAVED");
         }
         t->led_dirty = 1;
         return;
@@ -1339,16 +1367,8 @@ static void release_right_short(Trio* t)
     /* En transport le droit ne fait RIEN au clic court : l'effacement d'une
        piste se fait par l'appui long a gauche en edition, pas ici. */
     if (t->mode == M_PERCU && t->sub == SUB_SELECT) {
-        if (t->sel_stage == 0) {                   /* SOUND 1 valide */
-            t->inst_l = t->sel_val;
-            t->sel_stage = 1;
-            t->sel_val = t->inst_r;
-            flash(t, "SOUND 2");
-        } else {                                   /* SOUND 2 valide */
-            t->inst_r = t->sel_val;
-            t->sub = SUB_PAIRE;
-            flash(t, "PAIRE");
-        }
+        t->inst_r = next_but(t, t->inst_r, t->inst_l);
+        voice_start(t, t->inst_r);
         t->led_dirty = 1;
         return;
     }
@@ -1357,14 +1377,13 @@ static void release_right_short(Trio* t)
 static void long_right(Trio* t)
 {
     if (t->mode == M_PERCU) {
-        if (t->sub == SUB_SELECT) {                /* tenue longue : on renonce */
-            t->sub = SUB_MAIN;
-            flash(t, "SOLO");
-        } else {                                   /* on entre dans le choix */
-            t->sub = SUB_SELECT;
-            t->sel_stage = 0;
-            t->sel_val = t->inst_l;
-            flash(t, "SOUND 1");
+        if (t->sub == SUB_SELECT) pair_lock(t);    /* the pair chosen is kept */
+        else if (t->sub == SUB_PAIRE) { t->sub = SUB_SELECT; flash(t, "CHOOSE"); }
+        else {
+            if (t->lock) { t->inst_l = t->lock_l; t->inst_r = t->lock_r; }
+            if (t->inst_r == t->inst_l) t->inst_r = next_active(t, t->inst_l);
+            t->sub = t->lock ? SUB_PAIRE : SUB_SELECT;
+            flash(t, "PAIR");
         }
         t->led_dirty = 1;
         return;
@@ -1380,7 +1399,7 @@ static void long_right(Trio* t)
        plein choix, elle ramene au mode initial. */
     if (is_player(t)) {
         if (t->sub == SUB_MAIN) {
-            if (t->mode == M_FAV && fav_first(t, -1) < 0) { flash(t, "AUCUN"); return; }
+            if (t->mode == M_FAV && fav_first(t, -1) < 0) { flash(t, "NONE"); return; }
             t->sub = SUB_SELECT;
             t->sel_stage = 0;
             t->style_before = item_cur(t);
@@ -1394,6 +1413,21 @@ static void long_right(Trio* t)
         }
         t->led_dirty = 1;
     }
+}
+
+/* The right switch held three seconds : the next mode. The port follows, so
+   the web page and the settings list show it ; if a loop runs the mode waits
+   for the end of the cycle, as it does when the port is turned. */
+static void mode_step(Trio* t)
+{
+    static const char* const NAMES[4] = { "PERCU", "SEQ", "RHYTHMS", "FAVS" };
+    int m = ((t->pend_mode >= 0 ? t->pend_mode : t->mode) + 1) & 3;
+    t->mode_port_prev = (float)m;
+    kx_write(t, P_MODE, (float)m);
+    t->pend_mode = m;
+    if (!t->running) apply_mode(t, m);
+    flash(t, NAMES[m]);
+    t->led_dirty = 1;
 }
 
 /* ---------------- ecran ---------------- */
@@ -1506,15 +1540,13 @@ static void sw_texts(const Trio* t, SwTexts* o)
     memset(o, 0, sizeof(*o));
     if (t->mode == M_PERCU) {
         if (t->sub == SUB_SELECT) {
-            SW_(o->ll, o->has_l, snd_of(t->sel_val)->name);
-            SW_(o->lv, o->has_l, "BALAYER");
-            SW_(o->rl, o->has_r, t->sel_stage == 0 ? "SOUND 1" : "SOUND 2");
-            SW_(o->rv, o->has_r, "VALIDER");
+            SW_(o->ll, o->has_l, "NEXT");          /* each foot steps its own sound */
+            SW_(o->rl, o->has_r, "NEXT");
         } else if (t->sub == SUB_PAIRE) {
             SW_(o->ll, o->has_l, snd_of(t->inst_l)->name);
-            SW_(o->lv, o->has_l, "PAIRE");
+            SW_(o->lv, o->has_l, "HIT");
             SW_(o->rl, o->has_r, snd_of(t->inst_r)->name);
-            SW_(o->rv, o->has_r, "TENIR=SOLO");
+            SW_(o->rv, o->has_r, "HIT");
         } else {
             SW_(o->ll, o->has_l, snd_of(t->inst_l)->name);
             SW_(o->lv, o->has_l, "HIT");
@@ -1524,10 +1556,10 @@ static void sw_texts(const Trio* t, SwTexts* o)
     } else if (t->mode == M_SEQ) {
         if (t->sub == SUB_TRANSPORT) {
             SW_(o->ll, o->has_l, t->running ? "STOP" : "PLAY");
-            SW_(o->lv, o->has_l, t->running ? "" : "TENIR=CLR");
+            SW_(o->lv, o->has_l, t->running ? "" : "HOLD=CLR");
             /* le droit sauve dans la case de l'encodeur FAVORI ; la tenue
                ramene a l'edition */
-            SW_(o->rl, o->has_r, t->save_arm_t > 0.0 ? "CONFIRM" : "SAUVER");
+            SW_(o->rl, o->has_r, t->save_arm_t > 0.0 ? "CONFIRM" : "SAVE");
             SW_(o->rv, o->has_r, FAV_NAMES[t->fav_sel]);
         } else if (!t->running) {
             {
@@ -1592,17 +1624,17 @@ static void sw_texts(const Trio* t, SwTexts* o)
         } else if (t->sub == SUB_SELECT) {                 /* choix de la paire, facon MFX */
             item_name(t, t->sel_val, b);
             SW_(o->ll, o->has_l, b);
-            SW_(o->lv, o->has_l, "BALAYER");
+            SW_(o->lv, o->has_l, "BROWSE");
             SW_(o->rl, o->has_r, t->mode == M_FAV ? (t->sel_stage == 0 ? "FAV A" : "FAV B")
                                                    : (t->sel_stage == 0 ? "STYLE 1" : "STYLE 2"));
-            SW_(o->rv, o->has_r, "VALIDER");
+            SW_(o->rv, o->has_r, "SELECT");
         } else if (t->sub == SUB_PAIRE) {           /* A a gauche, B a droite */
             item_name(t, *pair_a((Trio*)t), b);
             SW_(o->ll, o->has_l, b);
-            SW_(o->lv, o->has_l, (t->running && item_cur(t) == *pair_a((Trio*)t)) ? "> JOUE" : "A");
+            SW_(o->lv, o->has_l, (t->running && item_cur(t) == *pair_a((Trio*)t)) ? "> PLAYS" : "A");
             item_name(t, *pair_b((Trio*)t), b);
             SW_(o->rl, o->has_r, b);
-            SW_(o->rv, o->has_r, (t->running && item_cur(t) == *pair_b((Trio*)t)) ? "> JOUE" : "HOLD=END");
+            SW_(o->rv, o->has_r, (t->running && item_cur(t) == *pair_b((Trio*)t)) ? "> PLAYS" : "HOLD=END");
         }
     }
 
@@ -1625,7 +1657,7 @@ static void info_text(const Trio* t, char* info)
         put_str(info, &n, "SYN:", 7);
         n += put_uint(info + n, 3, bpm);
     }
-    else if (!t->tempo_set && t->mode == M_SEQ) put_str(info, &n, "2 COUPS", 7);
+    else if (!t->tempo_set && t->mode == M_SEQ) put_str(info, &n, "2 HITS", 7);
     else if (!t->tempo_set && is_player(t)) put_str(info, &n, "TAP X2", 7);
     else {
         /* « 3/4:120 » tient pile en sept signes. Au-dela de neuf temps ca
@@ -1690,7 +1722,7 @@ static void update_screen(Trio* t, uint32_t nframes)
     {
         char ms[12];
         int k = 0;
-        put_str(ms, &k, "MES ", 8);
+        put_str(ms, &k, "BAR ", 8);
         k += put_uint(ms + k, 1, (unsigned)(page + 1));
         ms[k++] = '/';
         k += put_uint(ms + k, 1, (unsigned)pages);
@@ -1745,7 +1777,7 @@ static void update_screen(Trio* t, uint32_t nframes)
         } else set_label(t, P_BARS, p2);
         if (t->sel_show > 0.0) {               /* « ON 85 » ou « COUPE » */
             n = 0;
-            if (t->inst_mute[t->sel_cur]) put_str(p2, &n, "COUPE", 9);
+            if (t->inst_mute[t->sel_cur]) put_str(p2, &n, "MUTED", 9);
             else {
                 put_str(p2, &n, "ON ", 9);
                 n += put_uint(p2 + n, 3, (unsigned)(t->inst_vol[t->sel_cur] * 100.0f + 0.5f));
@@ -1797,7 +1829,7 @@ static void update_screen(Trio* t, uint32_t nframes)
         k += put_uint(v + k, 3, (unsigned)(t->inst_vol[t->sel_cur] * 100.0f + 0.5f));
         v[k] = 0;
         set_value(t, P_SEL_VOL, v);
-        set_unit(t, P_SEL_VOL, t->inst_mute[t->sel_cur] ? "COUPE" : "DANS LE");
+        set_unit(t, P_SEL_VOL, t->inst_mute[t->sel_cur] ? "MUTED" : "IN LOOP");
         if (t->sel_bar_shown != t->inst_vol[t->sel_cur] || t->addr_dirty) {
             t->sel_bar_shown = t->inst_vol[t->sel_cur];
             set_ind_at(t, P_SEL_VOL, t->inst_vol[t->sel_cur]);
@@ -1813,10 +1845,10 @@ static void update_screen(Trio* t, uint32_t nframes)
             n = put_uint(v, 2, t->fav[f].num); v[n++] = '/';
             n += put_uint(v + n, 1, t->fav[f].den); v[n++] = ' '; v[n++] = 'x';
             n += put_uint(v + n, 1, t->fav[f].bars); v[n] = 0;
-        } else { n = 0; put_str(v, &n, "VIDE", 8); v[n] = 0; }
+        } else { n = 0; put_str(v, &n, "EMPTY", 8); v[n] = 0; }
         set_value(t, P_FAV_SLOT, v);
-        set_unit(t, P_FAV_SLOT, (lm(t) == M_FAV && t->running && f == t->fav_cur) ? "JOUE"
-                              : (t->mode == M_SEQ && t->sub == SUB_TRANSPORT) ? "SAUVER" : "");
+        set_unit(t, P_FAV_SLOT, (lm(t) == M_FAV && t->running && f == t->fav_cur) ? "PLAYING"
+                              : (t->mode == M_SEQ && t->sub == SUB_TRANSPORT) ? "SAVE" : "");
     }
 
     {
@@ -1870,10 +1902,11 @@ leds:
             t->hmi->set_led_with_blink(t->hmi->handle, t->w[P_SW1].addr, c,
                                        LV2_HMI_LED_Blink_None, 0);
     } else if (t->led_dirty) {
-        /* vert = ca tourne, rouge = ca tourne et ca enregistre (SEQ), bleu = le switch qui choisit ;
-           jamais de couleur mixee */
+        /* green = it runs, red = it runs and the foot records (SEQ, outside
+           the transport), blue = the switch that chooses ; never a mixed colour */
         LV2_HMI_LED_Colour cl = !t->running ? LV2_HMI_LED_Colour_Off
-                              : (t->mode == M_SEQ ? LV2_HMI_LED_Colour_Red : LV2_HMI_LED_Colour_Green);
+                              : (t->mode == M_SEQ && t->sub != SUB_TRANSPORT) ? LV2_HMI_LED_Colour_Red
+                              : LV2_HMI_LED_Colour_Green;
         LV2_HMI_LED_Colour cr = LV2_HMI_LED_Colour_Blue;
         t->led_dirty = 0;
         t->led_rearm = 0;
@@ -2266,7 +2299,7 @@ static void activate(LV2_Handle h)
     int i;
     t->step_pos = 0.0; t->cur_step = 0; t->running = 0;
     t->prev_l = t->prev_r = 0.0f;
-    t->held_l = t->held_r = 0.0; t->fired_r = t->fired_l = 0;
+    t->held_l = t->held_r = 0.0; t->fired_l = 0; t->r_stage = RS_NONE; t->r_fill = 0.0f;
     t->now_s = 0.0; t->tap_last = -10.0; t->tap_n = 0;
     t->tempo_set = 0; t->sub = SUB_MAIN; t->pend_mode = -1;
     t->ind_sent = 0; t->since_ind = t->since_cycle = t->since_refresh = 0.0;
@@ -2437,7 +2470,7 @@ static void run(LV2_Handle h, uint32_t nframes)
         t->arm_at = 0.0;
         t->countin = 0;
         start_from_zero(t);
-        flash(t, "PARTI");
+        flash(t, "GO");
     }
 
     /* --- declencheurs du pedalier MIDI : front montant (l'hote remet un
@@ -2476,19 +2509,24 @@ static void run(LV2_Handle h, uint32_t nframes)
         float r = pv(t, P_HIT_R) > pv(t, P_SW1) ? pv(t, P_HIT_R) : pv(t, P_SW1);
         if (r > 0.5f) {
             if (t->prev_r <= 0.5f) {
-                t->held_r = 0.0; t->fired_r = 0;
+                t->held_r = 0.0; t->r_stage = RS_NONE; t->r_fill = 0.0f;
                 t->hits_r = (t->hits_r + 1) & 255;
                 t->r_defer = !right_sounds(t);              /* decide UNE fois, a l'appui */
                 if (!t->r_defer) press_right(t);            /* le son ne peut pas attendre */
             } else t->held_r += dt;
-            if (t->fired_r == 0 && t->held_r >= LONG_S && t->held_r <= LONG_CEIL_S) {
-                t->fired_r = 1;
-                long_right(t);
-            }
+            /* nothing happens while it is held : the hold only says, on
+               the screen, what letting go now would do */
+            if (t->held_r >= MODE_S) { t->r_stage = RS_MODE; t->r_fill = 0.0f; }
+            else if (t->held_r >= LONG_S) { t->r_stage = RS_LONG; t->r_fill = (float)((t->held_r - LONG_S) / (MODE_S - LONG_S)); }
+            else if (t->held_r >= HINT_S) { t->r_stage = RS_SHORT; t->r_fill = (float)((t->held_r - HINT_S) / (LONG_S - HINT_S)); }
+            else { t->r_stage = RS_NONE; t->r_fill = 0.0f; }
         } else {
-            if (t->prev_r > 0.5f && !t->fired_r && t->r_defer)
-                release_right_short(t);
-            t->held_r = 0.0; t->fired_r = 0;
+            if (t->prev_r > 0.5f && t->held_r <= LONG_CEIL_S) {
+                if (t->held_r >= MODE_S) mode_step(t);
+                else if (t->held_r >= LONG_S) long_right(t);
+                else if (t->r_defer) release_right_short(t);
+            }
+            t->held_r = 0.0; t->r_stage = RS_NONE; t->r_fill = 0.0f;
         }
         t->prev_r = r;
     }

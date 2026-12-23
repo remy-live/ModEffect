@@ -13,7 +13,7 @@ FEET = ['hit_l', 'hit_r', 'sw1', 'sw2']
 def one():
     r = random.random()
     if r < 0.30: press(random.choice(FEET), random.choice([0.04, 0.08, 0.2]), random.choice([0.12, 0.25, 0.4]))
-    elif r < 0.40: hold(random.choice(FEET), random.choice([0.7, 1.0, 1.5, 2.5]), 0.3)
+    elif r < 0.40: hold(random.choice(FEET), random.choice([0.7, 1.0, 1.6, 2.5, 3.3, 5.4]), 0.3)
     elif r < 0.46: f = random.choice(FEET); press(f, 0.05, 0.08); press(f, 0.05, 0.3)
     elif r < 0.62: turn(random.choice(ENC1), random.choice([-5, -2, -1, 1, 1, 2, 4, 9]))
     elif r < 0.67: st('mode', random.randint(0, 3)); run(0.4)
