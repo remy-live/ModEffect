@@ -1,0 +1,250 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 4 1
+run 0.4
+snap z01
+set 6 1
+run 0.4
+snap z02
+set 7 1
+run 0.4
+snap z03
+set 104 1
+run 0.4
+snap z04
+run 1
+snap z05
+set 104 0
+run 0.4
+snap z06
+run 1
+snap z07
+set 105 0
+run 0.4
+snap z08
+set 105 1
+run 0.4
+snap z09
+set 8 1
+run 0.4
+snap z10
+set 8 0
+run 0.4
+snap z11
+set 9 1
+run 0.4
+snap z12
+set 9 0
+run 0.4
+snap z13
+set 3 1
+run 0.4
+snap z14
+set 3 0
+run 0.4
+snap z15
+set 3 1
+run 0.4
+snap z16
+set 3 0
+run 0.4
+snap z17
+set 117 1
+run 0.05
+snap z18
+set 117 0
+run 0.4
+snap z19
+set 117 1
+run 0.05
+snap z20
+set 117 0
+run 0.3
+snap z21
+set 117 1
+run 0.05
+snap z22
+set 117 0
+run 2.5
+snap z23
+set 118 1
+run 0.4
+snap z24
+set 118 0
+run 0.4
+snap z25
+set 47 1
+run 0.4
+snap z26
+set 47 0
+run 0.4
+snap z27
+set 55 1
+run 0.4
+snap z28
+set 55 0
+run 0.4
+snap z29
+set 103 1
+run 0.4
+snap z30
+set 103 2
+run 0.4
+snap z31
+set 103 0
+run 0.4
+snap z32
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap z33
+set 2 1
+run 2.2
+set 2 0
+run 0.5
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+run 2
+snap z34
+set 4 0
+run 0.4
+snap z35
+set 6 0
+run 0.4
+snap z36
+set 135 1
+run 0.05
+snap z37
+set 135 0
+run 0.4
+snap z38
+run 2
+snap z39
+set 135 1
+run 0.05
+snap z40
+set 135 0
+run 0.4
+snap z41
+run 2
+snap z42
+set 122 1
+run 0.4
+snap z43
+run 2
+snap z44
+set 122 2
+run 0.4
+snap z45
+run 2
+snap z46
+set 122 0
+run 0.4
+snap z47
+run 2
+snap z48
+set 176 0
+run 0.4
+snap z49
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap z50
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap z51
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap z52
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap z53
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap z54
+set 176 1
+run 0.4
+snap z55
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap z56
+set 40 2
+run 0.4
+snap z57
+set 42 1
+run 0.4
+snap z58
+set 13 1
+run 0.4
+snap z59
+set 82 0
+run 0.4
+snap z60
+set 91 0
+run 0.4
+snap z61
+set 82 1
+run 0.4
+snap z62
+set 91 1
+run 0.4
+snap z63

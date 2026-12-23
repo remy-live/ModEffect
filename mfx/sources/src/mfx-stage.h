@@ -99,12 +99,29 @@ static void sg_hold_fill(MfxScreen* s, int right, float done)
     ms_invert(s, x, SG_FOOT_Y + 2, ms_round((float)room * done), 10);
 }
 
+/* ---- the lists (scenes, board, back of an effect): four lines ---- */
+#define SG_ROW_Y   11
+#define SG_ROW_H   10
+#define SG_ROWS     4
+
 /* ---- the page of one effect ---- */
 #define SG_VALUE_Y  11
 #define SG_BAR_Y    26
 #define SG_BAR_H    13
 #define SG_BAR_W    36
 #define SG_NAME_Y   44
+
+/* bottom left: the looper has cut the effects (CUT), and this one obeys it (LP) */
+static void sg_looper_tags(MfxScreen* s, const Mfx* m, int sl)
+{
+    int x = 0;
+    if (m->cut_active) {
+        ms_fill(s, 0, 44, 15, 7, 1);
+        sg_text(s, &ST_F4, 2, 45, "CUT", 0);
+        x = 17;
+    }
+    if (ms_follows(m, sl)) sg_tag(s, x, 43, "LP");
+}
 
 /* tapping a tempo: the time in big, what to do, and two squares that
    beat it (filled for the first quarter of each beat, still between two taps) */
@@ -141,7 +158,7 @@ static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
         sg_text_c(s, &ST_FB, cx, SG_VALUE_Y, k.val[e], 1);
         sg_bar(s, SG_CELL_X[e] + 3, SG_BAR_Y, SG_BAR_W, SG_BAR_H, k.v[e]);
     }
-    if (ms_follows(m, sl)) sg_tag(s, 0, 43, "LP");          /* the looper switches this one */
+    sg_looper_tags(s, m, sl);
     if (m->scene_cur > 0) {                                  /* the scene last played or saved */
         const char tag[3] = { 'S', (char)('0' + m->scene_cur), 0 };
         ms_fill(s, 117, 44, 11, 7, 1);
@@ -193,10 +210,50 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
     sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
 }
 
+/* ---- the back of an effect: its fine settings, then its place in the chain ---- */
+#define SG_BACK_NAME_W  50
+
+static void sg_back(MfxScreen* s, const Mfx* m)
+{
+    static const char* const LINE[3] = { "CHAIN", "CYCLE", "LOOPER" };
+    static const char* const STATE[3][2] = { { "OUT", "IN" }, { "HIDDEN", "SHOWN" }, { "FREE", "FOLLOW" } };
+    const int sl = m->sel, nx = extra_count(m), tot = nx + MS_CHAIN_LINES;
+    const int sel = back_row_eff(m), live = slot_live(m, sl);
+    char head[16];
+    snprintf(head, sizeof head, "ROW %d/%d", sel + 1, tot);
+    const char* const name[3] = { head, "VALUE", live ? "IN" : "OUT" };
+    const int lit[3] = { 0, 0, live };
+    sg_top(s, name, lit);
+
+    int top = sel - 1;
+    if (top > tot - SG_ROWS) top = tot - SG_ROWS;
+    if (top < 0) top = 0;
+    for (int r = 0; r < SG_ROWS && top + r < tot; ++r) {
+        const int i = top + r, y = SG_ROW_Y + r * SG_ROW_H, here = (i == sel);
+        char value[20] = "";
+        const char* label;
+        if (i < nx) {
+            const ParamSpec* sp = extra_at(m, i);
+            const float v = m->pval[sp->port];
+            const char* word = value_name(sp->port, v);
+            label = sp->label;
+            if (word) ms_cat(value, word, sizeof value);
+            else {
+                char f[9];
+                p_format(sp, v, f); rtrim(f); ms_cat(value, f, sizeof value);
+                if (sp->unit[0]) { ms_cat(value, " ", sizeof value); ms_cat(value, sp->unit, sizeof value); }
+            }
+        } else {
+            label = LINE[i - nx];
+            ms_cat(value, STATE[i - nx][ms_line_on(m, sl, i - nx) ? 1 : 0], sizeof value);
+        }
+        if (here) ms_fill(s, 0, y, SG_BACK_NAME_W, SG_ROW_H, 1);
+        sg_text(s, &ST_F5, 2, y + 1, label, !here);
+        sg_text(s, &ST_F5, MS_W - sg_width(&ST_F5, value), y + 1, value, 1);
+    }
+}
+
 /* ---- the scenes: four lines, what each holds ---- */
-#define SG_ROW_Y   11
-#define SG_ROW_H   10
-#define SG_ROWS     4
 
 /* ---- the board: every effect and every scene, one line each ----
    Behind the tuner. An effect says whether NAV still passes on it (CYCLE)
