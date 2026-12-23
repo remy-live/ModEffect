@@ -1,0 +1,23 @@
+call_weak_fn                           8  f_18d14       11  0.421
+deregister_tm_clones                  12  f_1ae4         8  0.500
+register_tm_clones                    16  f_1410        28  0.727
+__do_global_dtors_aux                 20  f_1480        20  1.000
+frame_dummy                            4  f_14d0         4  IDENTICAL
+connect_port                           8  f_1ad0         5  0.769
+push_values                          272  f_14e0       272  1.000
+work_response                          4  f_1a00         4  IDENTICAL
+hmi_addressed                         33  f_1a10        48  0.741
+hmi_unaddressed                        7  f_1ad0         5  0.833
+work                                  85  f_1b04        87  0.988
+cleanup                                3  f_14d0         4  0.857
+activate                             148  f_1c64       147  0.997
+fav_load_file                        444  f_1eb0       441  0.920
+extension_data                        36  f_25d0        48  0.833
+state_save                            69  f_3844        68  0.993
+state_restore                        444  f_4874       440  0.916
+bq_lowpass                           103  f_a740       101  IDENTICAL
+instantiate                         2288  f_a8d4      2323  0.968
+chan_run                            2597  f_cd20      2597  1.000
+run                                 3495  f_a8d4      2323  0.121
+lv2_descriptor                         6  f_18d14       11  0.706
+identical: 3 of 22

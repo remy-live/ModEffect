@@ -6,8 +6,8 @@ stage-looper   B13             B34
 mfx            B57             B77
 mfx acoustic   B12             B32
 voice          B9 (écran)      B21
-trio           B38             B48
-finisher       B10             B15
+trio           B38             B47 (étiquette lue dans le binaire récupéré le 23/12)
+finisher       B10             B14 (étiquette lue dans le binaire récupéré le 23/12)
 eq10s          B27             B34
 tuner écran    B7              B17
 whammy         B13             B20b

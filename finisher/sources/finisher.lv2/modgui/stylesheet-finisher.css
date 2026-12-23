@@ -1,0 +1,119 @@
+/* FINISHER — modgui. Toutes les règles visent des classes fixes fin-* (jamais la classe templatée).
+   Empilement : façade (fond, sans z-index) < poignée mod-ui (20, toute la pédale) < commandes (30). */
+.fin-pedal { width: 560px; height: 360px; position: relative; font-family: "Cooper Hewitt", "Helvetica Neue", Arial, sans-serif; color: #d8d9dc; }
+.fin-face {
+  position: absolute; left: 0; top: 0; width: 560px; height: 360px; box-sizing: border-box; border-radius: 14px;
+  background:
+    radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.07), rgba(255,255,255,0) 60%),
+    linear-gradient(180deg, #2a2d33 0%, #1c1e23 55%, #15161a 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 -2px 0 rgba(0,0,0,.6);
+}
+/* les textes passifs restent sous la poignée (transparente) ; seules les commandes montent au-dessus */
+.fin-head, .fin-line, .fin-mid, .fin-foot { position: absolute; }
+.fin-knob, .fin-select, .fin-push, .fin-toggle, .fin-footswitch { position: relative; z-index: 30; }
+
+.fin-head { left: 0; top: 0; width: 560px; height: 44px; border-bottom: 1px solid rgba(255,255,255,.07); }
+.fin-brand { position: absolute; left: 18px; top: 15px; font-size: 10px; letter-spacing: 3px; color: #8a8d94; }
+.fin-title { position: absolute; left: 0; right: 0; top: 9px; text-align: center; font-size: 20px; font-weight: 700; letter-spacing: 6px; color: #f1f1f3; text-shadow: 0 1px 0 #000; }
+.fin-build { position: absolute; right: 44px; top: 16px; font-size: 9px; color: #5c5f66; letter-spacing: 1px; }
+.fin-led { position: absolute; right: 16px; top: 13px; width: 18px; height: 18px; background-size: 18px 18px; }
+
+/* deux lignes : une par voie, prises à la même hauteur */
+.fin-line { left: 14px; width: 330px; height: 108px; }
+.fin-line-1 { top: 54px; }
+.fin-line-2 { top: 166px; border-top: 1px solid rgba(255,255,255,.06); padding-top: 4px; }
+.fin-line-title { font-size: 9px; letter-spacing: 2px; color: #9a9da4; margin: 0 0 8px 4px; }
+.fin-dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 6px; vertical-align: 1px; }
+.fin-line-1 .fin-dot { background: #f2a93b; box-shadow: 0 0 6px #f2a93b; }
+.fin-line-2 .fin-dot { background: #3ccfc3; box-shadow: 0 0 6px #3ccfc3; }
+
+.fin-knobrow { display: flex; justify-content: space-between; align-items: flex-end; }
+.fin-k { width: 52px; text-align: center; }
+.fin-k-magic { width: 64px; }
+.fin-knob {
+  width: 40px; height: 40px; margin: 0 auto; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 40% 35%, #4a4e57, #23252a 70%);
+  box-shadow: 0 2px 4px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.fin-knob-big { width: 54px; height: 54px; }
+.fin-knob::after { content: ""; position: absolute; left: 50%; top: 3px; width: 3px; height: 14px; margin-left: -1.5px; border-radius: 2px; }
+.fin-knob-big::after { height: 19px; }
+.fin-knob-1::after { background: #f2a93b; box-shadow: 0 0 4px #f2a93b; }
+.fin-knob-2::after { background: #3ccfc3; box-shadow: 0 0 4px #3ccfc3; }
+.fin-knob.disabled { opacity: .35; }
+.fin-k-name { font-size: 8px; letter-spacing: 1.5px; color: #a3a6ad; margin-top: 5px; }
+.fin-k-val { font-size: 9px; color: #6f737b; margin-top: 1px; font-variant-numeric: tabular-nums; min-height: 10px; }
+
+/* panneau scène à droite, sur la hauteur des deux lignes */
+.fin-mid { left: 364px; top: 54px; width: 180px; height: 220px; border-left: 1px solid rgba(255,255,255,.06); padding-left: 14px; box-sizing: border-box; }
+.fin-sel-block { margin-bottom: 7px; }
+.fin-sel-label { font-size: 8px; letter-spacing: 2px; color: #8a8d94; margin: 0 0 3px 2px; white-space: nowrap; }
+.fin-favstate { color: #5c5f66; font-size: 10px; margin-left: 4px; }
+.fin-select {
+  height: 22px; line-height: 22px; padding: 0 20px 0 8px; border-radius: 4px; cursor: pointer;
+  background: #0f1013; border: 1px solid #3a3d45; color: #eceef1; font-size: 11px; font-weight: 600; letter-spacing: 1px;
+  box-shadow: inset 0 1px 3px rgba(0,0,0,.8);
+}
+.fin-select-value { white-space: nowrap; }
+.fin-select-arrow { position: absolute; right: 6px; top: 0; color: #8a8d94; font-size: 10px; }
+.fin-list {
+  display: none; position: absolute; left: -1px; top: 24px; min-width: 100%; z-index: 50; max-height: 150px; overflow-y: auto;
+  background: #16181c; border: 1px solid #3a3d45; border-radius: 4px; box-shadow: 0 6px 14px rgba(0,0,0,.6);
+}
+.fin-list > div { padding: 3px 10px; font-size: 10px; letter-spacing: 1px; white-space: nowrap; color: #c9ccd2; }
+.fin-list > div:hover { background: #2a2d33; color: #fff; }
+.fin-list > div.selected { color: #f2a93b; }
+
+.fin-btnrow { display: flex; justify-content: space-between; margin-top: 4px; }
+.fin-push, .fin-toggle {
+  width: 74px; height: 22px; line-height: 22px; border-radius: 4px; text-align: center; font-size: 9px; letter-spacing: 1.5px; cursor: pointer;
+  background: linear-gradient(#3a3d45, #24262b); border: 1px solid #14151a; color: #c9ccd2;
+  box-shadow: 0 2px 0 #0b0c0e, inset 0 1px 0 rgba(255,255,255,.1); user-select: none; box-sizing: border-box;
+}
+.fin-push.on { background: linear-gradient(#f2a93b, #c9801c); color: #1a1a1a; box-shadow: 0 0 0 #000, inset 0 1px 0 rgba(255,255,255,.3); transform: translateY(2px); }
+.fin-toggle.on { background: linear-gradient(#3ccfc3, #1f9a91); color: #0f1a19; }
+
+.fin-meter { display: flex; align-items: center; margin-top: 12px; }
+.fin-meter-label { font-size: 8px; letter-spacing: 2px; color: #8a8d94; width: 16px; }
+.fin-meter-track { flex: 1; height: 6px; border-radius: 3px; background: #0f1013; box-shadow: inset 0 1px 3px rgba(0,0,0,.8); overflow: hidden; direction: rtl; }
+.fin-meter-bar { height: 100%; width: 0%; background: linear-gradient(90deg, #f2a93b, #e2543a); transition: width .08s linear; }
+.fin-meter-val { width: 30px; text-align: right; font-size: 9px; color: #9a9da4; font-variant-numeric: tabular-nums; }
+
+.fin-foot { left: 0; right: 0; bottom: 0; height: 80px; }
+.fin-foot-hint { position: absolute; left: 18px; bottom: 14px; font-size: 8px; color: #4f535b; letter-spacing: 1px; }
+.fin-footswitch {
+  position: absolute; left: 50%; bottom: 12px; width: 58px; height: 58px; margin-left: -29px; border-radius: 50%; cursor: pointer;
+  background: radial-gradient(circle at 50% 40%, #5a5e68, #2b2d33 65%, #1a1b1f);
+  box-shadow: 0 3px 8px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.15);
+}
+.fin-footswitch-cap { position: absolute; left: 11px; top: 11px; width: 36px; height: 36px; border-radius: 50%;
+  background: radial-gradient(circle at 45% 35%, #c9ccd2, #7a7e87 60%, #4e525a); box-shadow: 0 2px 3px rgba(0,0,0,.6); }
+.fin-footswitch:active .fin-footswitch-cap { transform: translateY(1px); }
+
+/* prises : une par ligne, à la hauteur des boutons de chaque voie (on ne touche qu'au top et à l'écart) */
+.fin-pedal .mod-pedal-input, .fin-pedal .mod-pedal-output { top: 96px; }
+.fin-pedal .mod-pedal-input > div:first-child, .fin-pedal .mod-pedal-output > div:first-child { margin-bottom: 92px !important; }
+
+/* ===== panneau de réglages : on DISPOSE les cellules de MOD, on ne les redimensionne pas ===== */
+.fin-settings .mod-control-group { display: flex; flex-wrap: wrap; align-items: flex-start; align-content: flex-start; }
+.fin-settings .x-break { flex: 0 0 100%; height: 0; }
+.fin-settings .x-sec { flex: 0 0 100%; margin: 10px 0 2px 0; border-left: 3px solid #555; padding-left: 8px; }
+.fin-settings .x-sec-v1 { border-left-color: #f2a93b; }
+.fin-settings .x-sec-v2 { border-left-color: #3ccfc3; }
+.fin-settings .x-sec-common { border-left-color: #b084f5; }
+.fin-settings .x-sec-title { font-size: 12px; font-weight: 700; letter-spacing: 3px; color: #e6e7ea; margin: 0 0 6px 0; }
+.fin-settings .x-sec-title-2 { margin-top: 6px; font-weight: 400; }
+.fin-settings .x-sec-sub { font-weight: 400; letter-spacing: 2px; color: #8a8d94; margin-left: 12px; font-size: 10px; text-transform: uppercase; }
+.fin-settings .x-sec-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: #555; }
+.fin-settings .x-sec-v1 .x-sec-dot { background: #f2a93b; box-shadow: 0 0 6px #f2a93b; }
+.fin-settings .x-sec-v2 .x-sec-dot { background: #3ccfc3; box-shadow: 0 0 6px #3ccfc3; }
+.fin-settings .x-sec-common .x-sec-dot { background: #b084f5; box-shadow: 0 0 6px #b084f5; }
+.fin-settings .x-sec-grid { display: flex; flex-wrap: wrap; gap: 2px; align-items: flex-start; }
+.fin-settings .x-cell { float: none !important; position: relative; }
+.fin-settings .x-sec-v1 .mod-knob-background { background-color: rgba(242,169,59,.22) !important; }
+.fin-settings .x-sec-v2 .mod-knob-background { background-color: rgba(60,207,195,.22) !important; }
+.fin-settings .x-sec-common .mod-knob-background, .fin-settings .x-sec-common .mod-switch-background { background-color: rgba(176,132,245,.22) !important; }
+.fin-settings .x-help { font-size: 11px; color: #8a8d94; margin: 6px 0 0 2px; max-width: 980px; line-height: 1.4; }
+.fin-settings .fin-set-build { font-size: 11px; color: #6f737b; margin-left: 10px; letter-spacing: 2px; }
+.fin-settings .x-sec-dwarf { border-left-color: #8a8d94; }
+.fin-settings .x-sec-dwarf .mod-knob-background { background-color: rgba(138,141,148,.22) !important; }
