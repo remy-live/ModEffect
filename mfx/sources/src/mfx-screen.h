@@ -245,6 +245,16 @@ static void ms_page(MfxScreen* s, const Mfx* m)
         ms_overlays(s, m);
         return;
     }
+    if (s->second) {
+        /* the second screen: the fine settings of the effect in hand; behind
+           the tuner, the board */
+        if (m->sel == SLOT_TUNER || extra_count(m) <= 0) sg_board(s, m);
+        else if (extra_count(m) <= 3) sg_fine_direct(s, m);
+        else sg_back(s, m);
+        sg_feet(s, m);
+        ms_overlays(s, m);
+        return;
+    }
     if (m->pair_state != PAIR_OFF) {
         sg_pair(s, m);
         ms_overlays(s, m);

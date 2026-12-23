@@ -74,6 +74,53 @@ Identique au B77 au pixel près (galeries `bench/gal*.txt`, `t_pair*.txt`, envir
   qui se remplit pendant l'appui. Les huit dessins sont des images (`tools/icons/*.pbm` →
   `src/mfx-icons.h` par `tools/make_icons.py`), reprises pixel pour pixel de l'écran du B77.
 
+## État au 23/12/2026 (soir)
+
+Écrit depuis, et identique au B77 sur le banc (image pixel pour pixel, messages au Dwarf, MIDI) :
+- NAV tenu (PREV à 0,5 s, scènes à 2 s), page SCENES, éditeur de nom (cases OK / CANCEL à
+  l'encodeur), fermeture par le même appui long ;
+- tap tempo (page, carrés qui battent, voyants bleus) ;
+- tableau derrière l'accordeur (13 lignes : neuf effets CYCLE / CHAIN, quatre scènes SAVE / LOAD) ;
+- dos d'un effet (port `page2`) : ROW n/tot | VALUE | IN ;
+- mode paire : retour à l'endroit d'où il a été ouvert ;
+- pieds Tap et Scene (`tap`, `scene_next` : court = scène suivante, tenu 1 s = enregistrer),
+  `tuner_nav`, étiquettes CUT et LP ;
+- écran 2 « P2 FINE » (`screen2`, `nav2`, `validate2`, encodeurs 4-6 : un réglage chacun quand
+  l'effet en a trois au plus, sinon choisir / régler / chaîne) ;
+- `remy-ui.h` : chaque forme est dessinée ET notée dans une liste d'affichage ;
+  `web-mirror.h` : cette liste part sur `scr00..31` pour la page web. Listes identiques au B77
+  à tous les relevés (web1, web2, web4).
+
+Scripts du banc : 45 ; `bench/all.sh` les passe tous. Dernier passage complet (avant l'écran 2) :
+33 sur 36 identiques, les 3 autres ne diffèrent que par l'ordre de deux messages dans le même bloc.
+
+### Ce qui n'est pas du code « compris » — à dire à Rémy
+
+1. **Dessins du mode paire.** Les parties droites sont des formes (`sg_icon`), relevées dans la
+   liste d'affichage du B77. Les courbes, arcs et notes sont une image (`tools/icons/*.pbm`)
+   reprise de l'écran du B77 : la formule d'origine n'est pas retrouvée.
+2. **Écran 2 pendant le choix d'une paire** : le B77 écrit « 1 NOM » allumé au pied droit.
+   Reproduit tel quel sans en connaître la raison (commentaire dans `sg_feet`).
+3. **Retour du mode paire** : la règle (« ouvert depuis un de ses deux effets → le dernier joué ;
+   sinon → l'endroit d'ouverture ») est déduite de quatre scripts, pas lue dans le binaire.
+
+### Écarts connus avec le B77
+
+- Son : résidu d'arrondi (au pire 2,6e-5), l'ordre des opérations de `run` reste à aligner.
+- Trois scripts : un message de rappel de port (`req`) sort un bloc plus tôt ou plus tard.
+- Miroir web : deux listes de passage diffèrent pendant moins de 0,1 s (cartouche HOLD sur la
+  page d'attente de l'accordeur ; une liste envoyée une période plus tard après `page2`).
+
+### Reste à faire
+
+Noms de page (`pn_show`, `pn1_*`, `pn2_*`), pieds et encodeurs de la page web (`web_nav`,
+`web_validate`, `web_enc1..3`), noms de scène dans l'état LV2, cadence d'envoi de l'image
+(`ms_tick`), suppression des branches hors « screen edition » dans `mfx.c`, zéro avertissement,
+MFX Acoustic B32, descripteur / modgui (ceux du B77 installé font foi), Makefile, tests par
+fonction, livraison. Rien n'a été installé ni essayé sur le Dwarf.
+
+## Relevés d'origine (pour mémoire)
+
 Relevé sur le B77, reste à écrire :
 - NAV tenu hors paire : à 0,5 s la cellule gauche dit PREV et se remplit jusqu'à 2,0 s ;
   relâché entre les deux = effet précédent ; à 2,0 s la page SCENES s'ouvre.

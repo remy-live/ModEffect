@@ -13,6 +13,7 @@
 #include "remy-ui.h"
 
 static int ms_follows(const Mfx* m, int sl);     /* mfx-screen.h, further down */
+static void sg_pair_feet(MfxScreen* s, const Mfx* m);   /* with the pair page, below */
 
 #define SG_CELL_W   42          /* an encoder cell; the three sit at 0, 43, 86 */
 #define SG_TOP_H    8
@@ -163,7 +164,20 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 {
     char next[20];
     snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
-    if (m->feet_tap_scene && !m->tap_mode) {         /* the second footswitch page: Tap and Scene */
+    if (s->second && m->pair_state == PAIR_LIVE) {   /* the second screen keeps its page, the feet are the pair's */
+        sg_pair_feet(s, m);
+        return;
+    }
+    if (s->second && m->pair_state == PAIR_CHOOSE) {
+        /* AS THE B77 SHOWS IT, not understood: while a pair is being chosen the
+           second screen marks the effect in hand "1 NAME", lit. Kept for
+           identity; to be settled with Rémy (see NOTES.md). */
+        char r[20];
+        snprintf(r, sizeof r, "1 %s", ms_slot_short(m, m->sel));
+        sg_bottom(s, next, r, 0, 1);
+        return;
+    }
+    if (m->on_page2 && !s->second && !m->tap_mode) { /* the Dwarf is on its second page: there the feet are Tap and Scene */
         char tap[12], scene[12];
         snprintf(tap, sizeof tap, "TAP %d", (int)(m->dl_time_target_ms + 0.5f));
         if (m->scene_cur > 0) snprintf(scene, sizeof scene, "SCENE %d>", m->scene_cur);
@@ -198,13 +212,48 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
     sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
 }
 
-/* ---- the back of an effect: its fine settings, then its place in the chain ---- */
-#define SG_BACK_NAME_W  50
+/* ---- the fine settings of an effect, one line each ----
+   A name, the value as a bar when it is a number, the value in figures or in
+   words. Used by the back of an effect on the first screen and by the second
+   screen. */
+#define SG_FINE_NAME_W  50
+#define SG_FINE_BAR_X   53
+#define SG_FINE_BAR_W   35
 
-static void sg_back(MfxScreen* s, const Mfx* m)
+static void sg_fine_row(MfxScreen* s, const Mfx* m, int row, const ParamSpec* sp, int here)
+{
+    const int y = SG_ROW_Y + row * SG_ROW_H;
+    const float v = m->pval[sp->port];
+    const char* word = value_name(sp->port, v);
+    char figures[12];
+    if (here) ru_rect(&s->cv, 0, y, SG_FINE_NAME_W, SG_ROW_H, RU_LIT);
+    ru_text(&s->cv, RU_F5, 2, y + 1, sp->label, !here);
+    if (!word) {
+        char f[9];
+        p_format(sp, v, f); rtrim(f);
+        snprintf(figures, sizeof figures, "%s", f);
+        word = figures;
+        sg_bar(s, SG_FINE_BAR_X, y + 1, SG_FINE_BAR_W, 7, p_norm(sp, v));
+    }
+    ru_text(&s->cv, RU_F5, RU_W - ru_width(RU_F5, word), y + 1, word, RU_LIT);
+}
+
+/* a line of the chain: in or out of the sound, of the walk, of the looper's cut */
+static void sg_chain_row(MfxScreen* s, const Mfx* m, int row, int sl, int line, int here)
 {
     static const char* const LINE[3] = { "CHAIN", "CYCLE", "LOOPER" };
     static const char* const STATE[3][2] = { { "OUT", "IN" }, { "HIDDEN", "SHOWN" }, { "FREE", "FOLLOW" } };
+    const int y = SG_ROW_Y + row * SG_ROW_H;
+    const char* word = STATE[line][ms_line_on(m, sl, line) ? 1 : 0];
+    if (here) ru_rect(&s->cv, 0, y, SG_FINE_NAME_W, SG_ROW_H, RU_LIT);
+    ru_text(&s->cv, RU_F5, 2, y + 1, LINE[line], !here);
+    ru_text(&s->cv, RU_F5, RU_W - ru_width(RU_F5, word), y + 1, word, RU_LIT);
+}
+
+/* the long form: more lines than encoders. Encoder 1 walks the lines, 2 sets
+   the one in hand, 3 takes the effect in or out of the sound. */
+static void sg_back(MfxScreen* s, const Mfx* m)
+{
     const int sl = m->sel, nx = extra_count(m), tot = nx + MS_CHAIN_LINES;
     const int sel = back_row_eff(m), live = slot_live(m, sl);
     char head[16];
@@ -217,28 +266,22 @@ static void sg_back(MfxScreen* s, const Mfx* m)
     if (top > tot - SG_ROWS) top = tot - SG_ROWS;
     if (top < 0) top = 0;
     for (int r = 0; r < SG_ROWS && top + r < tot; ++r) {
-        const int i = top + r, y = SG_ROW_Y + r * SG_ROW_H, here = (i == sel);
-        char value[20] = "";
-        const char* label;
-        if (i < nx) {
-            const ParamSpec* sp = extra_at(m, i);
-            const float v = m->pval[sp->port];
-            const char* word = value_name(sp->port, v);
-            label = sp->label;
-            if (word) ms_cat(value, word, sizeof value);
-            else {
-                char f[9];
-                p_format(sp, v, f); rtrim(f); ms_cat(value, f, sizeof value);
-                if (sp->unit[0]) { ms_cat(value, " ", sizeof value); ms_cat(value, sp->unit, sizeof value); }
-            }
-        } else {
-            label = LINE[i - nx];
-            ms_cat(value, STATE[i - nx][ms_line_on(m, sl, i - nx) ? 1 : 0], sizeof value);
-        }
-        if (here) ru_rect(&s->cv, 0, y, SG_BACK_NAME_W, SG_ROW_H, 1);
-        ru_text(&s->cv, RU_F5, 2, y + 1, label, !here);
-        ru_text(&s->cv, RU_F5, MS_W - ru_width(RU_F5, value), y + 1, value, 1);
+        const int i = top + r;
+        if (i < nx) sg_fine_row(s, m, r, extra_at(m, i), i == sel);
+        else sg_chain_row(s, m, r, sl, i - nx, i == sel);
     }
+}
+
+/* the short form, on the second screen: three settings or fewer, one encoder
+   each. The band names them; the one last turned is lit, and its line too. */
+static void sg_fine_direct(MfxScreen* s, const Mfx* m)
+{
+    const int nx = extra_count(m), sel = m->extra_sel_of[m->sel] % nx;
+    const char* name[3] = { "", "", "" };
+    int lit[3] = { 0, 0, 0 };
+    for (int i = 0; i < nx && i < 3; ++i) { name[i] = extra_at(m, i)->label; lit[i] = (i == sel); }
+    sg_top(s, name, lit);
+    for (int i = 0; i < nx && i < SG_ROWS; ++i) sg_fine_row(s, m, i, extra_at(m, i), i == sel);
 }
 
 /* ---- the scenes: four lines, what each holds ---- */
@@ -459,6 +502,16 @@ static void sg_pair_half(MfxScreen* s, const Mfx* m, int right, int sl, int lit,
     if (followed) ru_rect(&s->cv, cx - 15, 50, 31, 1, RU_INVERT);
 }
 
+/* the pair is locked: each foot says its effect and whether it plays */
+static void sg_pair_feet(MfxScreen* s, const Mfx* m)
+{
+    const int on_l = slot_on(m, m->pair_nav), on_r = slot_on(m, m->pair_val);
+    char l[20], r[20];
+    snprintf(l, sizeof l, "%s %s", ms_slot_short(m, m->pair_nav), on_l ? "ON" : "OFF");
+    snprintf(r, sizeof r, "%s %s", ms_slot_short(m, m->pair_val), on_r ? "ON" : "OFF");
+    sg_bottom(s, l, r, on_l, on_r);
+}
+
 static void sg_pair(MfxScreen* s, const Mfx* m)
 {
     const int live = m->pair_state == PAIR_LIVE;
@@ -478,14 +531,8 @@ static void sg_pair(MfxScreen* s, const Mfx* m)
     ru_rect(&s->cv, SG_HALF_W, SG_BODY_Y, 1, SG_BODY_H, RU_LIT);
     sg_pair_half(s, m, 0, m->pair_nav, on_l, live && m->pair_last == m->pair_nav);
     sg_pair_half(s, m, 1, m->pair_val, on_r, live && m->pair_last == m->pair_val);
-    if (live) {
-        char l[20], r[20];
-        snprintf(l, sizeof l, "%s %s", ms_slot_short(m, m->pair_nav), on_l ? "ON" : "OFF");
-        snprintf(r, sizeof r, "%s %s", ms_slot_short(m, m->pair_val), on_r ? "ON" : "OFF");
-        sg_bottom(s, l, r, on_l, on_r);
-    } else {
-        sg_bottom(s, "NEXT", "NEXT", 0, 0);
-    }
+    if (live) sg_pair_feet(s, m);
+    else sg_bottom(s, "NEXT", "NEXT", 0, 0);
     /* time is read at the end of the block being played, as the gestures do */
     const float door = AMP_LONG_MS * 0.001f * m->fs;
     const float shown_after = HOLD_SHOWN_MS * 0.001f * m->fs;

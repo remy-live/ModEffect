@@ -1347,9 +1347,9 @@ typedef struct Mfx {
     char     scn_draft[SCENE_NAME_N + 1];   /* the name while it is written: blanks included */
     uint64_t tap_press_t;            /* the Tap footswitch: held = next scene */
     bool     tap_held, tap_hold_fired;
-    /* the Dwarf's second footswitch page: Tap and Scene. The screen names
-       the two feet after the page last walked on. */
-    bool     feet_tap_scene;
+    /* the Dwarf's second page: encoders 4-6, and the footswitches Tap and
+       Scene. The first screen names its two feet after the page last touched. */
+    bool     on_page2;
     bool     scn_next_held, scn_next_fired;
     uint64_t scn_next_press_t;
     uint32_t tick_smp, tick_acc;
@@ -1360,7 +1360,8 @@ typedef struct Mfx {
     float    budget;
 
     /* the drawn screen: while the host shows it, the firmware's text rests */
-    MfxScreen scr;
+    MfxScreen scr;                   /* "screen": the pedal */
+    MfxScreen scr2;                  /* "screen2": its fine settings, for the Dwarf's second page */
     WebMirror web;                   /* the same screen, for the web page */
     double    web_since_drawn;       /* with no screen shown on the Dwarf, it is drawn for the page alone */
 } Mfx;
@@ -2616,6 +2617,48 @@ static void rev_apply(Mfx *m, int idx)
     m->display_dirty = true;
 }
 
+/* A footswitch of the pedal has two ports, one for each page of the Dwarf
+   (a port takes only one footswitch): down when either is. */
+static float foot_port(const Mfx *m, uint32_t first, uint32_t second)
+{
+    const float a = *m->port[first], b = *m->port[second];
+    return a > b ? a : b;
+}
+
+/* one fine setting turned by an encoder of the second page: `mag` is how far
+   the port moved, `dir` which way */
+static void extra_turn(Mfx *m, int e, const ParamSpec *xs, int dir, float mag)
+{
+    int n2 = (int)(mag / m->enc_notch[e] + 0.5f);
+    if (n2 < 1) n2 = 1;
+    if (n2 > MAX_DETENTS) n2 = MAX_DETENTS;
+    uint64_t since2 = m->now - m->enc_last_detent[e];
+    if (xs->accel && since2 < (uint64_t)(FAST_MS * 0.001f * m->fs)) n2 *= FAST_MULT;
+    m->enc_last_detent[e] = m->now;
+    if (xs->port == P_AMP_VOICE) {
+        int v = (int)(m->pval[P_AMP_VOICE] + 0.5f);
+        for (int s = 0; s < n2; ++s) v = amp_walk(v, dir);
+        m->pval[P_AMP_VOICE] = (float)v;
+    } else {
+        m->pval[xs->port] = p_step(xs, m->pval[xs->port], dir * n2);
+    }
+    const int mi = menu_index(xs->port);
+    if (mi >= 0) {
+        const int idx = (int)(m->pval[xs->port] + 0.5f);
+        m->menu_shown[mi] = idx;
+        apply_menu(m, mi, idx);
+    }
+    if (xs->port == P_RV_MENU) rev_apply(m, (int)(m->pval[P_RV_MENU] + 0.5f));
+    if (xs->port == P_AMP_VOICE) {
+        /* the amp list is the same list as the foot's:
+           picking here must carry its own settings too */
+        const int want = (int)(m->pval[P_AMP_VOICE] + 0.5f);
+        if (want != m->amp_cur) amp_goto(m, want);
+    }
+    amp_store(m, xs->port, m->pval[xs->port]);
+    push_port(m, xs->port, m->pval[xs->port]);
+}
+
 static void read_controls(Mfx *m, uint32_t nframes)
 {
     float v;
@@ -2630,12 +2673,12 @@ static void read_controls(Mfx *m, uint32_t nframes)
     }
 
     /* ---- NAV ---- */
-    v = *m->port[P_NAV];
+    v = foot_port(m, P_NAV, P_NAV2);
     if (!m->first_run && v != m->last[P_NAV]) {
         if (v > 0.5f) {                                    /* press */
             m->nav_held = true; m->nav_hold_fired = false;
             m->nav_press_time = m->now;
-            m->feet_tap_scene = false;                     /* back on the first footswitch page */
+            m->on_page2 = false;                     /* back on the first footswitch page */
             m->nav_consumed = false;
             m->nav_press_was_tempo = false;
             if (m->tuner_on) {                              /* any press leaves the tuner */
@@ -2858,6 +2901,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 int n = (int)(mag / m->enc_notch[e] + 0.5f);
                 if (n < 1) n = 1;
                 if (n > MAX_DETENTS) n = MAX_DETENTS;
+                if (e < N_ENC && m->on_page2) { m->on_page2 = false; m->display_dirty = true; }   /* a hand back on the first page */
                 if (m->scn_open && e < N_ENC) {            /* the scenes take the three encoders */
                     scenes_turn(m, slot, delta < 0 ? -n : n);
                     m->last[p] = ev;
@@ -2867,6 +2911,18 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     /* encoder 4 picks, 5 sets, 6 takes in or out of the chain */
                     const int dir = delta < 0 ? -1 : 1;
                     const int nx = extra_count(m);
+                    if (e >= N_ENC) m->on_page2 = true;
+                    if (e >= N_ENC && nx > 0 && nx <= N_ENC) {
+                        /* three fine settings or fewer: one encoder each, no picking */
+                        if (slot < nx) {
+                            m->extra_sel_of[m->sel] = slot;
+                            m->back_row[m->sel] = slot;
+                            extra_turn(m, e, extra_at(m, slot), dir, mag);
+                        }
+                        m->last[p] = ev;
+                        m->display_dirty = true;
+                        continue;
+                    }
 #ifdef MFX_SCREEN_ED
                     const int brow = back_row_eff(m);
                     if (m->back && nx > 0 && slot == 0) {
@@ -2897,34 +2953,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                         }
                     } else if (slot == 1) {
                         if (nx > 0) {
-                            const ParamSpec *xs = extra_at(m, m->extra_sel_of[m->sel] % nx);
-                            int n2 = (int)(mag / m->enc_notch[e] + 0.5f);
-                            if (n2 < 1) n2 = 1;
-                            if (n2 > MAX_DETENTS) n2 = MAX_DETENTS;
-                            uint64_t since2 = m->now - m->enc_last_detent[e];
-                            if (xs->accel && since2 < (uint64_t)(FAST_MS * 0.001f * m->fs)) n2 *= FAST_MULT;
-                            m->enc_last_detent[e] = m->now;
-                            if (xs->port == P_AMP_VOICE) {
-                                int v = (int)(m->pval[P_AMP_VOICE] + 0.5f);
-                                for (int s = 0; s < n2; ++s) v = amp_walk(v, dir);
-                                m->pval[P_AMP_VOICE] = (float)v;
-                            } else
-                            m->pval[xs->port] = p_step(xs, m->pval[xs->port], dir * n2);
-                            const int mi = menu_index(xs->port);
-                            if (mi >= 0) {
-                                const int idx = (int)(m->pval[xs->port] + 0.5f);
-                                m->menu_shown[mi] = idx;
-                                apply_menu(m, mi, idx);
-                            }
-                            if (xs->port == P_RV_MENU) rev_apply(m, (int)(m->pval[P_RV_MENU] + 0.5f));
-                            if (xs->port == P_AMP_VOICE) {
-                                /* the amp list is the same list as the foot's:
-                                   picking here must carry its own settings too */
-                                const int want = (int)(m->pval[P_AMP_VOICE] + 0.5f);
-                                if (want != m->amp_cur) amp_goto(m, want);
-                            }
-                            amp_store(m, xs->port, m->pval[xs->port]);
-                            push_port(m, xs->port, m->pval[xs->port]);
+                            extra_turn(m, e, extra_at(m, m->extra_sel_of[m->sel] % nx), dir, mag);
                         } else if (m->cfg_fx >= N_FX + 2) {
                             scene_save(m, m->cfg_fx - (N_FX + 2));          /* a scene row: encoder 2 stores */
                         } else {
@@ -2981,10 +3010,10 @@ static void read_controls(Mfx *m, uint32_t nframes)
        long press never toggles anything on its way through. Tapping is the
        one exception — a tap must be timed at the press, not at the release. ---- */
     {
-        float vv = *m->port[P_VALIDATE];
+        float vv = foot_port(m, P_VALIDATE, P_VALIDATE2);
         bool rising = !m->first_run && vv > 0.5f && m->last[P_VALIDATE] <= 0.5f;
         bool falling = !m->first_run && vv <= 0.5f && m->last[P_VALIDATE] > 0.5f;
-        if (rising) { m->val_press_time = m->now; m->val_fired = false; m->feet_tap_scene = false; m->display_dirty = true; }
+        if (rising) { m->val_press_time = m->now; m->val_fired = false; m->on_page2 = false; m->display_dirty = true; }
         if (vv > 0.5f && !m->val_fired && !m->first_run && !m->tuner_on) {
             /* the amp's door is shorter, so the wait bar must be scaled to it
                or it vanishes at 40 % just as the door opens */
@@ -3117,7 +3146,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
         const float tv = *m->port[P_TAP];
         if (!m->first_run && tv > 0.5f && m->last[P_TAP] <= 0.5f) {
             m->tap_held = true; m->tap_hold_fired = false; m->tap_press_t = m->now;
-            m->feet_tap_scene = true;
+            m->on_page2 = true;
         }
         if (tv <= 0.5f) { if (m->tap_held) m->display_dirty = true; m->tap_held = false; }
         if (m->tap_held && !m->tap_hold_fired &&
@@ -3145,7 +3174,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
         const bool down = sv > 0.5f, was_down = m->last[P_SCENE_NEXT] > 0.5f;
         if (!m->first_run && down && !was_down) {
             m->scn_next_held = true; m->scn_next_fired = false; m->scn_next_press_t = m->now;
-            m->feet_tap_scene = true;
+            m->on_page2 = true;
             m->display_dirty = true;
         }
         if (m->scn_next_held && !m->scn_next_fired &&
@@ -3364,6 +3393,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
     tanh_build();
     Mfx *m = (Mfx *)calloc(1, sizeof(Mfx));
     if (!m) return NULL;
+    m->scr2.second = 1;
     for (int i = 0; features && features[i]; ++i)
         if (!strcmp(features[i]->URI, LV2_URID__map)) {
             LV2_URID_Map *map = (LV2_URID_Map *)features[i]->data;
@@ -3373,7 +3403,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
             wm_init(&m->web);
         } else if (!strcmp(features[i]->URI, ALABS_HMI__WidgetDraw) && features[i]->data) {
             const ALABS_HMI_WidgetDraw *wd = (const ALABS_HMI_WidgetDraw *)features[i]->data;
-            if (wd->size >= ALABS_HMI_WIDGETDRAW_SIZE_BASE && wd->draw_bitmap) m->scr.draw = wd;
+            if (wd->size >= ALABS_HMI_WIDGETDRAW_SIZE_BASE && wd->draw_bitmap) { m->scr.draw = wd; m->scr2.draw = wd; }
         }
     m->fs = (float)rate;
     for (int i = 0; i < N_PORTS; ++i) m->port[i] = &m->dummy[i];
@@ -3615,7 +3645,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
     if (m->tuner_on && m->tuner) {
         TunerCtl tc;
         memset(&tc, 0, sizeof tc);
-        tc.step = *m->port[P_VALIDATE];
+        tc.step = foot_port(m, P_VALIDATE, P_VALIDATE2);
         if (m->tun_prime) { tc.step = (m->tun_prime == 2) ? 1.0f : 0.0f; m->tun_prime--; }
         tc.mute_on = 1.0f;
         tc.ref_a = clampf(*m->port[P_TUNER_REF], 415.0f, 466.0f);
@@ -3943,6 +3973,7 @@ screen:
         m->scr.was_visible = vis;
         if (!vis) { m->scr.msg_t = 0.0; m->scr.p2_t = 0.0; }   /* nothing stale on the next showing */
         if (vis) ms_tick(&m->scr, m, (double)nframes / (double)fs);
+        if (ms_visible(&m->scr2)) ms_tick(&m->scr2, m, (double)nframes / (double)fs);
     }
     /* --- the same screen on the web page: fast while the page beats --- */
     {
@@ -4047,13 +4078,14 @@ static void cleanup(LV2_Handle inst)
 static void widget_shown(LV2_Handle h, const char *symbol, ALABS_HMI_Widget w, const ALABS_HMI_WidgetArea *area)
 {
     Mfx *m = (Mfx *)h;
-    if (!m || !symbol || strcmp(symbol, MS_SYMBOL)) return;
-    ms_shown(&m->scr, w, area);
+    if (!m || !symbol) return;
+    if (!strcmp(symbol, MS_SYMBOL)) ms_shown(&m->scr, w, area);
+    else if (!strcmp(symbol, MS_SYMBOL2)) ms_shown(&m->scr2, w, area);
 }
 static void widget_hidden(LV2_Handle h, ALABS_HMI_Widget w)
 {
     Mfx *m = (Mfx *)h;
-    if (m) ms_hidden(&m->scr, w);
+    if (m) { ms_hidden(&m->scr, w); ms_hidden(&m->scr2, w); }
 }
 static const ALABS_HMI_WidgetNotification widget_notif = {
     sizeof(ALABS_HMI_WidgetNotification), widget_shown, widget_hidden

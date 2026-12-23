@@ -13,6 +13,7 @@
 #include "tuner_screen.h"                 /* the tuner slot is TUNER ECRAN's screen (BUILD3) */
 
 #define MS_SYMBOL   "screen"
+#define MS_SYMBOL2  "screen2"          /* the fine settings, for the Dwarf's second page */
 #define MS_W        128
 #define MS_H        64
 #define MS_STRIDE   (MS_W / 8)
@@ -53,6 +54,8 @@ typedef struct {
     double  since, tokens, clock, anim;
     int     tick;                        /* animation step, advances every MS_ANIM_S */
     int     was_visible;
+
+    int     second;                      /* 0: the pedal ("screen"); 1: its fine settings ("screen2") */
 
     /* what is drawn is also written down (remy-ui.h): the list being made,
        four header bytes in front, and the last whole one, for the web page */
