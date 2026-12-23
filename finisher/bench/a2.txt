@@ -1,0 +1,477 @@
+addr nav
+addr adjust
+addr store
+addr sw1
+addr sw2
+addr enc1
+addr enc2
+addr enc3
+run 2.5
+set nav 0.505
+run 0.03
+run 0.25
+set adjust 0.505
+run 0.03
+run 0.2
+set adjust 0.5
+run 0.03
+set adjust 0.495
+run 0.03
+run 0.2
+set adjust 0.5
+run 0.03
+set adjust 0.505
+run 0.03
+set adjust 0.51
+run 0.03
+run 0.2
+set nav 0.51
+run 0.03
+run 0.25
+set adjust 0.515
+run 0.03
+run 0.2
+set adjust 0.51
+run 0.03
+set adjust 0.505
+run 0.03
+run 0.2
+set adjust 0.51
+run 0.03
+set adjust 0.515
+run 0.03
+set adjust 0.52
+run 0.03
+run 0.2
+set nav 0.515
+run 0.03
+run 0.25
+set adjust 0.525
+run 0.03
+run 0.2
+set adjust 0.52
+run 0.03
+set adjust 0.515
+run 0.03
+run 0.2
+set adjust 0.52
+run 0.03
+set adjust 0.525
+run 0.03
+set adjust 0.53
+run 0.03
+run 0.2
+set nav 0.52
+run 0.03
+run 0.25
+set adjust 0.535
+run 0.03
+run 0.2
+set adjust 0.53
+run 0.03
+set adjust 0.525
+run 0.03
+run 0.2
+set adjust 0.53
+run 0.03
+set adjust 0.535
+run 0.03
+set adjust 0.54
+run 0.03
+run 0.2
+set nav 0.525
+run 0.03
+run 0.25
+set adjust 0.545
+run 0.03
+run 0.2
+set adjust 0.54
+run 0.03
+set adjust 0.535
+run 0.03
+run 0.2
+set adjust 0.54
+run 0.03
+set adjust 0.545
+run 0.03
+set adjust 0.55
+run 0.03
+run 0.2
+set nav 0.53
+run 0.03
+run 0.25
+set adjust 0.555
+run 0.03
+run 0.2
+set adjust 0.55
+run 0.03
+set adjust 0.545
+run 0.03
+run 0.2
+set adjust 0.55
+run 0.03
+set adjust 0.555
+run 0.03
+set adjust 0.56
+run 0.03
+run 0.2
+set nav 0.535
+run 0.03
+run 0.25
+set adjust 0.565
+run 0.03
+run 0.2
+set adjust 0.56
+run 0.03
+set adjust 0.555
+run 0.03
+run 0.2
+set adjust 0.56
+run 0.03
+set adjust 0.565
+run 0.03
+set adjust 0.57
+run 0.03
+run 0.2
+set nav 0.54
+run 0.03
+run 0.25
+set adjust 0.575
+run 0.03
+run 0.2
+set adjust 0.57
+run 0.03
+set adjust 0.565
+run 0.03
+run 0.2
+set adjust 0.57
+run 0.03
+set adjust 0.575
+run 0.03
+set adjust 0.58
+run 0.03
+run 0.2
+set nav 0.545
+run 0.03
+run 0.25
+set adjust 0.585
+run 0.03
+run 0.2
+set adjust 0.58
+run 0.03
+set adjust 0.575
+run 0.03
+run 0.2
+set adjust 0.58
+run 0.03
+set adjust 0.585
+run 0.03
+set adjust 0.59
+run 0.03
+run 0.2
+set nav 0.55
+run 0.03
+run 0.25
+set adjust 0.595
+run 0.03
+run 0.2
+set adjust 0.59
+run 0.03
+set adjust 0.585
+run 0.03
+run 0.2
+set adjust 0.59
+run 0.03
+set adjust 0.595
+run 0.03
+set adjust 0.6
+run 0.03
+run 0.2
+set nav 0.555
+run 0.03
+run 0.25
+set adjust 0.605
+run 0.03
+run 0.2
+set adjust 0.6
+run 0.03
+set adjust 0.595
+run 0.03
+run 0.2
+set adjust 0.6
+run 0.03
+set adjust 0.605
+run 0.03
+set adjust 0.61
+run 0.03
+run 0.2
+set nav 0.56
+run 0.03
+run 0.25
+set adjust 0.615
+run 0.03
+run 0.2
+set adjust 0.61
+run 0.03
+set adjust 0.605
+run 0.03
+run 0.2
+set adjust 0.61
+run 0.03
+set adjust 0.615
+run 0.03
+set adjust 0.62
+run 0.03
+run 0.2
+set nav 0.565
+run 0.03
+run 0.25
+set adjust 0.625
+run 0.03
+run 0.2
+set adjust 0.62
+run 0.03
+set adjust 0.615
+run 0.03
+run 0.2
+set adjust 0.62
+run 0.03
+set adjust 0.625
+run 0.03
+set adjust 0.63
+run 0.03
+run 0.2
+set nav 0.57
+run 0.03
+run 0.25
+set adjust 0.635
+run 0.03
+run 0.2
+set adjust 0.63
+run 0.03
+set adjust 0.625
+run 0.03
+run 0.2
+set adjust 0.63
+run 0.03
+set adjust 0.635
+run 0.03
+set adjust 0.64
+run 0.03
+run 0.2
+set nav 0.575
+run 0.03
+run 0.25
+set adjust 0.645
+run 0.03
+run 0.2
+set adjust 0.64
+run 0.03
+set adjust 0.635
+run 0.03
+run 0.2
+set adjust 0.64
+run 0.03
+set adjust 0.645
+run 0.03
+set adjust 0.65
+run 0.03
+run 0.2
+set nav 0.58
+run 0.03
+run 0.25
+set adjust 0.655
+run 0.03
+run 0.2
+set adjust 0.65
+run 0.03
+set adjust 0.645
+run 0.03
+run 0.2
+set adjust 0.65
+run 0.03
+set adjust 0.655
+run 0.03
+set adjust 0.66
+run 0.03
+run 0.2
+set nav 0.585
+run 0.03
+run 0.25
+set adjust 0.665
+run 0.03
+run 0.2
+set adjust 0.66
+run 0.03
+set adjust 0.655
+run 0.03
+run 0.2
+set adjust 0.66
+run 0.03
+set adjust 0.665
+run 0.03
+set adjust 0.67
+run 0.03
+run 0.2
+set nav 0.59
+run 0.03
+run 0.25
+set adjust 0.675
+run 0.03
+run 0.2
+set adjust 0.67
+run 0.03
+set adjust 0.665
+run 0.03
+run 0.2
+set adjust 0.67
+run 0.03
+set adjust 0.675
+run 0.03
+set adjust 0.68
+run 0.03
+run 0.2
+set nav 0.595
+run 0.03
+run 0.25
+set adjust 0.685
+run 0.03
+run 0.2
+set adjust 0.68
+run 0.03
+set adjust 0.675
+run 0.03
+run 0.2
+set adjust 0.68
+run 0.03
+set adjust 0.685
+run 0.03
+set adjust 0.69
+run 0.03
+run 0.2
+set nav 0.6
+run 0.03
+run 0.25
+set adjust 0.695
+run 0.03
+run 0.2
+set adjust 0.69
+run 0.03
+set adjust 0.685
+run 0.03
+run 0.2
+set adjust 0.69
+run 0.03
+set adjust 0.695
+run 0.03
+set adjust 0.7
+run 0.03
+run 0.2
+set nav 0.595
+run 0.03
+set nav 0.59
+run 0.03
+set nav 0.585
+run 0.03
+set nav 0.58
+run 0.03
+run 0.3
+set adjust 0.705
+run 0.03
+set adjust 0.71
+run 0.03
+set adjust 0.715
+run 0.03
+set adjust 0.72
+run 0.03
+set adjust 0.725
+run 0.03
+set adjust 0.73
+run 0.03
+set adjust 0.735
+run 0.03
+set adjust 0.74
+run 0.03
+set adjust 0.745
+run 0.03
+run 0.3
+set fav 3
+run 0.3
+set store 1
+run 0.1
+set store 0
+run 3.5
+set bass 4
+run 1.2
+set fav 1
+run 0.5
+set fav 3
+run 1.2
+set input 1
+run 0.5
+set nav 0.585
+run 0.03
+set nav 0.59
+run 0.03
+set nav 0.595
+run 0.03
+run 0.3
+set adjust 0.75
+run 0.03
+set adjust 0.755
+run 0.03
+run 0.3
+set preset 4
+run 1
+set preset 0
+run 1
+set sw1 1
+run 0.08
+set sw1 0
+run 0.5
+set sw2 1
+run 0.08
+set sw2 0
+run 0.5
+set enc1 0.505
+run 0.03
+set enc1 0.51
+run 0.03
+run 0.3
+set enc2 0.505
+run 0.03
+set enc2 0.51
+run 0.03
+run 0.3
+set enc3 0.505
+run 0.03
+set enc3 0.51
+run 0.03
+set enc3 0.515
+run 0.03
+run 0.3
+set sw1 1
+run 0.08
+set sw1 0
+run 0.5
+set enc1 0.515
+run 0.03
+set enc1 0.52
+run 0.03
+run 0.3
+set enc2 0.515
+run 0.03
+set enc2 0.52
+run 0.03
+run 0.3
+set enc3 0.52
+run 0.03
+set enc3 0.525
+run 0.03
+set enc3 0.53
+run 0.03
+run 0.3
+set sw2 1
+run 0.08
+set sw2 0
+run 0.5

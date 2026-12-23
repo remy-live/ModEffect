@@ -79,18 +79,18 @@ typedef struct { const char *name; float v[N_MIRROR]; } Preset;
 /* bass mid treble | magic | comp bright lowcut | warmth midfreq | attack bodyfreq bodycut | deess | output gate ceiling */
 static const Preset presets[] = {
     { "FLAT",    {  0.0f,  0.0f,  0.0f,   0.f,  0.f,  0.f,  30.f,   0.f,  900.f,   0.f, 110.f, 0.f,   0.f,    0.f,  -90.f, -0.5f } },
-    { "GUIT AC", {  1.5f, -2.0f,  2.0f,  60.f, 40.f, 45.f,  60.f,  35.f,  800.f,  10.f, 110.f, 3.f,   0.f,    0.f,  -60.f, -0.5f } },
-    { "VOIX",    {  0.0f,  1.5f,  2.5f,  70.f, 55.f, 40.f,  80.f,  25.f, 1500.f, -10.f, 150.f, 0.f,  50.f,    0.f,  -55.f, -0.5f } },
-    { "PERCU",   {  3.0f, -1.0f,  1.0f,  50.f, 35.f, 30.f,  40.f,  40.f,  600.f,  35.f, 110.f, 0.f,   0.f,    0.f,  -60.f, -0.5f } },
-    { "CHAUD",   {  3.0f,  1.0f, -1.5f,  60.f, 50.f, 15.f,  40.f,  85.f,  500.f, -15.f, 110.f, 0.f,   0.f,    0.f,  -60.f, -0.5f } },
+    { "AC GTR",  {  1.5f, -2.0f,  2.0f,  60.f, 40.f, 45.f,  60.f,  35.f,  800.f,  10.f, 110.f, 3.f,   0.f,    0.f,  -60.f, -0.5f } },
+    { "VOICE",   {  0.0f,  1.5f,  2.5f,  70.f, 55.f, 40.f,  80.f,  25.f, 1500.f, -10.f, 150.f, 0.f,  50.f,    0.f,  -55.f, -0.5f } },
+    { "PERC",    {  3.0f, -1.0f,  1.0f,  50.f, 35.f, 30.f,  40.f,  40.f,  600.f,  35.f, 110.f, 0.f,   0.f,    0.f,  -60.f, -0.5f } },
+    { "WARM",    {  3.0f,  1.0f, -1.5f,  60.f, 50.f, 15.f,  40.f,  85.f,  500.f, -15.f, 110.f, 0.f,   0.f,    0.f,  -60.f, -0.5f } },
     { "AIR",     { -1.0f,  0.0f,  4.0f,  60.f, 45.f, 70.f,  60.f,  10.f,  900.f,  15.f, 110.f, 0.f,  20.f,    0.f,  -60.f, -0.5f } },
-    { "SCENE",   {  2.0f, -1.5f,  2.5f,  80.f, 60.f, 50.f,  70.f,  40.f,  800.f,  10.f, 110.f, 4.f,  20.f,    0.f,  -60.f, -1.0f } },
+    { "STAGE",   {  2.0f, -1.5f,  2.5f,  80.f, 60.f, 50.f,  70.f,  40.f,  800.f,  10.f, 110.f, 4.f,  20.f,    0.f,  -60.f, -1.0f } },
     /* boucle guitare + percu caisse + basse octavée empilées — à placer APRÈS le looper */
     { "LOOP",    {  1.5f, -2.0f,  2.0f,  70.f, 60.f, 35.f,  60.f,  30.f,  400.f,  25.f, 110.f, 4.f,   0.f,    0.f,  -65.f, -1.0f } },
     /* beatbox : kick plein, caisse claire qui claque, un peu de dé-esseur pour les « ts » */
     { "BEATBOX", {  3.0f, -3.0f,  1.5f,  80.f, 70.f, 30.f,  40.f,  40.f,  500.f,  40.f, 110.f, 0.f,  20.f,    0.f,  -50.f, -1.0f } },
     /* chœurs en boucle : couches fondues, consonnes adoucies, pas de nasalité */
-    { "CHOEURS", {  0.0f, -1.5f,  2.0f,  60.f, 65.f, 40.f, 100.f,  20.f, 1200.f, -30.f, 110.f, 0.f,  50.f,    0.f,  -60.f, -1.0f } },
+    { "CHOIR",   {  0.0f, -1.5f,  2.0f,  60.f, 65.f, 40.f, 100.f,  20.f, 1200.f, -30.f, 110.f, 0.f,  50.f,    0.f,  -60.f, -1.0f } },
 };
 #define N_PRESETS ((int)(sizeof(presets)/sizeof(presets[0])))
 
@@ -739,7 +739,7 @@ static void run(LV2_Handle h, uint32_t n)
             if (s->hmi && s->addr[P_STORE] && s->hmi->popup_message && (s->hmi->size == 0 || s->hmi->size >= MOD_HMI_WIDGETCONTROL_SIZE_POPUP_MESSAGE)) {
                 char title[12], body[12];
                 snprintf(title, sizeof title, "FAV %d", fv + 1);
-                snprintf(body, sizeof body, "RANGE IN %d", ki + 1);           /* court, en capitales, sans saut de ligne */
+                snprintf(body, sizeof body, "STORED IN %d", ki + 1);          /* court, en capitales, sans saut de ligne */
                 s->hmi->popup_message(s->hmi->handle, s->addr[P_STORE], MOD_HMI_Popup_Style_Normal, title, body);
                 s->hmi_popup_until = s->hmi_clock + 3.f;                    /* plus rien vers l'écran pendant le message */
             }
@@ -832,7 +832,7 @@ static void run(LV2_Handle h, uint32_t n)
           else {
               if (s->hmi_popup_until >= 0.f) { s->hmi_popup_until = -1.f; s->hmi_last_state = -1; }   /* expiré : tout réécrire */
               if (s->hmi->set_value && (fs_ != s->hmi_last_state || tick)) {
-                  s->hmi->set_value(s->hmi->handle, s->addr[P_STORE], fs_ == 1 ? "OK" : (fs_ == 2 ? "MODIF" : "VIDE"));
+                  s->hmi->set_value(s->hmi->handle, s->addr[P_STORE], fs_ == 1 ? "OK" : (fs_ == 2 ? "EDITED" : "EMPTY"));
                   s->hmi_last_state = fs_;
               }
           }
@@ -844,7 +844,7 @@ static void run(LV2_Handle h, uint32_t n)
         int fs_ = (int)*s->port[P_FAVSTATE];
         /* NAV : quoi, pour quelle voie, où dans l'anneau */
         if (s->nav_pos < N_MIRROR) snprintf(lab[0], 12, "%s", item_def[ring_item[s->nav_pos]].name);
-        else snprintf(lab[0], 12, "%s", s->nav_pos == PAGE_INPUT ? "VOIE" : (s->nav_pos == PAGE_PRESET ? "PRESET" : "FAVORI"));
+        else snprintf(lab[0], 12, "%s", s->nav_pos == PAGE_INPUT ? "LANE" : (s->nav_pos == PAGE_PRESET ? "PRESET" : "FAV"));
         snprintf(val[0], 12, "IN %d", ki + 1);
         snprintf(uni[0], 12, "%d/%d", s->nav_pos + 1, N_NAV);
         ind[0] = (float)s->nav_pos / (float)(N_NAV - 1);
@@ -856,15 +856,15 @@ static void run(LV2_Handle h, uint32_t n)
             snprintf(uni[1], 12, "IN %d", ki + 1);
             ind[1] = (v - item_def[m].min) / (item_def[m].max - item_def[m].min);
         } else if (s->nav_pos == PAGE_INPUT) {
-            snprintf(lab[1], 12, "IN %d", ki + 1); snprintf(val[1], 12, "VOIE"); snprintf(uni[1], 12, "%s", ki == 0 ? "GUITARE" : "VOIX");
+            snprintf(lab[1], 12, "IN %d", ki + 1); snprintf(val[1], 12, "LANE"); snprintf(uni[1], 12, "%s", ki == 0 ? "GUITAR" : "VOICE");
             ind[1] = ki ? 1.f : 0.f;
         } else if (s->nav_pos == PAGE_PRESET) {
             snprintf(lab[1], 12, "%s", s->page_pos == 0 ? "CANCEL" : presets[s->page_pos - 1].name);
             snprintf(val[1], 12, "PRESET"); snprintf(uni[1], 12, "IN %d", ki + 1);
             ind[1] = (float)s->page_pos / (float)N_PRESETS;
         } else {
-            if (s->page_pos == 0) { snprintf(lab[1], 12, "CANCEL"); snprintf(val[1], 12, "FAVORI"); }
-            else { snprintf(lab[1], 12, "FAV %d", s->page_pos); snprintf(val[1], 12, "%s", !s->fav_used[s->page_pos - 1] ? "VIDE" : (fs_ == 2 ? "MODIF" : "OK")); }
+            if (s->page_pos == 0) { snprintf(lab[1], 12, "CANCEL"); snprintf(val[1], 12, "FAV"); }
+            else { snprintf(lab[1], 12, "FAV %d", s->page_pos); snprintf(val[1], 12, "%s", !s->fav_used[s->page_pos - 1] ? "EMPTY" : (fs_ == 2 ? "EDITED" : "OK")); }
             snprintf(uni[1], 12, "IN %d", ki + 1);
             ind[1] = (float)s->page_pos / (float)N_FAVS;
         }

@@ -30,6 +30,21 @@ installé, `FINISHER_BUILD14_AARCH64_20261123` (`installes-2026-12-23/finisher.l
   BODY-, DE-SS, OUT, CEIL).
 - Nom de page (`pn_show`, `pn1_*`).
 
+## Lu ou vu depuis (23/12, à recoder)
+
+- Textes de l'écran texte passés à l'anglais dans le source (EMPTY / OK / EDITED, STORED IN n, LANE, FAV,
+  GUITAR, VOICE, noms des préréglages) : `a1` identique. Les valeurs des préréglages n'ont pas changé.
+- `a2` (NAV, ADJUST, STORE, puis sw1, sw2, enc1-3 sans écran dessiné) montre ce que le B14 fait de plus même
+  sans son écran : la LED de `sw1` bleue et celle de `sw2` verte quand MATCH est en service, réaffirmées
+  chaque seconde ; la LED de STORE **bleue** (et non jaune) quand le favori est modifié ; `sw2` demande à
+  l'hôte de basculer le port `match` ; les trois encodeurs agissent (rangée FAV : port `fav` demandé, puis
+  les 16 réglages réécrits…). Les pages ROUTE / TONE vivent donc dans `run`, pas dans l'écran.
+- Dans `run` du B14 : `route` borné 0..5, niveaux d'entrée bornés −24..+12 dB et de sortie −30..+6 dB, chacun
+  ne reprenant la main que quand son port bouge ; gain d'entrée glissé sur le bloc, crête mesurée (les
+  vu-mètres) ; puis le routage après `chan_run` (SERIES : A puis B ; 1>BOTH ; CROSS ; MIX à 0,5 ?).
+- L'écran : même famille que celui de TRIO B47 (mêmes fonctions de texte). Page TONE = la liste à trois
+  lignes qui défilent et une quatrième fixe (MAGIC), comme Voice ; page ROUTE = un schéma dessiné.
+
 ## Reste à faire
 
 Tout le reste : routage et niveaux (son), encodeurs et switches, textes, écran, nom de page, état, séances
