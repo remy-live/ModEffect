@@ -1655,7 +1655,7 @@ static void render_displays(Mfx *m)
         snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->pair_nav));
         snprintf(dn->value, sizeof dn->value, "NEXT");
         dn->unit[0] = 0;
-        dn->led_colour = LV2_HMI_LED_Colour_Off;
+        dn->led_colour = slot_on(m, m->pair_nav) ? slot_colour(m->pair_nav) : (int)LV2_HMI_LED_Colour_Off;
         dn->led_blink = false; dn->led_blink_ms = 0;
         snprintf(dv->label, sizeof dv->label, "%s", slot_name(m->pair_val));
         snprintf(dv->value, sizeof dv->value, "NEXT");
