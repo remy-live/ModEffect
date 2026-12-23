@@ -1,8 +1,8 @@
-# TRIO écran : journal de reconstruction (B38 → B47), livré BUILD48
+# TRIO écran : journal de reconstruction (B38 → B47), livré BUILD49
 
 Sources de départ : `sources-existantes/trio/trio-ecran-BUILD38-sources` (TRIO ECRAN BUILD38 du 04/11/2026).
 Référence : le bundle installé sur le Dwarf, `TRIOECRAN_BUILD47_AARCH64_20261123`
-(`installes-2026-12-23/trio-ecran.lv2`). Résultat : `trio/sources`, étiqueté BUILD48.
+(`installes-2026-12-23/trio-ecran.lv2`). Résultat : `trio/sources`, étiqueté BUILD49.
 
 Méthode : celle de MFX et de Voice. Le binaire installé tourne sous qemu sur un banc (`trio/bench`) à côté
 du binaire reconstruit, avec le même scénario ; on compare le son, l'écran, tout ce qui part vers le Dwarf
@@ -66,7 +66,7 @@ changé : le kit de `perc_kit.h` est identique à l'octet.
   `REPLACE?`, `SEUL` → `ALONE` (l'horloge du looper a disparu, TRIO continue). C'est la règle « tout en
   anglais sur le Dwarf ». Le banc compile avec `-DTRIO_WORDS_B47` pour dire ces trois mots comme le B47 et
   pouvoir comparer tout le reste au pixel ; le bundle livré dit les mots anglais.
-- L'étiquette : `TRIOECRAN_BUILD48_AARCH64_20261223`. Aucun numéro n'est affiché à l'écran.
+- L'étiquette : `TRIOECRAN_BUILD49_AARCH64_20261223`. Aucun numéro n'est affiché à l'écran.
 
 ## Ce qui n'est pas repris tel quel, et ce qui reste douteux
 
@@ -84,8 +84,11 @@ changé : le kit de `perc_kit.h` est identique à l'octet.
   B38). Candidats à la suppression.
 - **Non repris**, parce que mort dans le B47 : une variable jamais mise à 1 (`fired_r`), une liste de choix
   d'un son que plus rien n'appelle, un compteur de mots coupés (mesure de banc).
-- **La paire verrouillée n'est pas enregistrée** dans le pedalboard (le B47 non plus : l'état ne contient
-  que les favoris). Après un rallumage, la première tenue rouvre le choix. À décider.
+- **La paire verrouillée est enregistrée dans le pedalboard (BUILD49, écart voulu avec le B47)**, dans une
+  propriété à part (`#pair`, 6 octets : `TRP1`, son gauche, son droit), écrite seulement quand une paire
+  est verrouillée. Les favoris (`#favs`) ne changent pas d'un octet : un pedalboard du B47 se relit tel
+  quel (pas de paire), et le B47 relit un pedalboard du B49 en ignorant la paire. Une paire invalide
+  (son hors liste, deux fois le même) est refusée. Vérifié par `make test` et par `bench/state.sh`.
 - **Sans la fonction « demande de changement de port » de l'hôte**, le mode choisi au pied ne tient pas (le
   port le ramène). Le Dwarf l'a ; c'est le comportement du B47.
 - **Les descripteurs et l'interface web** (`trio.ttl`, `modgui/`) sont ceux du bundle installé, copiés

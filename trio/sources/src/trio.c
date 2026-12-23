@@ -33,8 +33,9 @@
  * text screen in ASCII capitals, one write a widget a pass, the gauge sent as
  * soon as a control is assigned, null capabilities read as "everything".
  *
- * Build 48 is build 47 (installed on the Dwarf, 2026-11-23) written again
+ * Build 49 is build 47 (installed on the Dwarf, 2026-11-23) written again
  * from build 38's source and from what build 47 does: see ../NOTES.md.
+ * Its one addition: the locked pair of PERCU is kept with the pedalboard.
  */
 
 #include <stdint.h>
@@ -55,7 +56,7 @@
 #include "trio-screen-types.h"
 
 __attribute__((used)) static const volatile char BUILD_TAG[] =
-    "BUILD_TAG=TRIOECRAN_BUILD48_AARCH64_20261223";
+    "BUILD_TAG=TRIOECRAN_BUILD49_AARCH64_20261223";
 
 #define G_NLANES 6
 #define TRIO_URI "http://moddevices.com/plugins/remy/trio-ecran"   /* BUILD36 : plugin a part */
@@ -415,7 +416,7 @@ typedef struct {
     int fav_cur, fav_sel, fav_a, fav_b;
     float fav_prev;
     double save_arm_t;           /* premier appui SAUVER : il faut confirmer */
-    LV2_URID urid_favs, urid_chunk;
+    LV2_URID urid_favs, urid_pair, urid_chunk;
     /* Etat interne des percussions : c'est LUI qui fait foi. Les ports par
        son et les trois encodeurs de selection l'alimentent, chacun quand il
        bouge - un plugin ne pouvant pas ecrire ses propres ports d'entree. */
@@ -2292,6 +2293,7 @@ static LV2_Handle instantiate(const LV2_Descriptor* d, double rate,
     if (t->map) {                        /* sans map, pas de MIDI, mais on tourne */
         t->urid_midi = t->map->map(t->map->handle, LV2_MIDI__MidiEvent);
         t->urid_favs = t->map->map(t->map->handle, TRIO_URI "#favs");
+        t->urid_pair = t->map->map(t->map->handle, TRIO_URI "#pair");
         t->urid_chunk = t->map->map(t->map->handle, LV2_ATOM__Chunk);
         t->urid_atom_seq = t->map->map(t->map->handle, LV2_ATOM__Sequence);
         lv2_atom_forge_init(&t->forge_perc, t->map);
@@ -2756,6 +2758,7 @@ static int fav_unpack(Trio* t, const uint8_t* in, uint32_t size)
     return 1;
 }
 
+#define PAIR_BYTES 6
 static LV2_State_Status state_save(LV2_Handle h, LV2_State_Store_Function store,
                                    LV2_State_Handle sh, uint32_t flags,
                                    const LV2_Feature* const* features)
@@ -2771,6 +2774,14 @@ static LV2_State_Status state_save(LV2_Handle h, LV2_State_Store_Function store,
     st = store(sh, t->urid_favs, buf, STATE_BYTES, t->urid_chunk,
                LV2_STATE_IS_POD | LV2_STATE_IS_PORTABLE);
     free(buf);
+    if (st != LV2_STATE_SUCCESS) return st;
+    /* BUILD49 : the locked pair of PERCU goes with the pedalboard, in a
+       property of its own - build 47 does not know it and leaves it alone */
+    if (t->lock) {
+        const uint8_t pair[PAIR_BYTES] = { 'T', 'R', 'P', '1', (uint8_t)t->lock_l, (uint8_t)t->lock_r };
+        st = store(sh, t->urid_pair, pair, PAIR_BYTES, t->urid_chunk,
+                   LV2_STATE_IS_POD | LV2_STATE_IS_PORTABLE);
+    }
     return st;
 }
 
@@ -2783,6 +2794,14 @@ static LV2_State_Status state_restore(LV2_Handle h, LV2_State_Retrieve_Function 
     const void* data;
     (void)flags; (void)features;
     if (!t->map) return LV2_STATE_ERR_NO_FEATURE;
+    /* the locked pair, when the pedalboard has one ; none otherwise */
+    {
+        const uint8_t* p = (const uint8_t*)retrieve(sh, t->urid_pair, &size, &type, &fl);
+        const int ok = p && type == t->urid_chunk && size == PAIR_BYTES && !memcmp(p, "TRP1", 4)
+                       && p[4] < NSND && p[5] < NSND && p[4] != p[5];
+        if (ok) { t->lock_l = p[4]; t->lock_r = p[5]; }
+        t->lock = ok;
+    }
     data = retrieve(sh, t->urid_favs, &size, &type, &fl);
     if (!data) return LV2_STATE_SUCCESS;        /* pedalboard d'avant BUILD28 : aucun favori */
     if (type != t->urid_chunk || !fav_unpack(t, (const uint8_t*)data, (uint32_t)size))

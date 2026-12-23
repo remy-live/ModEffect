@@ -189,6 +189,58 @@ static void page_name(void)
     CHECK(t->scr.tag.t == 0.0 && count(40, 0, 48, 8) < 48 * 8 / 2);                    /* not asked for: no tab */
 }
 
+/* the pedalboard: what the plugin stores, given back to a fresh one */
+static uint8_t kept[2][8192]; static size_t kept_n[2]; static LV2_URID kept_key[2]; static int kept_count;
+static LV2_URID urid(LV2_URID_Map_Handle h, const char* uri)
+{
+    static char known[96][128]; static int n;
+    (void)h;
+    for (int i = 0; i < n; i++) if (!strcmp(known[i], uri)) return (LV2_URID)(i + 1);
+    snprintf(known[n], sizeof known[n], "%s", uri);
+    return (LV2_URID)(++n);
+}
+static LV2_State_Status keep(LV2_State_Handle h, uint32_t key, const void* v, size_t size, uint32_t type, uint32_t flags)
+{
+    (void)h; (void)type; (void)flags;
+    if (kept_count >= 2 || size > sizeof kept[0]) return LV2_STATE_ERR_UNKNOWN;
+    memcpy(kept[kept_count], v, size); kept_n[kept_count] = size; kept_key[kept_count++] = key;
+    return LV2_STATE_SUCCESS;
+}
+static const void* give(LV2_State_Handle h, uint32_t key, size_t* size, uint32_t* type, uint32_t* flags)
+{
+    (void)h;
+    for (int i = 0; i < kept_count; i++)
+        if (kept_key[i] == key) { *size = kept_n[i]; *type = t->urid_chunk; *flags = 0; return kept[i]; }
+    return NULL;
+}
+static void rig_with_map(void)
+{
+    static LV2_URID_Map map = { NULL, urid };
+    static const LV2_Feature f_map = { LV2_URID__map, &map };
+    static const LV2_Feature* const features[] = { &f_map, NULL };
+    if (t) free(t);
+    t = (Trio*)instantiate(NULL, 48000.0, "", features);
+    activate(t);
+}
+static void pair_in_the_pedalboard(void)
+{
+    rig_with_map();
+    t->lock = 1; t->lock_l = 4; t->lock_r = 9;
+    kept_count = 0;
+    CHECK(state_save(t, keep, NULL, 0, NULL) == LV2_STATE_SUCCESS && kept_count == 2);
+    rig_with_map();                                        /* switched off and on */
+    CHECK(!t->lock);
+    CHECK(state_restore(t, give, NULL, 0, NULL) == LV2_STATE_SUCCESS);
+    CHECK(t->lock && t->lock_l == 4 && t->lock_r == 9);
+    kept[1][5] = 4;                                        /* a pair of twice the same sound is not one */
+    CHECK(state_restore(t, give, NULL, 0, NULL) == LV2_STATE_SUCCESS && !t->lock);
+    kept_count = 1;                                        /* a pedalboard saved by build 47: favourites, no pair */
+    t->lock = 1;
+    CHECK(state_restore(t, give, NULL, 0, NULL) == LV2_STATE_SUCCESS && !t->lock);
+    rig_with_map(); kept_count = 0;                        /* no pair locked: nothing more is stored */
+    CHECK(state_save(t, keep, NULL, 0, NULL) == LV2_STATE_SUCCESS && kept_count == 1);
+}
+
 int main(void)
 {
     choosing_switch();
@@ -196,6 +248,7 @@ int main(void)
     words();
     picture();
     page_name();
+    pair_in_the_pedalboard();
     free(t);
     return checks_done("test_trio");
 }
