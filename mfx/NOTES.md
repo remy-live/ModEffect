@@ -284,7 +284,7 @@ donné 40 séances identiques sur 46. Les six autres se ramenaient à trois caus
 Après correction, avec les builds figés `base5.so` / `base5A.so` : les huit séances en cause identiques,
 plus 24 séances électriques (dont fz54, 55, 83) et 8 acoustiques rejouées, toutes identiques ; `make check`
 (223 ports), `make test` (133 + 21 vérifications). Je n'ai **pas** rejoué les 110 séances au complet
-après ces trois corrections (une séance MFX prend 1 à 3 minutes sous qemu) : 43 l'ont été.
+après ces trois corrections (une séance MFX prend 1 à 3 minutes sous qemu) : 40 l'ont été.
 Les binaires livrés (`make`, sans symboles) rejoués sur fz66, tn1 et az10 : identiques.
 
 Il ne reste aucun écart connu entre le source et les B77 / B32 installés. Rien de cela n'est un essai sur

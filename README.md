@@ -6,8 +6,16 @@ Reconstruction des sources perdues, plugin par plugin, contre les binaires insta
 |---|---|
 | `installes-2026-12-23` | Les plugins tels qu'installés sur le Dwarf le 23/12/2026 : les références. |
 | `sources-existantes` | Les dernières sources retrouvées des autres plugins (plus anciennes que l'installé). |
-| `mfx` | MFX et MFX Acoustic (même code) : reconstruits de B57 / B12 vers B77 / B32 (livrés B79 / B34). |
+| `mfx` | MFX et MFX Acoustic (même code) : reconstruits de B57 / B12 vers B77 / B32 (livrés B80 / B35, plus aucun écart connu au banc). |
 | `voice` | Voice Screen : reconstruit de B9 vers B21 (livré B22). |
+| `trio` | TRIO ECRAN : reconstruit de B38 vers B47 (livré B49, qui garde en plus la paire de sons). |
+| `finisher` | Finisher : reconstruit de B10 vers B14 (livré B15, identique au B14 au banc). |
+| `eq10s` | EQ10S : reconstruit de B27 vers B34 (livré B35, identique au B34 au banc). |
+
+Reste à reconstruire (24/12/2026) : Tuner écran (sources B7, installé B17), Whammy (B13 → B20b),
+Tuner duo (aucune source, installé B6). Chaque dossier a son `NOTES.md` : ce qui a été lu dans le
+binaire, ce qui a été vérifié au banc et comment, ce qui n'est pas propre. Aucune de ces
+reconstructions n'a été essayée sur le Dwarf : le banc compare au binaire installé, sous qemu.
 
 Le Stage Looper est dans `remy-live/moddwarf`.
 
