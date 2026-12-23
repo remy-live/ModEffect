@@ -300,8 +300,9 @@ enum {
 enum { FX_DRIVE = 0, FX_FUZZ, FX_CHORUS, FX_DELAY, FX_SOLO, FX_TREM, FX_OCTAVE, N_FX };
 #define N_SLOT  (N_FX + 3)
 #define SLOT_AMP   N_FX
-#define AMP_COLOUR LV2_HMI_LED_Colour_Yellow
-#define REV_COLOUR LV2_HMI_LED_Colour_Cyan
+#define AMP_COLOUR LV2_HMI_LED_Colour_Green
+#define REV_COLOUR LV2_HMI_LED_Colour_Green
+#define TUNER_COLOUR LV2_HMI_LED_Colour_Red      /* red = the sound is cut */
 #define SLOT_REVERB (N_FX + 1)
 #define SLOT_TUNER  (N_FX + 2)
 
@@ -1550,7 +1551,7 @@ static void render_displays(Mfx *m)
         snprintf(dv->label, sizeof dv->label, m->pair_state == PAIR_PICK1 ? "PICK 1" : "PICK 2");
         snprintf(dv->value, sizeof dv->value, "%s", slot_name(m->sel));
         dv->unit[0] = 0;
-        dv->led_colour = m->sel < N_FX ? (int)FX_COLOUR[m->sel] : (int)LV2_HMI_LED_Colour_White;
+        dv->led_colour = m->sel < N_FX ? (int)FX_COLOUR[m->sel] : (int)TUNER_COLOUR;
         dv->led_blink = true; dv->led_blink_ms = 0;      /* preset Fast: something is expected of you */
     } else if (m->pair_state == PAIR_LIVE) {
         Disp *dn = &m->disp[D_NAV], *dv = &m->disp[D_VALIDATE];
@@ -2104,7 +2105,7 @@ static void tuner_open(Mfx *m)
     m->tun_prime = 2;                /* one synthetic press: launch it already muted */
     snprintf(m->tun_needle, sizeof m->tun_needle, "---|---");
     snprintf(m->tun_value, sizeof m->tun_value, "--");
-    m->tun_led = LV2_HMI_LED_Colour_White;
+    m->tun_led = TUNER_COLOUR;
     m->display_dirty = true;
 }
 static void tuner_close(Mfx *m)
@@ -2371,7 +2372,7 @@ static int slot_colour(int s)
 {
     if (s == SLOT_AMP) return (int)AMP_COLOUR;
     if (s == SLOT_REVERB) return (int)REV_COLOUR;
-    return s >= 0 && s < N_FX ? (int)FX_COLOUR[s] : (int)LV2_HMI_LED_Colour_White;
+    return s >= 0 && s < N_FX ? (int)FX_COLOUR[s] : (int)TUNER_COLOUR;
 }
 static void toggle_fx(Mfx *m, int i);
 static void slot_toggle(Mfx *m, int s)
@@ -3195,7 +3196,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
     }
     snprintf(m->tun_needle, sizeof m->tun_needle, "---|---");
     snprintf(m->tun_value, sizeof m->tun_value, "--");
-    m->tun_led = LV2_HMI_LED_Colour_White;
+    m->tun_led = TUNER_COLOUR;
 
     m->tick_smp = (uint32_t)(0.040f * m->fs);
     if (m->tick_smp < 64) m->tick_smp = 64;
@@ -3640,14 +3641,6 @@ static void run(LV2_Handle inst, uint32_t nframes)
     }
 
 screen:
-    if (!m->hello_done && m->disp[D_NAV].addr && m->now > (uint64_t)(2.0f * m->fs)) {
-        m->hello_done = true;
-        #ifdef MFX_ACOUSTIC
-        request_popup(m, D_NAV, MFX_HELLO, "BUILD 12");
-#else
-        request_popup(m, D_NAV, MFX_HELLO, "BUILD 57");
-#endif
-    }
     /* --- the drawn screen: its own pace, its own budget (TRIO's) --- */
     {
         const int vis = ms_visible(&m->scr);

@@ -36,6 +36,16 @@
 - Réécriture des ports ON (`sync_on_ports`) : mêmes demandes à l'hôte, dans le même ordre.
 - LEDs : vert pour tout effet allumé.
 
+## Outils (`re/`)
+
+- `worklist.sh` : compile, apparie chaque fonction à celle du B77 et liste ce qui n'est pas encore identique.
+- `fd.py nom` : les instructions qui diffèrent pour une fonction.
+- `layout.py`, `offmap.py` : disposition de la structure `Mfx` dans les sources et dans le B77.
+
+État : 33 fonctions sur 121 identiques au B77. Les moteurs de réverbe, d'ampli, d'octave et de
+splice sont identiques ; le son ne change que dans `sat_init` / `sat_run` (drive et fuzz) et dans `run`.
+LEDs : ampli et réverbe en vert, accordeur en rouge ; plus de popup de build au démarrage.
+
 ## Observé, pas encore reproduit
 
 - VALIDATE agit au **relâchement** (barre de progression `=....` pendant l'appui) ; le B57 agit à l'appui.
