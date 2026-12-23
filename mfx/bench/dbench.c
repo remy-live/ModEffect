@@ -35,10 +35,10 @@ static FILE* hlog; static long ts;
 static void db(ALABS_HMI_WidgetDraw_Handle h, ALABS_HMI_Widget w, uint16_t x, uint16_t y, uint16_t W, uint16_t H, const uint8_t* b)
 { if (getenv("DRAWLOG")) fprintf(stderr, "D %ld %u %u %u %u\n", ts, (unsigned)x, (unsigned)y, (unsigned)W, (unsigned)H); long id = (long)w; if (id < 0 || id > 7) return; int st = (W + 7) / 8;
   for (int j = 0; j < H; ++j) for (int i = 0; i < W; ++i) if (y + j < 64 && x + i < 128) fb[id][y + j][x + i] = (b[j * st + i / 8] >> (7 - (i & 7))) & 1; }
-static LV2_ControlInputPort_Change_Status rq(LV2_ControlInputPort_Change_Request_Handle h, uint32_t i, float v) { if (i < (uint32_t)np) ctl[i] = v; if (hlog) fprintf(hlog, "req %u %.3f @%.2f\n", i, v, ts / SR); return LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS; }
+static LV2_ControlInputPort_Change_Status rq(LV2_ControlInputPort_Change_Request_Handle h, uint32_t i, float v) { if (i < (uint32_t)np) ctl[i] = v; if (hlog) fprintf(hlog, "req %u %.3f @%.4f\n", i, v, ts / SR); return LV2_CONTROL_INPUT_PORT_CHANGE_SUCCESS; }
 
-static void sl(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_LED_Colour c, int on, int off) { if (hlog) fprintf(hlog, "led %ld %d %d %d\n", (long)a, (int)c, on, off); }
-static void sb(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_LED_Colour c, int b) { if (hlog) fprintf(hlog, "ledb %ld %d %d\n", (long)a, (int)c, b); }
+static void sl(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_LED_Colour c, int on, int off) { if (hlog) { fprintf(hlog, "led %ld %d %d %d", (long)a, (int)c, on, off); if (getenv("LEDTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
+static void sb(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_LED_Colour c, int b) { if (hlog) { fprintf(hlog, "ledb %ld %d %d", (long)a, (int)c, b); if (getenv("LEDTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
 static void sla(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) fprintf(hlog, "label %ld %s\n", (long)a, t); }
 static void sva(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) fprintf(hlog, "value %ld %s\n", (long)a, t); }
 static void sun(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) fprintf(hlog, "unit %ld %s\n", (long)a, t); }

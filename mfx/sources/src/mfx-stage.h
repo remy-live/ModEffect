@@ -164,6 +164,15 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 {
     char next[20];
     snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+    if (m->tuner_on) {
+        /* the tuner plays (second screen): switch 2 says what the tuner
+           itself writes for it, name and state, lit as its LED is */
+        const Disp* d = &m->disp[D_VALIDATE];
+        char r[24];
+        snprintf(r, sizeof r, "%s%s%s", d->label, d->value[0] ? " " : "", d->value);
+        sg_bottom(s, "NAV EXIT", r, 0, d->led_colour != LV2_HMI_LED_Colour_Off);
+        return;
+    }
     if (s->second && m->pair_state == PAIR_LIVE) {   /* the second screen keeps its page, the feet are the pair's */
         sg_pair_feet(s, m);
         return;
@@ -178,7 +187,7 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
         return;
     }
     if (m->on_page2 && !s->second && !m->tap_mode) { /* the Dwarf is on its second page: there the feet are Tap and Scene */
-        char tap[12], scene[12];
+        char tap[24], scene[24];
         snprintf(tap, sizeof tap, "TAP %d", (int)(m->dl_time_target_ms + 0.5f));
         if (m->scene_cur > 0) snprintf(scene, sizeof scene, "SCENE %d>", m->scene_cur);
         else snprintf(scene, sizeof scene, "SCENE>");
@@ -256,7 +265,7 @@ static void sg_back(MfxScreen* s, const Mfx* m)
 {
     const int sl = m->sel, nx = extra_count(m), tot = nx + MS_CHAIN_LINES;
     const int sel = back_row_eff(m), live = slot_live(m, sl);
-    char head[16];
+    char head[24];
     snprintf(head, sizeof head, "ROW %d/%d", sel + 1, tot);
     const char* const name[3] = { head, "VALUE", live ? "IN" : "OUT" };
     const int lit[3] = { 0, 0, live };
@@ -306,7 +315,7 @@ static void sg_board(MfxScreen* s, const Mfx* m)
         list[n++] = k;
     }
     const int on_scene = m->cfg_fx >= N_FX + 2;
-    char head[16];
+    char head[24];
     snprintf(head, sizeof head, "ROW %d/%d", sel + 1, n);
     const char* const name[3] = { head, on_scene ? "SAVE" : "CYCLE", on_scene ? "LOAD" : "CHAIN" };
     static const int none[3] = { 0, 0, 0 };
@@ -318,7 +327,7 @@ static void sg_board(MfxScreen* s, const Mfx* m)
     for (int r = 0; r < SG_ROWS && top + r < n; ++r) {
         const int k = list[top + r], y = SG_ROW_Y + r * SG_ROW_H, here = (top + r == sel);
         const char *label, *mid, *right;
-        char scene[10];
+        char scene[24];
         if (k >= N_FX + 2) {
             const int q = k - (N_FX + 2);
             snprintf(scene, sizeof scene, "SCENE %d", q + 1);
@@ -347,7 +356,8 @@ static void sg_scene_words(const Mfx* m, int k, char* out, size_t cap)
     for (int sl = 0; sl <= N_FX + 1; ++sl) {
         const int bit = sl < N_FX ? sl : (sl == SLOT_AMP ? 7 : 8);
         if (!((mask >> bit) & 1)) continue;
-        n += (size_t)snprintf(out + n, n < cap ? cap - n : 0, "%s%s", n ? " " : "", slot_name(sl));
+        const char* word = sl == SLOT_AMP ? "AMP" : sl == SLOT_REVERB ? "VERB" : slot_name(sl);   /* short: the line is narrow */
+        n += (size_t)snprintf(out + n, n < cap ? cap - n : 0, "%s%s", n ? " " : "", word);
         if (n >= cap) break;
     }
     if (!out[0]) snprintf(out, cap, "ALL OFF");
@@ -355,7 +365,7 @@ static void sg_scene_words(const Mfx* m, int k, char* out, size_t cap)
 
 static void sg_scenes(MfxScreen* s, const Mfx* m)
 {
-    char head[16];
+    char head[24];
     snprintf(head, sizeof head, "SCENE %d/%d", m->scn_row + 1, N_SCENE);
     const char* const name[3] = { head, "SCENES", "NAME" };
     static const int none[3] = { 0, 0, 0 };
@@ -398,7 +408,7 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
 /* the name of a scene, being written: eight places, a dot where nothing is yet */
 static void sg_scene_name(MfxScreen* s, const Mfx* m)
 {
-    char head[12];
+    char head[24];
     snprintf(head, sizeof head, "NAME S%d", m->scn_row + 1);
     const int on_box = m->scn_cursor >= SCN_AT_OK;         /* there the third encoder presses, it writes nothing */
     const char* const name[3] = { head, "CURSOR", on_box ? "TURN" : "LETTER" };
@@ -430,7 +440,11 @@ static int sg_icon_of(int sl)
     case FX_FUZZ:     return ICON_FUZZ;
     case FX_CHORUS:   return ICON_CHORUS;
     case FX_DELAY:    return ICON_DELAY;
+#ifdef MFX_ACOUSTIC
+    case FX_SOLO:     return ICON_COMP;      /* on the acoustic this slot is the compressor */
+#else
     case FX_SOLO:     return ICON_SOLO;
+#endif
     case FX_TREM:     return ICON_TREM;
     case FX_OCTAVE:   return ICON_OCTAVE;
     case SLOT_REVERB: return ICON_REVERB;
@@ -473,6 +487,12 @@ static void sg_icon(MfxScreen* s, int icon, int x, int y)
             ru_rect(c, x + 28 + d, y + 3 + a, 1, 7 - a, RU_LIT);
         }
         ru_text(c, RU_F4, x + 2, y + 3, "+DB", RU_LIT);
+        break;
+    case ICON_COMP:                                  /* a wave held between two lines, an arrow pressing on each */
+        ru_rect(c, x + 4, y + 11, 33, 1, RU_LIT);
+        ru_rect(c, x + 4, y + 21, 33, 1, RU_LIT);
+        ru_rect(c, x + 20, y + 2, 1, 7, RU_LIT);
+        ru_rect(c, x + 20, y + 23, 1, 7, RU_LIT);
         break;
     case ICON_TREM:                                  /* a loudspeaker: its magnet and its edge */
         ru_rect(c, x + 2, y + 11, 5, 9, RU_LIT);

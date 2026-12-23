@@ -103,18 +103,10 @@ static void ms_knobs_of_slot(const Mfx* m, int sl, Knobs3* k)
     }
 }
 
-#ifdef MFX_SCREEN_ED
 #define MS_CHAIN_LINES 3
-#else
-#define MS_CHAIN_LINES 0
-#endif
 static int ms_line_on(const Mfx* m, int sl, int line)
 {
-#ifdef MFX_SCREEN_ED
     return chain_line_on(m, sl, line);
-#else
-    return line == 0 ? slot_live(m, sl) : slot_visible(m, sl);
-#endif
 }
 static int ms_follows(const Mfx* m, int sl)
 {
@@ -328,12 +320,8 @@ static int ms_nav_style(const Mfx* m)
 }
 static int ms_page2_ok(const Mfx* m)
 {
-#ifdef MFX_SCREEN_ED
     /* the tuner slot has a back too: which effect is in the cycle */
     return m->pair_state == PAIR_OFF && !m->tuner_on && (m->sel == SLOT_TUNER || extra_count(m) > 0);
-#else
-    return m->pair_state == PAIR_OFF && !m->tuner_on && m->sel != SLOT_TUNER && extra_count(m) > 0;
-#endif
 }
 static void ms_watch(MfxScreen* s, const Mfx* m, double dt, int fresh)
 {
@@ -372,26 +360,18 @@ static void ms_watch(MfxScreen* s, const Mfx* m, double dt, int fresh)
     }
     /* a page-2 encoder on an effect that has a page 2: the back comes up,
        instead of the banner */
-#ifdef MFX_SCREEN_ED
     /* the back follows the plugin's own state (switch 1 held) */
     s->pg_hold = (m->back && ms_page2_ok(m)) ? 1.0 : 0.0;
     s->p2_t = 0.0;
     if (0)
-#endif
     if (s->p2_t >= MS_PAGE2_S - 1e-6 && ms_page2_ok(m)) { s->p2_t = 0.0; s->pg_hold = MS_BACK_S; }
     {   /* a hand on encoders 1-3 wants the front: page 2 goes down */
         static const uint32_t FP[3] = { P_ENC1, P_ENC2, P_ENC3 };
         for (int e = 0; e < 3; e++) {
             const float v = *m->port[FP[e]];
-#ifndef MFX_SCREEN_ED
-            if (!fresh && v != s->p1_last[e]) s->pg_hold = 0.0;
-#endif
             s->p1_last[e] = v;
         }
     }
-#ifndef MFX_SCREEN_ED
-    if (s->pg_hold > 0.0) { s->pg_hold -= dt; if (!ms_page2_ok(m)) s->pg_hold = 0.0; }
-#endif
     if (s->pg_hold > 0.0) { s->pg += (float)(dt / MS_BACK_MOVE); if (s->pg > 1.0f) s->pg = 1.0f; }
     else { s->pg -= (float)(dt / MS_BACK_MOVE); if (s->pg < 0.0f) s->pg = 0.0f; }
 
@@ -401,9 +381,6 @@ static void ms_watch(MfxScreen* s, const Mfx* m, double dt, int fresh)
         const int from = s->nav_seen, style = ms_nav_style(m);
         s->nav_seen = m->sel;
         s->pg = 0.0f;
-#ifndef MFX_SCREEN_ED
-        s->pg_hold = 0.0;
-#endif
         if (m->tuner_on || m->pair_state != PAIR_OFF || style == NAV_DIRECT) {
             s->zoom = 1.0f; s->zoom_to = 1; s->cam = (float)m->sel; s->scr_t = 0.0;
         } else if (style == NAV_ZOOM) {

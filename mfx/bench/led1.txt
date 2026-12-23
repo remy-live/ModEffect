@@ -1,0 +1,57 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l00
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l01
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l02
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l03
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l04
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l05
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l06
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l07
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l08
+set 2 1
+run 0.05
+set 2 0
+run 2.2
+snap l09

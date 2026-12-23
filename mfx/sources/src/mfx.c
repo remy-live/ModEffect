@@ -433,11 +433,7 @@ static const char *value_name(uint32_t port, float v)
 #define N_SCENE 4
 #define SCENE_NAME_N 8                   /* letters of a scene's name */
 enum { SCN_AT_OK = SCENE_NAME_N, SCN_AT_CANCEL };   /* cursor past the last letter: the two boxes */
-#ifdef MFX_SCREEN_ED
 #define HUB_N (N_FX + 2 + N_SCENE)       /* the tuner's list: the nine, then the four scenes */
-#else
-#define HUB_N (N_FX + 2)
-#endif
 #ifdef MFX_ACOUSTIC
 static const ParamSpec AMP_EXTRA[EXTRA_MAX] = {
     {P_AMP_VOICE,    "MODEL",  0, 32, PK_STEP, "", 0, 1.0f, false},
@@ -1111,12 +1107,25 @@ static inline float sat_run(Sat *s, float x)
    effect at its default settings, switching one on no longer jumps the volume.
    Measured on his guitar chords, set by ear; each is a gain on the effect's
    own output, before its fade. */
-#define TRIM_FUZZ    0.6382635f    /* -3.9 dB */
+/* Each effect's own trim, so that switching one on does not jump in volume.
+   Set by ear and by measure, per edition: the electric guitar and the
+   acoustic do not drive the same effects the same way. */
+#ifdef MFX_ACOUSTIC
+#define TRIM_DRIVE   1.1091748f    /* +0.9 dB */
+#define TRIM_SOLO    1.3335214f    /* +2.5 dB (the compressor) */
+#define TRIM_AMP     1.0f
+#define TRIM_OCTAVE  1.1614486f    /* +1.3 dB */
+#define TRIM_CHORUS  1.2302688f    /* +1.8 dB */
+#define TRIM_TREM    0.7852356f    /* -2.1 dB */
+#else
 #define TRIM_DRIVE   0.8035262f    /* -1.9 dB */
+#define TRIM_SOLO    1.0f
 #define TRIM_AMP     0.7328246f    /* -2.7 dB */
 #define TRIM_OCTAVE  1.122018f     /* +1.0 dB */
 #define TRIM_CHORUS  1.202264f     /* +1.6 dB */
 #define TRIM_TREM    0.8035262f    /* -1.9 dB */
+#endif
+#define TRIM_FUZZ    0.6382635f    /* -3.9 dB (the acoustic edition has no fuzz) */
 #define DELAY_DRY_DIP 0.07742858f  /* the delay playing: the direct sound gives 0.7 dB to the repeats */
 #define REVERB_LIFT   0.08392692f  /* the reverb playing: +0.7 dB on the whole */
 
@@ -1483,7 +1492,6 @@ static const ParamSpec *extra_at(const Mfx *m, int i)
 /* Page 2. Encoder 4 picks a setting, encoder 5 sets it, encoder 6 takes the
    pointed effect in or out of the chain. Where a slot has no extra setting,
    4 and 5 name an effect and show or hide it instead — nothing is wasted. */
-#ifdef MFX_SCREEN_ED
 /* the three chain lines of the back: 0 CHAIN (in the sound), 1 CYCLE
    (visited by switch 1), 2 LOOPER (follows the looper's cut) */
 static int chain_line_on(const Mfx *m, int sl, int line)
@@ -1502,7 +1510,6 @@ static int back_row_eff(const Mfx *m)
     if (nx <= 0) return 0;
     return (b >= nx && b < nx + 3) ? b : m->extra_sel_of[m->sel] % nx;
 }
-#endif
 
 static void render_cfg(Mfx *m)
 {
@@ -1686,7 +1693,9 @@ static void render_displays(Mfx *m)
         snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->pair_nav));
         snprintf(dn->value, sizeof dn->value, "NEXT");
         dn->unit[0] = 0;
-        dn->led_colour = slot_on(m, m->pair_nav) ? slot_colour(m->pair_nav) : (int)LV2_HMI_LED_Colour_Off;
+        /* lit for one of the seven effects that plays; the reverb, though it can be
+           chosen, stays dark until the pair is locked (as the B32 does) */
+        dn->led_colour = (m->pair_nav < N_FX && slot_on(m, m->pair_nav)) ? slot_colour(m->pair_nav) : (int)LV2_HMI_LED_Colour_Off;
         dn->led_blink = false; dn->led_blink_ms = 0;
         snprintf(dv->label, sizeof dv->label, "%s", slot_name(m->pair_val));
         snprintf(dv->value, sizeof dv->value, "NEXT");
@@ -1849,7 +1858,6 @@ static void render_displays(Mfx *m)
        connected, which is why it is the reliable route. */
     /* the hold announcement borrows encoder 2 and is transient: it wins */
     if (m->hold_what == HOLD_NONE) { if (m->cpu_show) render_cpu(m); else render_cfg(m); }
-#ifdef MFX_SCREEN_ED
     /* the text faces follow the same grammar: page 2 comes onto encoders
        1-3, and during the cursor window encoder 1 says so */
     if (m->hold_what == HOLD_NONE && !m->cpu_show && !m->tuner_on) {
@@ -1879,7 +1887,6 @@ static void render_displays(Mfx *m)
             }
         }
     }
-#endif
 }
 
 #define SCREEN_RATE  25.0f
@@ -2286,6 +2293,7 @@ static void pair_open(Mfx *m)
     m->pair_saved_sel = m->sel;
     if (m->pair_known) {
         m->pair_state = PAIR_LIVE;
+        m->pair_last = m->sel == m->pair_val ? m->pair_val : m->pair_nav;   /* the encoders: the effect in hand if it is one of the two */
     } else {
         m->pair_nav = pair_can_hold(m, m->sel, -1) ? m->sel : pair_next(m, m->sel, -1);
         m->pair_val = pair_next(m, m->pair_nav, m->pair_nav);
@@ -2441,9 +2449,12 @@ static void adopt_extras(Mfx *m)
         const uint32_t p = REV_PARAM[e].port; float av;
         if (adopt_port(m, p, &av)) { m->pval[p] = av; m->display_dirty = true; }
     }
-    /* the web switch */
+    /* the web switch: its level is the state. What a foot did to the reverb
+       in the last block goes back to it here, so one block after the other
+       buttons (as measured on the B77). */
     {   float rv = *m->port[P_RV_ON];
-        if (rv != m->last[P_RV_ON]) { m->last[P_RV_ON] = rv; m->rev_on = rv > 0.5f; m->display_dirty = true; } }
+        if (rv != m->last[P_RV_ON]) { m->last[P_RV_ON] = rv; m->rev_on = rv > 0.5f; m->display_dirty = true; }
+        else if (m->now > 0) { m->shadow[P_RV_ON] = rv; push_port(m, P_RV_ON, m->rev_on ? 1.0f : 0.0f); } }
     /* BUILD71: the amp has its switch too, read the same way: its level is the state */
     {   float av = *m->port[P_AMP_ON];
         if (av != m->last[P_AMP_ON]) { m->last[P_AMP_ON] = av; m->amp_on = av > 0.5f; m->display_dirty = true; } }
@@ -2700,7 +2711,6 @@ static void encoder_turned(Mfx *m, int e, int dir, int n, int enc_fx)
             m->display_dirty = true;
             return;
         }
-#ifdef MFX_SCREEN_ED
         const int brow = back_row_eff(m);
         if (m->back && nx > 0 && slot == 0) {
             const int tot = nx + 3;
@@ -2719,7 +2729,6 @@ static void encoder_turned(Mfx *m, int e, int dir, int n, int enc_fx)
                 m->follow_shown[sl] = dir > 0 ? 2 : 1;      /* shown at once, before the host echoes */
             }
         } else
-#endif
         if (slot == 0) {
             if (nx > 0) m->extra_sel_of[m->sel] = (m->extra_sel_of[m->sel] + dir + nx) % nx;
             else {
@@ -2836,16 +2845,10 @@ static void read_controls(Mfx *m, uint32_t nframes)
             m->nav_press_was_tempo = false;
             if (m->tuner_on) {                              /* any press leaves the tuner */
                 tuner_close(m); m->nav_consumed = true;
-#ifdef MFX_SCREEN_ED
             } else if (m->tap_mode) {
                 set_tap_mode(m, false);                     /* the back closes, NAV goes on as NAV */
                 m->back = false;
                 m->nav_press_was_tempo = has_tempo(m->sel);
-#else
-            } else if (m->tap_mode) {
-                set_tap_mode(m, false);                     /* armed: NAV validates and leaves */
-                m->nav_consumed = true;
-#endif
             } else if (m->amp_pick) {
                 /* picking an amp: NAV validates and stays on the amp, the same
                    grammar as the tempo — it used to step to the next slot */
@@ -2881,10 +2884,8 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 m->display_dirty = true;
             } else if (!long_press) {
                 set_sel(m, slot_step(m, m->sel, +1));      /* short: next */
-#ifdef MFX_SCREEN_ED
                 m->back = false;
                 m->display_dirty = true;
-#endif
             } else {
                 set_sel(m, slot_step(m, m->sel, -1));      /* held half a second, let go before two: previous */
                 m->display_dirty = true;
@@ -3082,18 +3083,12 @@ static void read_controls(Mfx *m, uint32_t nframes)
         if (vv > 0.5f && !m->val_fired && !m->first_run && !m->tuner_on) {
             /* the amp's door is shorter, so the wait bar must be scaled to it
                or it vanishes at 40 % just as the door opens */
-#ifdef MFX_SCREEN_ED
             float full = AMP_LONG_MS * 0.001f * m->fs;      /* one door, page 2, the same everywhere */
-#else
-            float full = ((m->sel == SLOT_AMP && m->pair_state == PAIR_OFF && !m->tap_mode)
-                          ? AMP_LONG_MS : VAL_LONG_MS) * 0.001f * m->fs;
-#endif
             float held = (float)(m->now + nframes - m->val_press_time);
             if (held >= ANNOUNCE_FRAC * full) {
                 /* VALIDATE's hold is contextual — tempo here, amp there, pair
                    elsewhere — so the word must name the door that is coming,
                    or the gesture is a trap instead of a shortcut */
-#ifdef MFX_SCREEN_ED
                 /* BUILD55: TUNER opens ALL EFFECTS, DELAY / TREM the tap,
                    every other slot the pair (the amp included) */
                 int what = m->tap_mode                ? HOLD_TEMPO
@@ -3101,13 +3096,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
                          : m->sel == SLOT_TUNER       ? (m->back ? HOLD_FRONT : HOLD_BACK)
                          : has_tempo(m->sel)          ? HOLD_TEMPO
                                                       : HOLD_PAIR;
-#else
-                int what = m->tap_mode        ? HOLD_TEMPO       /* closing it */
-                         : m->pair_state != PAIR_OFF ? HOLD_NAVMODE
-                         : m->sel == SLOT_AMP ? HOLD_AMP
-                         : has_tempo(m->sel)  ? HOLD_TEMPO
-                                              : HOLD_PAIR;
-#endif
                 set_hold(m, what, (held - ANNOUNCE_FRAC * full) / (full * (1.0f - ANNOUNCE_FRAC)));
             }
         }
@@ -3116,7 +3104,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
             /* the tuner core owns this port: it mutes and unmutes itself */
         } else if (m->tap_mode) {
             if (rising) register_tap(m);
-#ifdef MFX_SCREEN_ED
             /* DELAY and TREM: the switch taps until it is held again */
             if (vv > 0.5f && !m->val_fired &&
                 m->now + nframes - m->val_press_time >= (uint64_t)(AMP_LONG_MS * 0.001f * m->fs)) {
@@ -3126,27 +3113,12 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 request_popup(m, D_VALIDATE, "TEMPO", "CLOSE");
                 m->display_dirty = true;
             }
-#else
-            if (vv > 0.5f && !m->val_fired &&
-                m->now + nframes - m->val_press_time >= (uint64_t)(VAL_LONG_MS * 0.001f * m->fs)) {
-                m->val_fired = true;
-                set_hold(m, HOLD_NONE, 0.0f);
-                set_tap_mode(m, false);
-                request_popup(m, D_VALIDATE, "TEMPO", "CLOSE");
-            }
-#endif
         } else {
-#ifdef MFX_SCREEN_ED
             const float door_ms = AMP_LONG_MS;
-#else
-            const float door_ms = (m->sel == SLOT_AMP && m->pair_state == PAIR_OFF)
-                                ? AMP_LONG_MS : VAL_LONG_MS;
-#endif
             if (vv > 0.5f && !m->val_fired && !m->first_run &&
                 m->now + nframes - m->val_press_time >= (uint64_t)(door_ms * 0.001f * m->fs)) {
                 m->val_fired = true;
                 set_hold(m, HOLD_NONE, 0.0f);
-#ifdef MFX_SCREEN_ED
                 /* held: on TUNER the list of all effects; elsewhere tempo or
                    pair as in MFX (the amp is chosen on its page 2, line AMP) */
                 m->display_dirty = true;
@@ -3158,15 +3130,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     m->back = false; pair_open(m);
                     request_popup(m, D_VALIDATE, "MODE", "PAIR");
                 }
-                if (0)
-#endif
-                if (m->sel == SLOT_AMP && m->pair_state == PAIR_OFF) {
-                    m->amp_pick = !m->amp_pick;
-                    if (!m->amp_pick) request_popup(m, D_VALIDATE, "AMP", amp_voice_name(m->amp_cur));
-                    m->display_dirty = true;
-                } else if (m->pair_state != PAIR_OFF) { pair_close(m); request_popup(m, D_VALIDATE, "MODE", "NAV"); }
-                else if (has_tempo(m->sel))    { set_tap_mode(m, true); }
-                else                           { pair_open(m); request_popup(m, D_VALIDATE, "MODE", "PAIR"); }
             }
             if (falling && !m->val_fired) {                  /* the short action */
                 bool refresh_led = true;
@@ -3275,7 +3238,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
 
     /* ---- PAGE 2 button (BUILD55): ANY change turns the pedal round, like
        the pair contact (an encoder's button flips a toggled port) ---- */
-#ifdef MFX_SCREEN_ED
     {
         const float gv = *m->port[P_PAGE2];
         const bool echo = m->pending[P_PAGE2] && gv == m->shadow[P_PAGE2];   /* our own write landing */
@@ -3292,7 +3254,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
         const float want = m->back ? 1.0f : 0.0f;
         if (!m->first_run && want != gv && !m->pending[P_PAGE2]) { m->shadow[P_PAGE2] = -1.0f; push_port(m, P_PAGE2, want); }
     }
-#endif
 
     /* ---- PAIR MODE contact: ANY change opens or closes it. Clicks and
        turns are the same event on an encoder (measured on EQ10), so this
@@ -3302,10 +3263,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
         if (m->first_run) m->last[P_PAIR_MODE] = pv;
         else if (pv != m->last[P_PAIR_MODE]) {
             m->last[P_PAIR_MODE] = pv;
-#ifndef MFX_SCREEN_ED                               /* no pair in the screen editions */
-            if (m->tuner_on) tuner_close(m);
-            if (m->pair_state == PAIR_OFF) pair_open(m); else pair_close(m);
-#endif
         }
     }
 
@@ -3679,6 +3636,7 @@ static inline double now_us(void)
    presses, and a value written there would be read as one. */
 static void sync_on_ports(Mfx *m)
 {
+    if (m->now == 0) return;         /* the very first block: the host is still handing over its own values */
     for (int i = 0; i < N_FX; ++i) {
         const uint32_t p = FX_ON_PORT[i];
         if (m->disp[D_DRIVE + i].addr) continue;
@@ -3687,8 +3645,6 @@ static void sync_on_ports(Mfx *m)
     }
     m->shadow[P_AMP_ON] = *m->port[P_AMP_ON];
     push_port(m, P_AMP_ON, m->amp_on ? 1.0f : 0.0f);
-    m->shadow[P_RV_ON] = *m->port[P_RV_ON];
-    push_port(m, P_RV_ON, m->rev_on ? 1.0f : 0.0f);
 }
 
 /* BUILD71: the controller's switches, in the order of their ports */
@@ -3937,7 +3893,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
                 y = bq_run(&m->body, y);
                 y *= sm_run(&m->solo_level);
                 xfade_step(&m->xf_solo, xstep);
-                x = xfade_mix(&m->xf_solo, x, y);
+                x = xfade_mix(&m->xf_solo, x, y * TRIM_SOLO);
             }
                 STAGE(4, x);
             } break;
