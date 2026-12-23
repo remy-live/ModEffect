@@ -2276,7 +2276,10 @@ static void pair_lock(Mfx *m)
 }
 static void pair_close(Mfx *m)
 {
-    if (m->pair_state == PAIR_LIVE) set_sel(m, m->pair_last);
+    /* opened from one of its two effects: back on the one last played;
+       opened from anywhere else, that place is found again */
+    const bool from_inside = m->pair_saved_sel == m->pair_nav || m->pair_saved_sel == m->pair_val;
+    if (m->pair_state == PAIR_LIVE && from_inside) set_sel(m, m->pair_last);
     else if (m->pair_state != PAIR_OFF) set_sel(m, m->pair_saved_sel);
     m->pair_state = PAIR_OFF;
     m->display_dirty = true;
@@ -3040,8 +3043,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 else if (has_tempo(m->sel)) { m->back = false; set_tap_mode(m, true); m->tap_last_activity = m->now; }
                 else {
                     m->back = false; pair_open(m);
-                    if (m->pair_state == PAIR_CHOOSE) request_popup(m, D_VALIDATE, "MODE", "PAIR");
-                    else request_popup(m, D_VALIDATE, "PAIR", "LOCKED");
+                    request_popup(m, D_VALIDATE, "MODE", "PAIR");
                 }
                 if (0)
 #endif

@@ -1,0 +1,241 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 25 1
+run 1.2
+set 25 0
+run 0.4
+set 25 1
+run 1.2
+set 25 0
+run 3
+set 25 1
+run 1.2
+set 25 0
+run 3
+set 25 1
+run 0.2
+snap y01
+run 0.2
+snap y02
+run 0.2
+snap y03
+run 0.2
+snap y04
+set 25 0
+run 0.3
+snap y05
+run 0.3
+snap y06
+run 0.3
+snap y07
+set 2 1
+run 0.2
+snap y08
+run 0.2
+snap y09
+run 0.2
+snap y10
+run 0.2
+snap y11
+run 0.2
+snap y12
+run 0.2
+snap y13
+set 2 0
+run 0.3
+snap y14
+run 0.3
+snap y15
+run 0.3
+snap y16
+set 2 1
+run 0.2
+snap y17
+run 0.2
+snap y18
+run 0.2
+snap y19
+run 0.2
+snap y20
+run 0.2
+snap y21
+run 0.2
+snap y22
+set 2 0
+run 0.3
+snap y23
+run 0.3
+snap y24
+run 0.3
+snap y25
+set 25 1
+run 0.2
+snap y26
+run 0.2
+snap y27
+run 0.2
+snap y28
+run 0.2
+snap y29
+set 25 0
+run 0.3
+snap y30
+run 0.3
+snap y31
+run 0.3
+snap y32
+run 0.3
+snap y33
+run 0.3
+snap y34
+run 0.3
+snap y35
+run 0.3
+snap y36
+run 0.3
+snap y37
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 25 1
+run 0.2
+snap y38
+run 0.2
+snap y39
+run 0.2
+snap y40
+run 0.2
+snap y41
+set 25 0
+run 0.3
+snap y42
+run 0.3
+snap y43
+run 0.3
+snap y44
+run 0.3
+snap y45
+run 0.3
+snap y46
+run 0.3
+snap y47
+run 0.3
+snap y48
+run 0.3
+snap y49
+set 2 1
+run 0.2
+snap y50
+run 0.2
+snap y51
+run 0.2
+snap y52
+run 0.2
+snap y53
+run 0.2
+snap y54
+run 0.2
+snap y55
+set 2 0
+run 0.3
+snap y56
+run 0.3
+snap y57
+run 0.3
+snap y58
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap y59
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap y60
+set 2 1
+run 0.2
+snap y61
+run 0.2
+snap y62
+run 0.2
+snap y63
+run 0.2
+snap y64
+run 0.2
+snap y65
+run 0.2
+snap y66
+set 2 0
+run 0.3
+snap y67
+run 0.3
+snap y68
+run 0.3
+snap y69
+run 0.3
+snap y70
+run 0.3
+snap y71
+run 0.3
+snap y72
+run 0.3
+snap y73
+run 0.3
+snap y74
+set 25 1
+run 0.2
+snap y75
+run 0.2
+snap y76
+run 0.2
+snap y77
+run 0.2
+snap y78
+set 25 0
+run 0.3
+snap y79
+run 0.3
+snap y80
+run 0.3
+snap y81
+run 0.3
+snap y82
+run 0.3
+snap y83
+run 0.3
+snap y84
+run 0.3
+snap y85
+run 0.3
+snap y86
