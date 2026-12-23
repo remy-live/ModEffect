@@ -169,3 +169,23 @@ scénario `bench/pnoff.txt` ajouté : identique au B77 et au B32, ainsi que `pn1
 Passage complet refait sur ces sources (`bench/allboth.sh`, instants des LED compris) : écrans et
 messages identiques sur 51 scénarios sur 51 en électrique (contre le B77) et 51 sur 51 en acoustique
 (contre le B32). C'est le premier passage complet depuis les trois dernières corrections du B78.
+
+## Correction du banc, et un écart trouvé (23/12/2026, pendant TRIO)
+
+Le banc annonçait des contrôles qui ne savent afficher que LED, libellé et valeur (`caps = 7`) ; MFX
+n'écrit que ce qu'un contrôle annonce, donc **unités et jauges n'étaient ni émises ni comparées**. Le banc
+annonce maintenant 0, comme le Dwarf (« tout »). Batterie refaite (`allboth.sh`) : **51/51 en électrique
+contre le B77, 51/51 en acoustique contre le B32**, écrans et messages identiques.
+
+Mais ces 51 scénarios montrent presque tous l'écran dessiné, et quand il est affiché MFX n'envoie pas de
+texte au firmware. En rejouant cinq scénarios SANS l'écran dessiné (`bench/text.sh`), **deux sur cinq
+diffèrent du B77** (`gal3` : 26 lignes, `p2a` : 154 lignes ; `t_pair1` : 11 ; `hold1` et `mc1` identiques) :
+le son et les LED sont les mêmes, ce sont les TEXTES envoyés à l'écran texte du firmware qui ne sont pas
+ceux du B77 — par exemple, pendant le choix d'une paire, le B77 écrit `PICK 1 / DRIVE` là où la
+reconstruction écrit encore `FUZZ / NEXT` (héritage du B57), et il n'écrit pas la barre `====...` pendant
+une tenue ; en page 2, des valeurs et jauges d'encodeurs partent en plus.
+
+**L'écran texte du firmware de MFX n'est donc pas reconstruit à l'identique** — seulement l'écran dessiné,
+le son, les LED, le MC6 et la page web. À faire : passer toute la batterie par `text.sh` et recoder ce
+chemin. Sans effet tant que la page du Dwarf qui porte MFX affiche son écran dessiné.
+
