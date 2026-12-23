@@ -683,7 +683,6 @@ static void ms_banner(MfxScreen* s, const char* title, const char* body, const c
     sg_text_c(s, &ST_FB, 64, 20, title, 1);
     sg_text_c(s, &ST_F5, 64, 34, body, 1);
     if (bar >= 0.0f) {
-        ms_fill(s, 29, 46, 70, 6, 0);
         ms_rect(s, 30, 46, 68, 5, 1);
         ms_fill(s, 31, 47, (int)((bar > 1.0f ? 1.0f : bar) * 66.0f), 3, 1);
     }
@@ -697,7 +696,7 @@ static void ms_overlays(MfxScreen* s, const Mfx* m)
         char b[4] = { 'S', (char)('0' + m->scene_cur), 0, 0 };
         ms_badge(s, b, 117, 0, 1);
     }
-    if (m->hold_what != HOLD_NONE && m->hold_what < 8) {
+    if (m->hold_what != HOLD_NONE && m->hold_what < 8 && m->pair_state == PAIR_OFF) {
         ms_banner(s, "HOLD", HOLD_WORD[m->hold_what], NULL, m->hold_prog);
         return;
     }

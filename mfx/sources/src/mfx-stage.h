@@ -178,6 +178,17 @@ static void sg_pair_half(MfxScreen* s, const Mfx* m, int right, int sl, int lit,
     if (followed) ms_hl(s, cx - 15, 50, 31, !lit);
 }
 
+/* A switch held, in the pair: its cell fills from the left as the hold comes
+   due, the word under it turning white. (No notice over the drawings: the two
+   effects must stay readable while the foot is down.) */
+static void sg_hold_fill(MfxScreen* s, int right, float done)
+{
+    const int x = right ? 65 : 1, room = right ? 63 : 62;
+    if (done <= 0.0f) return;
+    if (done > 1.0f) done = 1.0f;
+    ms_invert(s, x, SG_FOOT_Y + 2, ms_round((float)room * done), 10);
+}
+
 static void sg_pair(MfxScreen* s, const Mfx* m)
 {
     const int live = m->pair_state == PAIR_LIVE;
@@ -202,6 +213,15 @@ static void sg_pair(MfxScreen* s, const Mfx* m)
         sg_top(s, name, lit);
         sg_bottom(s, "NEXT", "NEXT", 0, 0);
     }
+    /* time is read at the end of the block being played, as the gestures do */
+    const float door = AMP_LONG_MS * 0.001f * m->fs;
+    const float shown_after = HOLD_SHOWN_MS * 0.001f * m->fs;
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed) {
+        const float held = (float)(m->now + m->block - m->nav_press_time);
+        if (held >= shown_after) sg_hold_fill(s, 0, held / door);
+    }
+    if (m->hold_what != HOLD_NONE)
+        sg_hold_fill(s, 1, (float)(m->now + m->block - m->val_press_time) / door);
 }
 
 #endif

@@ -642,6 +642,7 @@ static const Prst FX_PRESET[N_FX][6] = {
 #define LATCH_MS      1000.0f
 #define LONG_MS        500.0f        /* NAV: past this, "previous" fires at once */
 #define VAL_LONG_MS   2000.0f        /* VALIDATE: the foot door of the pair mode */
+#define HOLD_SHOWN_MS   50.0f        /* a press this short is a tap: nothing is drawn for it */
 #define AMP_LONG_MS    800.0f        /* on the amp slot the hold has one meaning only */
 #define ANNOUNCE_FRAC  0.45f         /* the announcement starts at this share of the hold */
 #define CURWIN_S       0.50f         /* screen editions: encoder 1 moves the cursor this long after switch 1 */
@@ -1174,6 +1175,7 @@ typedef struct Mfx {
     bool  first_run;
     float last[N_PORTS];
     uint64_t high_since[N_PORTS];    /* when the port last went high */
+    uint32_t block;                  /* frames of the block being played */
 
     /* nav gesture */
     bool  nav_held;
@@ -2612,14 +2614,16 @@ static void read_controls(Mfx *m, uint32_t nframes)
             set_sel(m, slot_step(m, m->sel, -1));     /* held: previous (all editions) */
         }
     }
-    /* a locked pair: holding switch 1 gives the choice back */
-    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_LIVE) {
+    /* the pair: switch 1 held locks the choice (either switch does), and gives
+       it back once locked */
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state != PAIR_OFF) {
         if ((float)(m->now + nframes - m->nav_press_time) >= AMP_LONG_MS * 0.001f * m->fs) {
             m->nav_hold_fired = true;
-            m->pair_state = PAIR_CHOOSE;
-            request_popup(m, D_NAV, "PAIR", "CHOOSE");
+            if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); request_popup(m, D_NAV, "PAIR", "LOCKED"); }
+            else { m->pair_state = PAIR_CHOOSE; request_popup(m, D_NAV, "PAIR", "CHOOSE"); }
             m->display_dirty = true;
         }
+        m->display_dirty = true;                 /* the cell fills while the foot stays down */
     }
     if (m->tap_mode && (m->now - m->tap_last_activity) > (uint64_t)(TAP_SAFETY_S * m->fs))
         set_tap_mode(m, false);
@@ -3452,6 +3456,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
 {
     const double t_enter = now_us();
     Mfx *m = (Mfx *)inst;
+    m->block = nframes;
     mc6_begin_block(&m->mc6);
     *m->port[P_MC_DIAG] = (float)m->mc6.sent;
     const float *in = m->port[P_IN];
