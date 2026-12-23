@@ -1111,6 +1111,8 @@ static inline float sat_run(Sat *s, float x)
 #define TRIM_OCTAVE  1.122018f     /* +1.0 dB */
 #define TRIM_CHORUS  1.202264f     /* +1.6 dB */
 #define TRIM_TREM    0.8035262f    /* -1.9 dB */
+#define DELAY_DRY_DIP 0.07742858f  /* the delay playing: the direct sound gives 0.7 dB to the repeats */
+#define REVERB_LIFT   0.08392692f  /* the reverb playing: +0.7 dB on the whole */
 
 enum { PRE_OCT, PRE_FUZZ, PRE_DRIVE, PRE_SOLO, PRE_AMP };
 #ifdef MFX_ACOUSTIC
@@ -3717,7 +3719,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
         }
 
         m->lv_dl += lv_dl_step * (lv_dl_want - m->lv_dl);
-        float o = (x + dly * m->dl_wet_gain) * m->lv_dl;
+        float o = (x * (1.0f - DELAY_DRY_DIP * m->dl_in_gain) + dly * m->dl_wet_gain) * m->lv_dl;
         /* The reverb, last: a room around everything, delay repeats included.
            Switching it off stops FEEDING it; what already rings is left to die
            away on its own, like a real room — it used to be cut in half a
@@ -3726,13 +3728,13 @@ static void run(LV2_Handle inst, uint32_t nframes)
             const float mix = clampf(m->pval[P_RV_MIX], 0.0f, 1.0f);
             const bool rv_play = m->rev_on && m->rev_live;
             const float want_in  = rv_play ? 1.0f : 0.0f;
-            const float want_dry = rv_play ? (1.0f - mix) : 1.0f;
+            const float want_dry = rv_play ? (1.0f - mix * mix) : 1.0f;
             const float glide = xstep > 0.0f ? xstep : 1.0f;
             m->rev_in  += clampf(want_in  - m->rev_in,  -glide, glide);
             m->rev_dry += clampf(want_dry - m->rev_dry, -glide, glide);
             if (m->rev_live || m->rev_in > 0.0f) {
                 const float wet = rv_wet(&m->revb, o * m->rev_in);
-                o = o * m->rev_dry + wet * mix * 1.2f * rev_gain;
+                o = (o * m->rev_dry + wet * mix * 1.2f * rev_gain) * (1.0f + REVERB_LIFT * m->rev_in);
             }
         }
         /* soft ceiling: six blocks stacked can exceed full scale; bend

@@ -46,6 +46,20 @@
 splice sont identiques ; le son ne change que dans `sat_init` / `sat_run` (drive et fuzz) et dans `run`.
 LEDs : ampli et réverbe en vert, accordeur en rouge ; plus de popup de build au démarrage.
 
+## Son (fait le 23/12/2026)
+
+Lu dans le code machine du B77 puis vérifié à l'oreille du banc (`bench/fxaudio.sh`, `bench/audio2.sh`) :
+
+- Fuzz : anti-repliement par primitive (ADAA du premier ordre, tables en double de 4097 points) ;
+  filtres de suréchantillonnage elliptiques d'ordre 6 à 48 kHz (trois sections au lieu de deux).
+  `sat_init` et `sat_update` sont identiques au B77 à l'instruction près.
+- Niveaux : fuzz −3,9 dB, drive −1,9, ampli −2,7, octave +1,0, chorus +1,6, trémolo −1,9 ;
+  delay : le son direct cède 0,7 dB ; réverbe : +0,7 dB et son direct en 1 − mix².
+- Résultat : les 9 effets seuls, puis 23 jeux de réglages (types, voix d'ampli et d'octave, gates,
+  menus, chaîne, tout allumé) : écart maximal avec le B77 de 2e-5 (−93 dB), le plus souvent 1e-7.
+  Delay, solo et gate sont identiques au bit près. L'écart restant est de l'arrondi (ordre des
+  opérations), à résorber en rendant `run` identique.
+
 ## Observé, pas encore reproduit
 
 - VALIDATE agit au **relâchement** (barre de progression `=....` pendant l'appui) ; le B57 agit à l'appui.
