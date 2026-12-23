@@ -1000,7 +1000,8 @@ static void ms_render(MfxScreen* s, const Mfx* m)
     s->ox = 0; s->oy = 0; s->cx0 = 0; s->cy0 = 0; s->cx1 = MS_W; s->cy1 = MS_H;
 
     if (m->scn_open) {
-        sg_scenes(s, m);
+        if (m->scn_edit) sg_scene_name(s, m); else sg_scenes(s, m);
+        ms_overlays(s, m);
         return;
     }
     if (m->pair_state != PAIR_OFF) {

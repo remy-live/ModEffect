@@ -1339,6 +1339,9 @@ typedef struct Mfx {
     bool     scn_open;               /* the page of the scenes (switch 1 held two seconds) */
     int      scn_row;                /* the line under the bar, 0..N_SCENE-1 */
     char     scene_name[N_SCENE][SCENE_NAME_N + 1];   /* written on the pedal; kept with the pedalboard's state */
+    bool     scn_edit;               /* writing the name of the line under the bar */
+    int      scn_cursor;             /* the letter being written, 0..SCENE_NAME_N-1 */
+    char     scn_draft[SCENE_NAME_N + 1];   /* the name while it is written: blanks included */
     uint64_t tap_press_t;            /* the Tap footswitch: held = next scene */
     bool     tap_held, tap_hold_fired;
     uint32_t tick_smp, tick_acc;
@@ -2472,6 +2475,53 @@ static void scene_next(Mfx *m)
     request_popup(m, D_NAV, "SCENE", "NONE SAVED");
 }
 
+/* ---- the names of the scenes, written on the pedal: encoder 2 moves along
+   the eight letters, encoder 3 turns the one under the cursor ---- */
+static const char SCENE_LETTERS[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-";
+#define SCENE_LETTER_N ((int)sizeof(SCENE_LETTERS) - 1)
+
+static void scene_name_open(Mfx *m)
+{
+    const char *have = m->scene_name[m->scn_row];
+    int n = (int)strlen(have);
+    for (int i = 0; i < SCENE_NAME_N; ++i) m->scn_draft[i] = i < n ? have[i] : ' ';
+    m->scn_draft[SCENE_NAME_N] = 0;
+    m->scn_cursor = 0;
+    m->scn_edit = true;
+    m->display_dirty = true;
+}
+static void scene_name_keep(Mfx *m)
+{
+    int n = SCENE_NAME_N;
+    while (n > 0 && m->scn_draft[n - 1] == ' ') --n;        /* the blanks at the end are not letters */
+    memcpy(m->scene_name[m->scn_row], m->scn_draft, (size_t)n);
+    m->scene_name[m->scn_row][n] = 0;
+    m->scn_edit = false;
+    request_popup(m, D_VALIDATE, "SCENE", n ? m->scene_name[m->scn_row] : "NO NAME");
+    m->display_dirty = true;
+}
+/* an encoder turned while the scenes are on screen */
+static void scenes_turn(Mfx *m, int encoder, int steps)
+{
+    if (m->scn_edit) {
+        if (encoder == 1) {
+            m->scn_cursor += steps;
+            if (m->scn_cursor < 0) m->scn_cursor = 0;
+            if (m->scn_cursor > SCENE_NAME_N - 1) m->scn_cursor = SCENE_NAME_N - 1;
+        } else if (encoder == 2) {
+            const char *at = strchr(SCENE_LETTERS, m->scn_draft[m->scn_cursor]);
+            int k = at ? (int)(at - SCENE_LETTERS) : 0;
+            k = ((k + steps) % SCENE_LETTER_N + SCENE_LETTER_N) % SCENE_LETTER_N;
+            m->scn_draft[m->scn_cursor] = SCENE_LETTERS[k];
+        }
+    } else if (encoder == 0) {
+        m->scn_row = ((m->scn_row + steps) % N_SCENE + N_SCENE) % N_SCENE;
+    } else if (encoder == 2) {
+        scene_name_open(m);
+    }
+    m->display_dirty = true;
+}
+
 static uint32_t chain_port(int s)
 {
     if (s >= 0 && s < N_FX) return (uint32_t)(P_CHON_DRIVE + s);
@@ -2599,6 +2649,9 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 m->display_dirty = true;
             } else if (dur >= (uint64_t)(NAV_LATCH_MS * 0.001f * m->fs)) {
                 set_sel(m, slot_step(m, m->sel, +1));          /* latched source: click-off steps too */
+            } else if (m->scn_edit) {
+                m->scn_edit = false;                       /* writing a name: CANCEL */
+                m->display_dirty = true;
             } else if (m->scn_open) {
                 m->scn_row = (m->scn_row + 1) % N_SCENE;   /* in the scenes: the next line */
                 m->display_dirty = true;
@@ -2773,6 +2826,11 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 int n = (int)(mag / m->enc_notch[e] + 0.5f);
                 if (n < 1) n = 1;
                 if (n > MAX_DETENTS) n = MAX_DETENTS;
+                if (m->scn_open && e < N_ENC) {            /* the scenes take the three encoders */
+                    scenes_turn(m, slot, delta < 0 ? -n : n);
+                    m->last[p] = ev;
+                    continue;
+                }
                 if (page) {
                     /* encoder 4 picks, 5 sets, 6 takes in or out of the chain */
                     const int dir = delta < 0 ? -1 : 1;
@@ -2994,7 +3052,8 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     slot_toggle(m, m->pair_val); m->pair_last = m->pair_val;
                     break;
                 default:
-                    if (m->scn_open) {                       /* a line of the scenes: play it, or fill it */
+                    if (m->scn_edit) scene_name_keep(m);     /* writing a name: OK */
+                    else if (m->scn_open) {                  /* a line of the scenes: play it, or fill it */
                         if (scene_stored(m, m->scn_row)) scene_load(m, m->scn_row);
                         else scene_save(m, m->scn_row);
                         m->scn_open = false;

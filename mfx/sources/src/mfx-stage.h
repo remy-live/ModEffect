@@ -189,15 +189,18 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
     sg_top(s, name, none);
     for (int k = 0; k < N_SCENE; ++k) {
         const int y = SG_ROW_Y + k * SG_ROW_H, sel = (k == m->scn_row), stored = scene_stored(m, k);
-        char num[2] = { (char)('1' + k), 0 }, what[40] = "";
+        char num[2] = { (char)('1' + k), 0 };
         if (sel) ms_fill(s, 0, y, MS_W, SG_ROW_H, 1);
         sg_text(s, &ST_F5, 3, y + 1, num, !sel);
-        if (stored) {
+        if (stored) {                                   /* its name, larger, then what it switches on */
             char words[28];
+            int x = 13;
             sg_scene_words(m, k, words, sizeof words);
-            if (m->scene_name[k][0]) snprintf(what, sizeof what, "%s %s", m->scene_name[k], words);
-            else snprintf(what, sizeof what, "%s", words);
-            sg_text(s, &ST_F4, 13, y + 2, what, !sel);
+            if (m->scene_name[k][0]) {
+                sg_text(s, &ST_F5, x, y + 1, m->scene_name[k], !sel);
+                x += sg_width(&ST_F5, m->scene_name[k]) + 5;
+            }
+            sg_text(s, &ST_F4, x, y + 2, words, !sel);
         }
         const char* state = m->scene_cur == k + 1 ? "PLAYING" : (stored ? "" : "EMPTY");
         sg_text(s, &ST_F4, 124 - sg_width(&ST_F4, state), y + 2, state, !sel);
@@ -205,6 +208,28 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
     /* the foot that opened the page is still down: it says where it brought you */
     const int opening = m->nav_held && m->nav_hold_fired;
     sg_bottom(s, opening ? "SCENES" : "NEXT", scene_stored(m, m->scn_row) ? "GO" : "SAVE", opening, 0);
+}
+
+/* the name of a scene, being written: eight places, a dot where nothing is yet */
+static void sg_scene_name(MfxScreen* s, const Mfx* m)
+{
+    char head[12];
+    snprintf(head, sizeof head, "NAME S%d", m->scn_row + 1);
+    const char* const name[3] = { head, "CURSOR", "LETTER" };
+    static const int lit[3] = { 1, 0, 0 };
+    sg_top(s, name, lit);
+    for (int i = 0; i < SCENE_NAME_N; ++i) {
+        const int x = 19 + 12 * i;
+        const char one[2] = { m->scn_draft[i], 0 };
+        if (one[0] == ' ' || !one[0]) ms_fill(s, x + 2, 32, 2, 2, 1);
+        else sg_text(s, &ST_FB, x, 20, one, 1);
+    }
+    ms_fill(s, 18 + 12 * m->scn_cursor, 36, 8, 2, 1);
+    ms_rect(s, 23, 40, 28, 10, 1);
+    sg_text_c(s, &ST_F5, 37, 41, "OK", 1);
+    ms_rect(s, 61, 40, 44, 10, 1);
+    sg_text_c(s, &ST_F5, 83, 41, "CANCEL", 1);
+    sg_bottom(s, "CANCEL", "OK", 0, 0);
 }
 
 /* ---- the pair: two effects, one under each switch ---- */
