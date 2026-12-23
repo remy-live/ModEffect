@@ -1684,9 +1684,9 @@ static void render_displays(Mfx *m)
         snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->pair_nav));
         snprintf(dn->value, sizeof dn->value, "NEXT");
         dn->unit[0] = 0;
-        /* lit for one of the seven effects that plays; the reverb, though it can be
-           chosen, stays dark until the pair is locked (as the B32 does) */
-        dn->led_colour = (m->pair_nav < N_FX && slot_on(m, m->pair_nav)) ? slot_colour(m->pair_nav) : (int)LV2_HMI_LED_Colour_Off;
+        /* while choosing, switch 1's light still tells the effect the pair was
+           opened from (as the B77 and the B32 do), not the one being walked */
+        dn->led_colour = slot_on(m, m->sel) ? slot_colour(m->sel) : (int)LV2_HMI_LED_Colour_Off;
         dn->led_blink = false; dn->led_blink_ms = 0;
         snprintf(dv->label, sizeof dv->label, "%s", slot_name(m->pair_val));
         snprintf(dv->value, sizeof dv->value, "NEXT");
@@ -2802,7 +2802,7 @@ static void web_encoders(Mfx *m, int enc_fx)
             m->web_enc_at[e] += (float)(dir * n) * WEB_DETENT;
             m->shadow[p] = v;                               /* the hand's value, not ours any more */
         } else if ((v < WEB_NEAR_END || v > 1.0f - WEB_NEAR_END) &&
-                   m->now - m->web_enc_moved[e] >= (uint64_t)(WEB_REST_MS * 0.001f * m->fs)) {
+                   m->now - m->web_enc_moved[e] > (uint64_t)(WEB_REST_MS * 0.001f * m->fs)) {
             push_port(m, p, 0.5f);
             m->web_enc_at[e] = 0.5f;
             m->last[p] = 0.5f;

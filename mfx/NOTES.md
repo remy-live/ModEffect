@@ -74,50 +74,64 @@ Identique au B77 au pixel près (galeries `bench/gal*.txt`, `t_pair*.txt`, envir
   qui se remplit pendant l'appui. Les huit dessins sont des images (`tools/icons/*.pbm` →
   `src/mfx-icons.h` par `tools/make_icons.py`), reprises pixel pour pixel de l'écran du B77.
 
-## État au 23/12/2026 (soir)
+## État au 23/12/2026 — MFX BUILD78 et MFX Acoustic BUILD33
 
-Écrit depuis, et identique au B77 sur le banc (image pixel pour pixel, messages au Dwarf, MIDI) :
-- NAV tenu (PREV à 0,5 s, scènes à 2 s), page SCENES, éditeur de nom (cases OK / CANCEL à
-  l'encodeur), fermeture par le même appui long ;
-- tap tempo (page, carrés qui battent, voyants bleus) ;
-- tableau derrière l'accordeur (13 lignes : neuf effets CYCLE / CHAIN, quatre scènes SAVE / LOAD) ;
-- dos d'un effet (port `page2`) : ROW n/tot | VALUE | IN ;
-- mode paire : retour à l'endroit d'où il a été ouvert ;
-- pieds Tap et Scene (`tap`, `scene_next` : court = scène suivante, tenu 1 s = enregistrer),
-  `tuner_nav`, étiquettes CUT et LP ;
-- écran 2 « P2 FINE » (`screen2`, `nav2`, `validate2`, encodeurs 4-6 : un réglage chacun quand
-  l'effet en a trois au plus, sinon choisir / régler / chaîne) ;
-- `remy-ui.h` : chaque forme est dessinée ET notée dans une liste d'affichage ;
-  `web-mirror.h` : cette liste part sur `scr00..31` pour la page web. Listes identiques au B77
-  à tous les relevés (web1, web2, web4).
+Les deux bundles se compilent depuis `mfx/sources` (`make`) et sont, sur le banc, **identiques
+aux builds installés** (MFX B77, MFX Acoustic B32) :
 
-Scripts du banc : 45 ; `bench/all.sh` les passe tous. Dernier passage complet (avant l'écran 2) :
-33 sur 36 identiques, les 3 autres ne diffèrent que par l'ordre de deux messages dans le même bloc.
+| Ce qui est comparé | Résultat |
+|---|---|
+| Son, les 9 effets seuls, 23 réglages, chaînes complètes | identique au bit près (électrique) ; au bit près ou à 1 bit de poids faible (acoustique) |
+| Les deux écrans (`screen`, `screen2`), pixel par pixel | identiques sur les 51 scripts, pour les deux éditions |
+| Messages au Dwarf (LEDs, libellés, rappels de ports), à l'instant près | identiques sur les 51 scripts |
+| MIDI vers le MC6 | identique |
+| État enregistré (`#state`, `#scene_names`) | fichier identique à l'octet ; relecture croisée identique |
+| Liste d'affichage envoyée à la page web | identique à tous les relevés ; flux identique bloc à bloc sauf deux passages de moins de 0,1 s |
 
-### Ce qui n'est pas du code « compris » — à dire à Rémy
+Dernier passage complet (`bench/allboth.sh`, heures des LEDs comprises) : 49 / 51 et 48 / 51 ;
+les cinq écarts (recentrage des encodeurs web un bloc trop tôt ; voyant du switch 1 pendant le
+choix d'une paire) ont été corrigés ensuite et repassés un par un. `make test` : 154 vérifications.
+
+**Rien n'a été installé ni essayé sur le Dwarf.**
+
+### Ce qui a été trouvé en route
+
+- Le B77 n'envoie pas des pixels à la page web mais la **liste des formes** dessinées
+  (`remy-ui.h`), sur `scr00..31` (`web-mirror.h`). Tout le dessin passe par là, accordeur compris.
+- Les niveaux par effet (« homogénéité ») ne sont pas les mêmes dans les deux éditions ;
+  ils sont repris au dernier bit des binaires (`TRIM_*` dans `mfx.c`).
+- Le script de la page web du B77 explique les « Couldn't address parameter » : le battement
+  `web_watch` partait avant que le Dwarf connaisse le plugin (corrigé côté page depuis B69b/B70).
+
+### Ce qui n'est pas du code « compris » — à valider par Rémy
 
 1. **Dessins du mode paire.** Les parties droites sont des formes (`sg_icon`), relevées dans la
-   liste d'affichage du B77. Les courbes, arcs et notes sont une image (`tools/icons/*.pbm`)
-   reprise de l'écran du B77 : la formule d'origine n'est pas retrouvée.
+   liste du B77. Les courbes, arcs et notes sont des images (`tools/icons/*.pbm`) reprises de
+   l'écran : la formule d'origine n'est pas retrouvée.
 2. **Écran 2 pendant le choix d'une paire** : le B77 écrit « 1 NOM » allumé au pied droit.
    Reproduit tel quel sans en connaître la raison (commentaire dans `sg_feet`).
-3. **Retour du mode paire** : la règle (« ouvert depuis un de ses deux effets → le dernier joué ;
-   sinon → l'endroit d'ouverture ») est déduite de quatre scripts, pas lue dans le binaire.
+3. **Règles déduites de scripts, pas lues dans le binaire** : retour du mode paire (à l'endroit
+   d'ouverture, ou au dernier effet joué si on l'a ouvert depuis l'un des deux) ; encodeurs à
+   l'ouverture d'une paire connue ; voyant du switch 1 pendant le choix ; durée de l'étiquette
+   de nom de page (1 s, une image de plus à l'apparition) ; bouton de la réverbe rappelé un bloc
+   après les autres ; clic de la page web tenu 60 ms.
+4. **Cadence des images** (`ms_watch`, `ms_moving`) : l'état de l'ancien écran animé (zoom,
+   glissement d'ampli) est conservé comme dans le B77. Il ne dessine plus rien mais décide encore
+   QUAND une image part après un déplacement. À retirer si Rémy accepte que la cadence change.
+5. **`amp_pick`** (choix de l'ampli au pied) : plus aucun geste ne l'ouvre dans le B77 (l'appui
+   long sur l'ampli ouvre le mode paire). Le code est resté ; à retirer ou à rebrancher.
 
 ### Écarts connus avec le B77
 
-- Son : résidu d'arrondi (au pire 2,6e-5), l'ordre des opérations de `run` reste à aligner.
-- Trois scripts : un message de rappel de port (`req`) sort un bloc plus tôt ou plus tard.
 - Miroir web : deux listes de passage diffèrent pendant moins de 0,1 s (cartouche HOLD sur la
   page d'attente de l'accordeur ; une liste envoyée une période plus tard après `page2`).
+- Le binaire lui-même n'est pas identique instruction pour instruction (`run` et
+  `read_controls` sont écrits autrement) : l'identité est celle du comportement mesuré.
 
 ### Reste à faire
 
-Noms de page (`pn_show`, `pn1_*`, `pn2_*`), pieds et encodeurs de la page web (`web_nav`,
-`web_validate`, `web_enc1..3`), noms de scène dans l'état LV2, cadence d'envoi de l'image
-(`ms_tick`), suppression des branches hors « screen edition » dans `mfx.c`, zéro avertissement,
-MFX Acoustic B32, descripteur / modgui (ceux du B77 installé font foi), Makefile, tests par
-fonction, livraison. Rien n'a été installé ni essayé sur le Dwarf.
+Essai sur le Dwarf. Puis Voice (B9 → B21), TRIO (B38 → B47), Finisher (B10 → B14), EQ10S,
+Tuner écran, Whammy, Tuner duo.
 
 ## Relevés d'origine (pour mémoire)
 
