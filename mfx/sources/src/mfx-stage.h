@@ -143,6 +143,10 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 {
     char next[20];
     snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+    if (m->nav_held && m->nav_hold_fired) {          /* the hold just closed the scenes: the foot is still down */
+        sg_bottom(s, "SCENES", ms_slot_short(m, m->sel), 1, slot_on(m, m->sel));
+        return;
+    }
     if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed) {
         /* switch 1 kept down: "previous" from half a second on, and the cell
            fills until the scenes open */
@@ -215,7 +219,8 @@ static void sg_scene_name(MfxScreen* s, const Mfx* m)
 {
     char head[12];
     snprintf(head, sizeof head, "NAME S%d", m->scn_row + 1);
-    const char* const name[3] = { head, "CURSOR", "LETTER" };
+    const int on_box = m->scn_cursor >= SCN_AT_OK;         /* there the third encoder presses, it writes nothing */
+    const char* const name[3] = { head, "CURSOR", on_box ? "TURN" : "LETTER" };
     static const int lit[3] = { 1, 0, 0 };
     sg_top(s, name, lit);
     for (int i = 0; i < SCENE_NAME_N; ++i) {
@@ -224,11 +229,13 @@ static void sg_scene_name(MfxScreen* s, const Mfx* m)
         if (one[0] == ' ' || !one[0]) ms_fill(s, x + 2, 32, 2, 2, 1);
         else sg_text(s, &ST_FB, x, 20, one, 1);
     }
-    ms_fill(s, 18 + 12 * m->scn_cursor, 36, 8, 2, 1);
+    if (!on_box) ms_fill(s, 18 + 12 * m->scn_cursor, 36, 8, 2, 1);
     ms_rect(s, 23, 40, 28, 10, 1);
     sg_text_c(s, &ST_F5, 37, 41, "OK", 1);
     ms_rect(s, 61, 40, 44, 10, 1);
     sg_text_c(s, &ST_F5, 83, 41, "CANCEL", 1);
+    if (m->scn_cursor == SCN_AT_OK) ms_invert(s, 24, 41, 26, 8);
+    if (m->scn_cursor == SCN_AT_CANCEL) ms_invert(s, 62, 41, 42, 8);
     sg_bottom(s, "CANCEL", "OK", 0, 0);
 }
 

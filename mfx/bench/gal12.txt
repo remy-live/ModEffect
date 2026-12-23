@@ -1,0 +1,111 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 4 1
+set 6 1
+set 56 1
+run 0.5
+set 2 1
+run 2.2
+set 2 0
+run 0.5
+snap a0
+set 2 1
+run 0.05
+set 2 0
+run 0.5
+snap a1
+set 25 1
+run 0.05
+set 25 0
+run 0.5
+snap a2
+run 2.2
+snap a3
+set 4 0
+run 0.3
+set 2 1
+run 2.2
+set 2 0
+run 0.5
+snap b0
+set 25 1
+run 0.05
+set 25 0
+run 0.5
+snap b1
+run 2.2
+snap b2
+set 2 1
+run 2.2
+set 2 0
+run 0.5
+snap c0
+set 35 0.495
+run 0.4
+snap c1
+set 37 0.505
+run 0.4
+snap c2
+set 36 0.495
+run 0.4
+snap c3
+set 37 0.500
+run 0.4
+snap c4
+set 37 0.495
+run 0.4
+snap c5
+set 36 0.500
+run 0.2
+set 36 0.505
+run 0.2
+set 36 0.510
+run 0.2
+set 36 0.515
+run 0.2
+set 36 0.520
+run 0.2
+set 36 0.525
+run 0.2
+set 36 0.530
+run 0.2
+set 36 0.535
+run 0.2
+set 36 0.540
+run 0.4
+snap c6
+set 37 0.505
+run 0.4
+snap c7
+set 2 1
+run 0.05
+set 2 0
+run 0.5
+snap c8
+set 37 0.510
+run 0.4
+snap d0
+set 25 1
+run 0.05
+set 25 0
+run 0.5
+snap d1
+run 2.2
+snap d2
+set 2 1
+run 2.2
+set 2 0
+run 0.5
+snap e0
+set 25 1
+run 1.6
+set 25 0
+run 0.5
+snap e1
+run 12
+snap e2

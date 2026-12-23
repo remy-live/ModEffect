@@ -430,6 +430,7 @@ static const char *value_name(uint32_t port, float v)
 #define EXTRA_MAX 8
 #define N_SCENE 4
 #define SCENE_NAME_N 8                   /* letters of a scene's name */
+enum { SCN_AT_OK = SCENE_NAME_N, SCN_AT_CANCEL };   /* cursor past the last letter: the two boxes */
 #ifdef MFX_SCREEN_ED
 #define HUB_N (N_FX + 2 + N_SCENE)       /* the tuner's list: the nine, then the four scenes */
 #else
@@ -1340,7 +1341,7 @@ typedef struct Mfx {
     int      scn_row;                /* the line under the bar, 0..N_SCENE-1 */
     char     scene_name[N_SCENE][SCENE_NAME_N + 1];   /* written on the pedal; kept with the pedalboard's state */
     bool     scn_edit;               /* writing the name of the line under the bar */
-    int      scn_cursor;             /* the letter being written, 0..SCENE_NAME_N-1 */
+    int      scn_cursor;             /* the letter being written, then SCN_AT_OK and SCN_AT_CANCEL */
     char     scn_draft[SCENE_NAME_N + 1];   /* the name while it is written: blanks included */
     uint64_t tap_press_t;            /* the Tap footswitch: held = next scene */
     bool     tap_held, tap_hold_fired;
@@ -2507,7 +2508,11 @@ static void scenes_turn(Mfx *m, int encoder, int steps)
         if (encoder == 1) {
             m->scn_cursor += steps;
             if (m->scn_cursor < 0) m->scn_cursor = 0;
-            if (m->scn_cursor > SCENE_NAME_N - 1) m->scn_cursor = SCENE_NAME_N - 1;
+            if (m->scn_cursor > SCN_AT_CANCEL) m->scn_cursor = SCN_AT_CANCEL;
+        } else if (encoder == 2 && m->scn_cursor == SCN_AT_OK) {
+            scene_name_keep(m);                             /* on a box, the third encoder presses it */
+        } else if (encoder == 2 && m->scn_cursor == SCN_AT_CANCEL) {
+            m->scn_edit = false;
         } else if (encoder == 2) {
             const char *at = strchr(SCENE_LETTERS, m->scn_draft[m->scn_cursor]);
             int k = at ? (int)(at - SCENE_LETTERS) : 0;
@@ -2673,12 +2678,16 @@ static void read_controls(Mfx *m, uint32_t nframes)
        no waiting for the release (BUILD12) */
     /* NAV kept down: past half a second it means "previous" (done at the release),
        and at two seconds it opens the scenes instead. The cell fills meanwhile. */
-    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_OFF && !m->scn_open) {
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_OFF) {
         const float held = (float)(m->now + nframes - m->nav_press_time);
         if (held >= NAV_SCENES_MS * 0.001f * m->fs) {
             m->nav_hold_fired = true;
-            m->scn_open = true;
-            m->scn_row = m->scene_cur > 0 ? m->scene_cur - 1 : 0;
+            if (m->scn_open) {                              /* the same hold closes them */
+                m->scn_open = m->scn_edit = false;
+            } else {
+                m->scn_open = true;
+                m->scn_row = m->scene_cur > 0 ? m->scene_cur - 1 : 0;
+            }
         }
         if (held >= LONG_MS * 0.001f * m->fs) m->display_dirty = true;
     }
@@ -3044,6 +3053,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 else                           { pair_open(m); request_popup(m, D_VALIDATE, "MODE", "PAIR"); }
             }
             if (falling && !m->val_fired) {                  /* the short action */
+                bool refresh_led = true;
                 switch (m->pair_state) {
                 case PAIR_CHOOSE:                            /* this side: the next effect */
                     m->pair_val = pair_next(m, m->pair_val, m->pair_nav);
@@ -3052,11 +3062,15 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     slot_toggle(m, m->pair_val); m->pair_last = m->pair_val;
                     break;
                 default:
-                    if (m->scn_edit) scene_name_keep(m);     /* writing a name: OK */
-                    else if (m->scn_open) {                  /* a line of the scenes: play it, or fill it */
-                        if (scene_stored(m, m->scn_row)) scene_load(m, m->scn_row);
-                        else scene_save(m, m->scn_row);
-                        m->scn_open = false;
+                    if (m->scn_open) {                       /* the scenes page: the light is not this foot's to refresh */
+                        if (m->scn_edit) scene_name_keep(m);                 /* writing a name: OK */
+                        else {                                               /* a line: play it, or fill it */
+                            if (scene_stored(m, m->scn_row)) scene_load(m, m->scn_row);
+                            else scene_save(m, m->scn_row);
+                            m->scn_open = false;
+                        }
+                        m->display_dirty = true;
+                        refresh_led = false;
                     }
                     else if (m->sel == SLOT_TUNER) tuner_open(m);
                     else if (m->sel == SLOT_AMP && m->amp_pick) amp_next(m);
@@ -3066,7 +3080,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     break;
                 }
                 m->display_dirty = true;
-                m->disp[D_VALIDATE].led_dirty = true;
+                if (refresh_led) m->disp[D_VALIDATE].led_dirty = true;
             }
         }
         if (vv <= 0.5f) { m->val_fired = false; set_hold(m, HOLD_NONE, 0.0f); }
