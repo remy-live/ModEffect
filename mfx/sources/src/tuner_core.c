@@ -1807,17 +1807,13 @@ void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out,
         want_led(t, TUNER_LED_OFF, 0, 0);
     } else if (t->probe != 0) {
         want_led(t, TUNER_LED_BLUE, 0, 0);
-    } else if (!t->have_pitch) {
-        want_led(t, TUNER_LED_WHITE, 0, 0);
-    } else if (t->disp_level == 0) {
+    } else if (t->have_pitch && t->disp_level == 0) {
         want_led(t, TUNER_LED_GREEN, 0, 0);
     } else {
-        /* Steady, always. A blinking LED in the corner of the eye reads
-         * as an alarm rather than a measurement, it tires within seconds,
-         * and it pulls the gaze exactly when it should stay on the neck.
-         * Distance is the display's job; the LED answers one question —
-         * up, down, or there. */
-        want_led(t, (t->cents < 0.0f) ? TUNER_LED_YELLOW : TUNER_LED_RED, 0, 0);
+        /* Two colours, steady (BUILD58): red says the sound is cut, green that
+         * the string is there. Which way to turn is the screen's job; white
+         * and yellow mix channels, and no other pedal of the board uses them. */
+        want_led(t, TUNER_LED_RED, 0, 0);
     }
 
     push_led(t);

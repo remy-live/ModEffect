@@ -5,6 +5,7 @@
 #include <string.h>
 #include "tuner_screen.h"
 #include "tsc_font.inc"
+#include "stage-fonts.h"      /* the board's fonts: figures, small capitals */
 
 /* ------------------------------------------------------------ drawing -- */
 
@@ -43,26 +44,6 @@ static void glyph(TunerScreen* s, int c, int x, int y, int k, int ink)
         for (q = 0; q < 5; q++)
             if (TSC_FONT[c - 32][r] & (0x10u >> q)) fill(s, x + q * k, y + r * k, k, k, ink);
 }
-static int textw(const char* t, int k) { int n = slen(t); return n ? n * 6 * k - k : 0; }
-static void text(TunerScreen* s, const char* t, int x, int y, int k, int ink)
-{
-    int n = slen(t), i;
-    for (i = 0; i < n; i++) glyph(s, (unsigned char)t[i], x + i * 6 * k, y, k, ink);
-}
-static void ctext(TunerScreen* s, const char* t, int cx, int y, int k, int ink)
-{
-    text(s, t, cx - textw(t, k) / 2, y, k, ink);
-}
-static void rtext(TunerScreen* s, const char* t, int rx, int y, int k, int ink)
-{
-    text(s, t, rx - textw(t, k) + 1, y, k, ink);
-}
-static void badge(TunerScreen* s, const char* t, int cx, int y)
-{
-    int w = textw(t, 1) + 4, x = cx - w / 2;
-    fill(s, x, y - 1, w, 9, 1);
-    text(s, t, x + 2, y, 1, 0);
-}
 static void cat(char* d, const char* a, int cap)
 {
     int n = slen(d), k = 0;
@@ -70,30 +51,56 @@ static void cat(char* d, const char* a, int cap)
     d[n] = 0;
 }
 
-/* ------------------------------------------------------------ layout --- */
+/* words in the board's fonts (stage-fonts.h): what is not the big note */
+static int fw(const StFont* F, const char* t) { int n = slen(t); return n ? n * F->adv - 1 : 0; }
+static void ftext(TunerScreen* s, const StFont* F, const char* t, int x, int y, int ink)
+{
+    int n = slen(t), i, r, q;
+    for (i = 0; i < n; i++, x += F->adv) {
+        int c = (unsigned char)t[i];
+        const uint8_t* g;
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if (c < 32 || c > 95) c = 32;
+        g = F->rows + (c - 32) * F->h;
+        for (r = 0; r < F->h; r++)
+            for (q = 0; q < 8; q++)
+                if (g[r] & (0x80 >> q)) px(s, x + q, y + r, ink);
+    }
+}
+static void fctext(TunerScreen* s, const StFont* F, const char* t, int cx, int y, int ink)
+{
+    ftext(s, F, t, cx - fw(F, t) / 2, y, ink);
+}
+static void frtext(TunerScreen* s, const StFont* F, const char* t, int rx, int y, int ink)
+{
+    ftext(s, F, t, rx - fw(F, t) + 1, y, ink);
+}
+
+/* ------------------------------------------------------------ layout ---
+   The body of the board's page: rows TSC_BODY_Y0 .. TSC_BODY_Y1. The three
+   encoder cells above and the two switch cells below belong to the pedal
+   that shows the tuner (MFX draws them). */
 
 static const char* const kName[12] = { "C", "C#", "D", "D#", "E", "F",
                                        "F#", "G", "G#", "A", "A#", "B" };
 static const char kString[6] = { 'E', 'A', 'D', 'G', 'B', 'E' };
 
-#define BAND_Y0   46     /* messages sit over the scale while they last */
-#define BAND_H    12
-#define BAND_TXT  49
-#define SCALE_Y   53
-#define NOTE_Y    14
-#define NOTE_K    4
+#define SCALE_Y   47
+#define NOTE_Y    13     /* the big letter; six rows lower when the string row is shown */
+#define NOTE_K    3
+#define STRINGS_Y 10     /* the row E A D G B E, string by string */
+#define MSG_Y     22     /* a message: a framed word over the note */
+#define MSG_H     18
 
-/* a message: filled = an action, outlined = nothing will happen */
+/* a message, framed twice like every notice of the board */
 static void band_banner(TunerScreen* s, const char* msg, int filled)
 {
-    fill(s, 1, BAND_Y0 - 3, TSC_W - 2, TSC_H - 1 - (BAND_Y0 - 3), 0);  /* the needle too, not the mute frame */
-    if (filled) {
-        fill(s, 3, BAND_Y0, 122, BAND_H, 1);
-        ctext(s, msg, 64, BAND_TXT, 1, 0);
-    } else {
-        frame(s, 3, BAND_Y0, 122, BAND_H, 1);
-        ctext(s, msg, 64, BAND_TXT, 1, 1);
-    }
+    const int w = fw(&ST_FB, msg) + 12, x = 63 - w / 2;
+    (void)filled;
+    fill(s, x - 1, MSG_Y - 1, w + 2, MSG_H + 2, 0);
+    frame(s, x, MSG_Y, w, MSG_H, 1);
+    frame(s, x + 2, MSG_Y + 2, w - 4, MSG_H - 4, 1);
+    fctext(s, &ST_FB, msg, 64, MSG_Y + 4, 1);
 }
 
 static int xpos(double c)
@@ -109,7 +116,7 @@ static void scale(TunerScreen* s)
     fill(s, 6, SCALE_Y, 116, 1, 1);
     for (c = -50; c <= 50; c += 10) {
         const int x = xpos((double)c);
-        const int h = c == 0 ? 6 : (c == 50 || c == -50 || c == 20 || c == -20) ? 3 : 1;
+        const int h = c == 0 ? 4 : (c == 50 || c == -50 || c == 20 || c == -20) ? 3 : 1;
         fill(s, x, SCALE_Y - h, 1, 2 * h + 1, 1);
     }
 }
@@ -119,8 +126,8 @@ static void scale(TunerScreen* s)
    whole-screen inversion of BUILD2 cost 1024 bytes and came in bands. */
 #define BOX_X0 56
 #define BOX_X1 72
-#define BOX_Y0 47
-#define BOX_Y1 59
+#define BOX_Y0 42
+#define BOX_Y1 51
 static void park_box(TunerScreen* s, int filled)
 {
     if (filled) fill(s, BOX_X0, BOX_Y0, BOX_X1 - BOX_X0 + 1, BOX_Y1 - BOX_Y0 + 1, 1);
@@ -133,8 +140,8 @@ static void park_box(TunerScreen* s, int filled)
 static void needle(TunerScreen* s, double c, int hollow)
 {
     const int x = xpos(c);
-    fill(s, x - 1, SCALE_Y - 9, 3, 19, 1);
-    if (hollow) fill(s, x, SCALE_Y - 8, 1, 17, 0);
+    fill(s, x - 1, SCALE_Y - 6, 3, 11, 1);
+    if (hollow) fill(s, x, SCALE_Y - 5, 1, 9, 0);
 }
 
 /* the needle has a mass: it cannot jump, it travels. Small steps, so the
@@ -175,11 +182,11 @@ static void cents_str(char* b, int c)
 static void flash_words(char* out, const char* f, int cap)
 {
     out[0] = 0;
-    if (!strcmp(f, "MUTE"))       cat(out, "SON COUPE", cap);
-    else if (!strcmp(f, "SOUND")) cat(out, "LE SON PASSE", cap);
+    if (!strcmp(f, "MUTE"))       cat(out, "MUTED", cap);
+    else if (!strcmp(f, "SOUND")) cat(out, "SOUND ON", cap);
     else if (!strcmp(f, "AUTO"))  cat(out, "MODE AUTO", cap);
-    else if (!strcmp(f, "LATCH")) cat(out, "MODE BASCULE", cap);
-    else if (!strncmp(f, "STR ", 4)) { cat(out, "CORDE ", cap); cat(out, f + 4, cap); }
+    else if (!strcmp(f, "LATCH")) cat(out, "MODE LATCH", cap);
+    else if (!strncmp(f, "STR ", 4)) { cat(out, "STRING ", cap); cat(out, f + 4, cap); }
     else cat(out, f, cap);
 }
 
@@ -187,46 +194,43 @@ static void hint_words(char* out, const TunerView* v, int cap)
 {
     char one[2];
     out[0] = 0;
-    cat(out, "LACHE: ", cap);
+    cat(out, "RELEASE: ", cap);
     switch (v->hint) {
     case 1:
         one[0] = kString[(v->target + 1) % 6]; one[1] = 0;
-        cat(out, "CORDE ", cap); cat(out, one, cap);
+        cat(out, "STRING ", cap); cat(out, one, cap);
         break;
-    case 2: cat(out, v->mode_auto ? "MODE CORDES" : "MODE AUTO", cap); break;
-    default: cat(out, "RIEN", cap); break;
+    case 2: cat(out, v->mode_auto ? "MODE STRING" : "MODE AUTO", cap); break;
+    default: cat(out, "NOTHING", cap); break;
     }
 }
 
-static void draw_top(TunerScreen* s, const TunerView* v)
+/* string by string: the six of them, the one aimed at inverted */
+static void draw_strings(TunerScreen* s, const TunerView* v)
 {
-    if (v->mode_auto) {
-        text(s, "AUTO", 3, 3, 1, 1);
-        rtext(s, v->source == 0 ? "IN 1" : v->source == 1 ? "IN 2" : "BOTH", 124, 3, 1, 1);
-        if (v->muted) badge(s, "MUTE", 64, 3);
-    } else {
-        int i;
-        for (i = 0; i < 6; i++) {
-            const int x = 5 + i * 20;
-            if (i == v->target) { fill(s, x, 1, 16, 11, 1); glyph(s, kString[i], x + 6, 3, 1, 0); }
-            else glyph(s, kString[i], x + 6, 3, 1, 1);
-        }
+    int i;
+    for (i = 0; i < 6; i++) {
+        const int x = 11 + i * 21;
+        char one[2];
+        one[0] = kString[i]; one[1] = 0;
+        if (i == v->target) { fill(s, x - 7, STRINGS_Y, 17, 9, 1); ftext(s, &ST_F5, one, x, STRINGS_Y + 1, 0); }
+        else ftext(s, &ST_F5, one, x, STRINGS_Y + 1, 1);
     }
 }
 
 /* the big letter, sharp and octave beside it; returns its box */
-static void draw_note(TunerScreen* s, int midi, int* bx, int* bw)
+static void draw_note(TunerScreen* s, int midi, int y, int* bx, int* bw)
 {
     const char* nm = kName[((midi % 12) + 12) % 12];
     const int w = 5 * NOTE_K, x = 64 - w / 2;
     char oc[3];
     int o = midi / 12 - 1;
-    glyph(s, (unsigned char)nm[0], x, NOTE_Y, NOTE_K, 1);
-    if (nm[1]) glyph(s, '#', x + w + 2, NOTE_Y, 2, 1);
+    glyph(s, (unsigned char)nm[0], x, y, NOTE_K, 1);
+    if (nm[1]) glyph(s, '#', x + w + 2, y, 2, 1);
     if (o < 0) o = 0;
     if (o > 9) o = 9;
     oc[0] = (char)('0' + o); oc[1] = 0;
-    text(s, oc, x + w + 2, NOTE_Y + 7 * NOTE_K - 7, 1, 1);
+    ftext(s, &ST_F5, oc, x + w + 3, y + 13, 1);
     *bx = x; *bw = w;
 }
 
@@ -234,15 +238,14 @@ void tsc_render(TunerScreen* s, const TunerView* v, double dt)
 {
     char msg[24];
     int bx = 0, bw = 0, tuned, shown;
+    const int note_y = v->mode_auto ? NOTE_Y : NOTE_Y + 6;
 
     memset(s->cur, 0, TSC_BYTES);
 
     if (v->probe != 0) {
-        text(s, "SONDE", 3, 3, 1, 1);
-        ctext(s, v->probe_text ? v->probe_text : "", 64, 22, 2, 1);
-        frame(s, 3, BAND_Y0, 122, BAND_H, 1);
-        ctext(s, "PROBE", 64, BAND_TXT, 1, 1);
-        if (v->muted) frame(s, 0, 0, TSC_W, TSC_H, 1);
+        fctext(s, &ST_FB, v->probe_text ? v->probe_text : "", 64, 18, 1);
+        band_banner(s, "PROBE", 0);
+        if (v->muted) frame(s, 0, TSC_BODY_Y0 - 1, TSC_W, TSC_BODY_Y1 - TSC_BODY_Y0 + 3, 1);
         return;
     }
 
@@ -253,19 +256,18 @@ void tsc_render(TunerScreen* s, const TunerView* v, double dt)
     tuned = v->have_pitch && v->in_tune && shown >= -5 && shown <= 5;
     s->tin = tuned ? s->tin + dt : 0.0;
 
-    draw_top(s, v);
+    if (!v->mode_auto) draw_strings(s, v);
     scale(s);
     park_box(s, tuned);
 
     if (!v->have_pitch) {
-        ctext(s, "---", 64, 22, 3, 1);
         needle(s, s->nx, 1);                 /* at rest: hollow */
     } else {
-        draw_note(s, v->note_midi, &bx, &bw);
+        draw_note(s, v->note_midi, note_y, &bx, &bw);
         needle(s, s->nx, 0);
         if (tuned) {
-            glyph(s, '[', bx - 21, NOTE_Y, NOTE_K, 1);
-            glyph(s, ']', bx + bw + 10, NOTE_Y, NOTE_K, 1);
+            glyph(s, '[', bx - 16, note_y, NOTE_K, 1);
+            glyph(s, ']', bx + bw + 12, note_y, NOTE_K, 1);
         } else {
             char c[5];
             /* past half a semitone (a string far from its target) the number
@@ -273,8 +275,8 @@ void tsc_render(TunerScreen* s, const TunerView* v, double dt)
             if (v->cents > 50.0f || v->cents < -50.0f) {
                 c[0] = c[1] = v->cents < 0.0f ? '-' : '+'; c[2] = 0;
             } else cents_str(c, shown);
-            if (shown < 0 || v->cents < -50.0f) text(s, c, 3, 23, 2, 1);
-            else rtext(s, c, 124, 23, 2, 1);
+            if (shown < 0 || v->cents < -50.0f) ftext(s, &ST_FB, c, 3, note_y + 5, 1);
+            else frtext(s, &ST_FB, c, 124, note_y + 5, 1);
         }
     }
 
@@ -287,7 +289,8 @@ void tsc_render(TunerScreen* s, const TunerView* v, double dt)
         band_banner(s, msg, 1);
     }
 
-    if (v->muted) frame(s, 0, 0, TSC_W, TSC_H, 1);
+    /* muted: the body framed, rules of the two bands included */
+    if (v->muted) frame(s, 0, TSC_BODY_Y0 - 1, TSC_W, TSC_BODY_Y1 - TSC_BODY_Y0 + 3, 1);
 }
 
 /* ------------------------------------------------------------ sending -- */

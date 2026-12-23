@@ -540,6 +540,8 @@ static void ms_knobs_of_slot(const Mfx* m, int sl, Knobs3* k)
     }
 }
 
+#include "mfx-stage.h"                    /* the layout of the board (BUILD58) */
+
 static void ms_body_effect(MfxScreen* s, const Mfx* m, int sel)
 {
     static const int KX[3] = { 42, 64, 86 };
@@ -619,25 +621,34 @@ static void ms_body_amp(MfxScreen* s, const Mfx* m)
     if (!m->amp_on) ms_badge(s, "BYPASS", 64, 0, 1);
 }
 
-static const char* const MS_NOTE[12] = { "C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B" };
-
+/* The tuner's page: its body is TUNER ECRAN's (tuner_screen.c: the note big, a
+   needle with mass on -50..+50, the box that fills when in tune), between our
+   two bands. Encoder cells: the mode, whether the sound passes, the input. */
 static void ms_body_tuner(MfxScreen* s, const Mfx* m)
 {
-    /* TUNER ECRAN's screen, as Remy validated it on his Dwarf: the strings
-       or AUTO on top, the note big, a needle with mass on -50..+50, the box
-       that fills when in tune, a thin frame when muted. Drawn into its own
-       picture, then copied with our offsets (zoom, slide, page 2). */
     TunerView v;
     double dt = s->clock - s->tsc_clock;
+    const int running = m->tuner_on && m->tuner;
     memset(&v, 0, sizeof v);
-    if (m->tuner_on && m->tuner) tuner_view(m->tuner, &v);
+    if (running) tuner_view(m->tuner, &v);
     else { v.mode_auto = 1; v.flash = "SW 2 = START"; }
+    v.hint = 0;                  /* a switch held is not announced here: the word comes at the release */
     if (dt < 0.0 || dt > 0.5) dt = 0.04;
     s->tsc_clock = s->clock;
     tsc_render(&s->tsc, &v, dt);
-    for (int y = 0; y < MS_H; y++)
+    for (int y = TSC_BODY_Y0 - 1; y <= TSC_BODY_Y1 + 1; y++)
         for (int x = 0; x < MS_W; x++)
             ms_px(s, x, y, (s->tsc.cur[y * TSC_STRIDE + (x >> 3)] >> (7 - (x & 7))) & 1);
+
+    const int muted = m->tuner && tuner_is_muted(m->tuner);
+    const int source = m->tuner ? tuner_source(m->tuner) : 0;
+    char mode[12];
+    if (v.mode_auto) snprintf(mode, sizeof mode, "AUTO");
+    else snprintf(mode, sizeof mode, "STRING %c", "EADGBE"[v.target >= 0 && v.target < 6 ? v.target : 0]);
+    const char* const name[3] = { mode, muted ? "MUTE" : "SOUND", source == 0 ? "IN 1" : source == 1 ? "IN 2" : "IN 1+2" };
+    const int lit[3] = { 0, muted, 0 };
+    sg_top(s, name, lit);
+    sg_bottom(s, "NAV EXIT", running ? (muted ? "MUTED" : "LIVE") : "START", 0, muted);
 }
 
 /* two pedals, one under each switch */
@@ -658,8 +669,6 @@ static void ms_body_pair(MfxScreen* s, const Mfx* m)
 }
 
 /* ------------------------------------------------------------ banners --- */
-
-#include "mfx-stage.h"
 
 /* a framed word over the body: a title in figures' letters, a line under it,
    and, while something is held, how far the hold has come */
@@ -1001,8 +1010,8 @@ static void ms_render(MfxScreen* s, const Mfx* m)
         sg_feet(s, m);
         return;
     } else {
-        ms_body_of(s, m, m->sel);
-        if (m->sel == SLOT_TUNER && m->pair_state != PAIR_LIVE) { ms_overlays(s, m); return; }  /* its own band */
+        ms_body_tuner(s, m);
+        return;
     }
     ms_overlays(s, m);
     ms_footer(s, m);

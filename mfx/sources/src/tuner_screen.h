@@ -34,6 +34,8 @@
 #define TSC_STRIDE   (TSC_W / 8)
 #define TSC_BYTES    (TSC_H * TSC_STRIDE)
 
+#define TSC_BODY_Y0  10        /* the rows the tuner draws in: the page's body */
+#define TSC_BODY_Y1  51
 #define TSC_PERIOD_S 0.040     /* 25 images per second at most */
 #define TSC_RATE_BPS 6000.0    /* bitmap bytes per second, steady state (TRIO) */
 #define TSC_BUCKET   1100.0    /* one full image, a bit more */
