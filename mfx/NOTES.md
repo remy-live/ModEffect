@@ -263,3 +263,29 @@ juste après l'ouverture d'une paire ou son retour au choix. Pas encore expliqu�
 `mfx-acoustic-screen.ttl` dans mon dossier de référence (un outil lancé avec un joker a pris ce fichier pour
 sa sortie). Rétabli depuis `installes-2026-12-23/` du dépôt, vérifié identique octet pour octet ; l'outil
 refuse maintenant d'écrire dans un `.ttl`. Rien sur le Dwarf ni dans le dépôt n'a été touché.
+
+## B80 / Acoustic B35 (24/12/2026) — les trois derniers écarts, expliqués et corrigés
+
+Les deux batteries lancées la veille (graines 60 à 83 pour l'électrique, `az0..23` pour l'acoustique) ont
+donné 40 séances identiques sur 46. Les six autres se ramenaient à trois causes, toutes lues dans le binaire :
+
+1. **« Une image part un pas plus tard »** (fz35, 54, 55, 72, 83, az10, az12, az16) — c'était l'écart
+   « inexpliqué » de la veille. Le B77 applique la règle « une image part entière ou attend » : il chiffre
+   d'abord tout ce qui a changé, et s'il ne peut pas tout payer (et que cela tient dans le seau de 1100
+   octets), rien ne part. Mon `ms_flush` envoyait les bandes qu'il pouvait payer. Lu dans `f_41f0`,
+   recopié de TRIO (`ms_band_span`, `ms_flush`). Ne se voit que quand les jetons manquent : rare.
+2. **`select` sur l'accordeur quand `tuner_nav` vaut 0** (az10) : dans le B77 et le B32, `slot_visible()`
+   (`f_6710`) dit lui-même que l'accordeur est invisible quand `tuner_nav` est à 0 ; chez moi la règle
+   n'était que dans `slot_step()`. SELECT = 10 tombait donc sur l'accordeur au lieu de le sauter.
+3. **Pied « scène suivante » relâché** (fz66) : le B77 marque l'affichage à refaire à chaque relâchement,
+   même quand aucune scène n'est rangée. Visible seulement dans l'accordeur (l'aiguille envoyée datait
+   d'un rafraîchissement plus tôt : 0,496 au lieu de 0,493).
+
+Après correction, avec les builds figés `base5.so` / `base5A.so` : les huit séances en cause identiques,
+plus 24 séances électriques (dont fz54, 55, 83) et 8 acoustiques rejouées, toutes identiques ; `make check`
+(223 ports), `make test` (133 + 21 vérifications). Je n'ai **pas** rejoué les 110 séances au complet
+après ces trois corrections (une séance MFX prend 1 à 3 minutes sous qemu) : 43 l'ont été.
+Les binaires livrés (`make`, sans symboles) rejoués sur fz66, tn1 et az10 : identiques.
+
+Il ne reste aucun écart connu entre le source et les B77 / B32 installés. Rien de cela n'est un essai sur
+le Dwarf.

@@ -98,9 +98,9 @@
 /* the exact form Rémy's tool greps for, BUILD_TAG=...; the grep in INSTALLER still matches inside */
 __attribute__((used)) static const volatile char BUILD_TAG[] =
 #ifdef MFX_ACOUSTIC
-    "BUILD_TAG=MFXA_BUILD34_AARCH64_20261223";
+    "BUILD_TAG=MFXA_BUILD35_AARCH64_20261224";
 #else
-    "BUILD_TAG=MFX_BUILD79_AARCH64_20261223";
+    "BUILD_TAG=MFX_BUILD80_AARCH64_20261224";
 #endif
 
 /* ------------------------------------------------------------------ ports */
@@ -2052,13 +2052,13 @@ static bool slot_visible(const Mfx *m, int s)
 {
     if (s == SLOT_AMP) return m->amp_live && m->amp_shown;
     if (s == SLOT_REVERB) return m->rev_live && m->rev_shown;
+    if (s == SLOT_TUNER) return *m->port[P_TUNER_NAV] > 0.5f;      /* the tuner can be kept out of the walk */
     return s >= N_FX ? true : (m->fx_live[s] && m->fx_shown[s]);
 }
 static int slot_step(const Mfx *m, int from, int dir)
 {
     for (int k = 0; k < N_SLOT; ++k) {
         from = (from + dir + N_SLOT) % N_SLOT;
-        if (from == SLOT_TUNER && *m->port[P_TUNER_NAV] < 0.5f) continue;   /* the tuner kept out of the walk */
         if (slot_visible(m, from)) return from;
     }
     return from;
@@ -3309,8 +3309,9 @@ static void read_controls(Mfx *m, uint32_t nframes)
             scene_save(m, scene_to_fill(m));
         }
         if (!down && m->scn_next_held) {
-            m->scn_next_held = false;
             if (!m->scn_next_fired) scene_next(m);
+            m->scn_next_held = false;
+            m->display_dirty = true;
         }
         m->last[P_SCENE_NEXT] = sv;
     }

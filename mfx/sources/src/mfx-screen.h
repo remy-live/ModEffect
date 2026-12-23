@@ -244,28 +244,48 @@ static void ms_page(MfxScreen* s, const Mfx* m)
 
 /* ------------------------------------------------------------ sending --- */
 
+/* the byte columns of one 8-line band that differ from what the device has */
+static int ms_band_span(const MfxScreen* s, int band, int* c0, int* c1, int* y1)
+{
+    const int y0 = band * 8;
+    int bw = ((int)s->w + 7) / 8;
+    *y1 = y0 + 8; *c0 = MS_STRIDE; *c1 = -1;
+    if (*y1 > (int)s->h) *y1 = (int)s->h;
+    if (bw > MS_STRIDE) bw = MS_STRIDE;
+    for (int y = y0; y < *y1; y++)
+        for (int c = 0; c < bw; c++)
+            if (s->cur[y * MS_STRIDE + c] != s->dev[y * MS_STRIDE + c]) {
+                if (c < *c0) *c0 = c;
+                if (c > *c1) *c1 = c;
+            }
+    return *c1 >= 0;
+}
+
 /* the changed 8-line bands, narrowed to byte columns, paid with tokens. A
-   band that cannot be paid stays due: the next pass starts with it, so none
-   is starved. */
+   picture leaves whole or waits: everything that changed is priced first,
+   and if it cannot be paid nothing is sent - unless it is more than the
+   bucket will ever hold; then it leaves band by band, and the unpaid band
+   is where the next pass starts, so none is starved. */
 static void ms_flush(MfxScreen* s, ALABS_HMI_Widget wh, int mandatory)
 {
     int nb = ((int)s->h + 7) / 8;
     uint8_t buf[8 * MS_STRIDE];
     if (nb > MS_H / 8) nb = MS_H / 8;
+    if (!mandatory) {
+        double total = 0.0;
+        for (int band = 0; band < nb; band++) {
+            int c0, c1, y1;
+            if (ms_band_span(s, band, &c0, &c1, &y1)) total += (double)((c1 - c0 + 1) * (y1 - band * 8));
+        }
+        if (s->tokens < total && total <= MS_BUCKET) { s->skipped++; return; }
+    }
     for (int i = 0; i < nb; i++) {
         int band = (s->band0 + i) % nb;
-        int y0 = band * 8, y1 = y0 + 8, c0 = MS_STRIDE, c1 = -1;
+        int y0 = band * 8, y1, c0, c1;
         int bw = ((int)s->w + 7) / 8, stride, cost, width;
-        if (y1 > (int)s->h) y1 = (int)s->h;
         if (bw > MS_STRIDE) bw = MS_STRIDE;
+        if (!ms_band_span(s, band, &c0, &c1, &y1) && !mandatory) continue;
         if (mandatory) { c0 = 0; c1 = bw - 1; }
-        else for (int y = y0; y < y1; y++)
-            for (int c = 0; c < bw; c++)
-                if (s->cur[y * MS_STRIDE + c] != s->dev[y * MS_STRIDE + c]) {
-                    if (c < c0) c0 = c;
-                    if (c > c1) c1 = c;
-                }
-        if (c1 < 0) continue;
         stride = c1 - c0 + 1;
         cost = stride * (y1 - y0);
         if (!mandatory && (double)cost > s->tokens) {
