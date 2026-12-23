@@ -1,4 +1,6 @@
-/* test_eq10s -- bench for BUILD26: five hardware ports, navigation inside.
+/* test_eq10s -- bench, first written for BUILD26 (five hardware ports, navigation inside) and brought
+   up to BUILD34 (switch 1 in three lengths, the memories at the foot, OK and CANCEL, factory ports, the
+   whole-screen widget).
    Includes plugin.c so it can look at the state directly. A fake host holds
    the ports and grants the change-request (writes land in the port), a fake
    HMI addresses SW1, SW2 and ENC1-3 with the Dwarf's 201 steps, a fake widget
@@ -8,6 +10,7 @@
        -o /tmp/t tools/test_eq10s.c -lm && /tmp/t                              */
 
 #include <math.h>
+#define EQ_DATA_DIR "/tmp/eq10s-bench/no-such-dir"     /* the memories go to the bundle folder of the test */
 #include "plugin.c"
 
 #define W 124
@@ -412,6 +415,80 @@ int main(void)
         CHECK(fabs(db - 12.0) < 0.3, "%.0f Hz: +12 dB at 1 kHz reads %.2f", sr, db);
         close_plugin();
     }
+
+    /* ------------------------------------------------ what BUILD34 added -- */
+
+    puts("== SW 1 in three lengths");
+    defaults(); open_plugin(1, 1, 48000); blocks(2);
+    turn(2, 30); S()->mem = 4;
+    ports[PORT_SW1] = 1.f; blocks(1); wait_ms(500);
+    CHECK(S()->hold_stage == 0, "kept down half a second: nothing announced yet");
+    wait_ms(500);
+    CHECK(S()->hold_stage == 1 && S()->hold_fill > 0.2f && S()->hold_fill < 0.4f, "after 600 ms STORE fills (%.2f)", S()->hold_fill);
+    CHECK(!curve_same(&S()->store.mem[4], &S()->live[0]), "nothing is stored while it is down");
+    ports[PORT_SW1] = 0.f; blocks(1); wait_ms(60);
+    CHECK(curve_same(&S()->store.mem[4], &S()->live[0]) && S()->in_sel == 0, "let go there: stored into MEM 5, input unchanged");
+    ports[PORT_SW1] = 1.f; blocks(1); wait_ms(2100);
+    CHECK(S()->mems == 1 && S()->mems_idx == 4 && S()->hold_stage == 2, "kept down two seconds: the memories open, on the one that plays");
+    ports[PORT_SW1] = 0.f; blocks(1); wait_ms(60);
+    CHECK(S()->mems == 1 && S()->in_sel == 0, "letting go does nothing more");
+
+    puts("== the memories at the foot");
+    tap(1); CHECK(S()->mems_idx == 5, "SW 1: the next one");
+    press(1, 900); CHECK(S()->mems_idx == 4, "SW 1 a little longer: the previous one");
+    tap(1); tap(1); tap(1); tap(1); CHECK(S()->mems_idx == 0, "after the eighth comes the first");
+    press(1, 900); CHECK(S()->mems_idx == 7, "and before the first, the eighth");
+    CHECK(S()->mem == 4, "walking loads nothing");
+    tap(2);
+    CHECK(S()->mems == 0 && S()->mem == 7 && ports[PORT_MEMORY] == 7.f && curve_same(&S()->live[0], &S()->store.mem[7]),
+          "SW 2: GO - that memory plays, the port says so, the list closes");
+    CHECK(S()->bypass == 0, "and the EQ was not switched off by that click");
+    press(1, 2100); press(1, 2100); CHECK(S()->mems == 0, "SW 1 kept down again: out");
+    press(1, 2100); press(2, 800);  CHECK(S()->mems == 0 && S()->mem == 7, "SW 2 kept down: out, nothing loaded");
+    press(1, 2100); wait_ms(12500); CHECK(S()->mems == 0, "left alone twelve seconds, the list closes by itself");
+    close_plugin();
+
+    puts("== renaming: OK and CANCEL past the eighth letter");
+    defaults(); open_plugin(1, 1, 48000); blocks(2);
+    go_to(POS_MEMORY); turn(3, 1); turn(3, 2);                /* 'B' */
+    turn(2, 8); CHECK(S()->cursor == CURSOR_OK, "ENC 2 past the eighth letter: OK");
+    turn(2, 5); CHECK(S()->cursor == CURSOR_CANCEL, "then CANCEL, and no further");
+    turn(3, 1);
+    { char nm[16]; mem_name(S(), 0, nm, sizeof nm); CHECK(S()->editing == 0 && !strcmp(nm, "MEM 1"), "turning ENC 3 on CANCEL: closed, name unchanged (%s)", nm); }
+    turn(3, 1); turn(3, 2); turn(2, 8); turn(3, -1);
+    { char nm[16]; mem_name(S(), 0, nm, sizeof nm); CHECK(S()->editing == 0 && !strcmp(nm, "B"), "turning ENC 3 on OK: named (%s)", nm); }
+    close_plugin();
+
+    puts("== factory curves from the web page");
+    defaults(); open_plugin(1, 1, 48000); blocks(2);
+    ports[PORT_FACT2] = 3.f; blocks(2);
+    { Curve c; factory_curve(2, &c);
+      CHECK(curve_same(&S()->live[1], &c), "fact_2 = 3: input 2 takes ANTI-FB");
+      CHECK(S()->live[0].gain_db[0] == 0.f && S()->in_sel == 0, "input 1 and the input in hand are left alone"); }
+    CHECK(ports[PORT_FACT2] == 0.f, "and the port goes back to \"-\"");
+    close_plugin();
+
+    puts("== the whole screen");
+    defaults(); open_plugin(1, 1, 48000);
+    {
+        ALABS_HMI_WidgetArea area = { sizeof(ALABS_HMI_WidgetArea), 128, 64, ALABS_HMI_PixelFormat_Mono1 };
+        widget_notif.widget_hidden(H_, (ALABS_HMI_Widget)0x1);
+        widget_notif.widget_shown(H_, "nothing-of-ours", (ALABS_HMI_Widget)0x3, &area);
+        CHECK(__atomic_load_n(&S()->cw.handle, __ATOMIC_ACQUIRE) == NULL, "a widget that is not ours is not taken");
+        widget_notif.widget_shown(H_, "screen", (ALABS_HMI_Widget)0x2, &area);
+        blocks(40);
+        CHECK(S()->cw.full == 1 && S()->cw.w == 128 && S()->cw.h == 64, "\"screen\" is the whole display");
+        { int lit = 0; for (int x = 0; x < 128; ++x) lit += (S()->cw.cur[52 * 16 + (x >> 3)] >> (7 - (x & 7))) & 1;
+          CHECK(lit == 128, "the rule above the two switch cells is drawn"); }
+        S()->txt[SLOT_SW1][1][0] = 0;
+        tap(1); blocks(40);
+        CHECK(!strcmp(last_value[SLOT_SW1], "IN 1"), "the switches' text is not sent under it: it writes them itself (%s)", last_value[SLOT_SW1]);
+        ports[PORT_PN_SHOW] = 1.f; ports[PORT_PN1_0] = 'e'; ports[PORT_PN1_0 + 1] = 'q'; blocks(40);
+        CHECK(!strcmp(S()->tag.name, "EQ") && S()->tag.t > 0.0, "the page's name comes up on its tab, in capitals");
+        wait_ms(1200);
+        CHECK(!(S()->tag.t > 0.0), "and goes after a second");
+    }
+    close_plugin();
 
     printf("\n%s (%d failures)\n", fails ? "BENCH FAILED" : "BENCH PASSED", fails);
     return fails ? 1 : 0;

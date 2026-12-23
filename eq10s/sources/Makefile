@@ -18,20 +18,14 @@ LDFLAGS := -shared -s -Wl,--no-undefined -Wl,-z,defs
 
 all: $(SO)
 
-$(SO): $(BUNDLE)/plugin.c $(BUNDLE)/lv2-hmi.h $(BUNDLE)/curve-widget.h \
-       $(BUNDLE)/alabs-hmi-widgets.h
+$(SO): $(BUNDLE)/plugin.c $(wildcard $(BUNDLE)/*.h)
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(BUNDLE)/plugin.c
 	@echo "-- no libm allowed on this machine:"
 	@! $(CROSS)readelf -d $@ | grep -q 'libm\.so' || (echo "   FAIL: links libm"; false)
 
 check: $(SO)
 	./check_abi.sh $(SO)
-	@echo "-- turtle syntax (a manifest that parses while the descriptor does"
-	@echo "   not gives a plugin listed with no ports: 'Error adding effect')"
-	rapper -i turtle -c $(BUNDLE)/manifest.ttl
-	rapper -i turtle -c $(BUNDLE)/eq10s.ttl
-	rapper -i turtle -c $(BUNDLE)/presets.ttl
-	rapper -i turtle -c $(BUNDLE)/modgui.ttl
+	python3 tools/check_ttl.py $(BUNDLE)
 
 dist: $(SO)
 	rm -rf build && mkdir -p build/$(BUNDLE)

@@ -1,6 +1,15 @@
 /*
  * eq10s -- ten band equaliser for the MOD Dwarf, with its own screen.
  *
+ * BUILD34 (found again from the binary installed on the Dwarf, 2026-12-23; this source is BUILD35, the
+ * same thing made editable): everything in English; a second widget, "screen", draws the whole display
+ * to the common charter (eq-screen.h) and Curve stays for the pedalboards that have it; switch 1 comes
+ * in three lengths (click: input 1 <-> 2; let go while STORE fills: store; kept down two seconds: the
+ * memories, walked at the foot - SW 1 next / previous, SW 2 GO); renaming ends on OK or CANCEL past the
+ * eighth letter; fact_1 / fact_2 give an input a factory curve from the web page; the page's name
+ * (pn_show, pn1_*) comes up on a tab. The gestures below are those of BUILD26, kept where not said
+ * otherwise here.
+ *
  * BUILD26: the plugin owns the whole machine. Five control ports are named
  * after the hardware, not after what they set, and the navigation is built
  * inside the plugin:
@@ -53,7 +62,7 @@
 
 /* Version tag readable with: grep -ao 'BUILD_TAG=[A-Z0-9_]*' eq10s.so */
 __attribute__((used)) static const volatile char build_tag[] =
-    "BUILD_TAG=EQ10S_BUILD27_AARCH64_20261106";
+    "BUILD_TAG=EQ10S_BUILD35_AARCH64_20261224";
 
 /* ---------------------------------------------------------------- ports -- */
 
@@ -287,6 +296,17 @@ typedef struct {
     double pending;
 } Mirror;
 
+/* the page's name, shown on a tab of the drawn screen */
+typedef struct {
+    char    name[17];
+    int     show;                /* the pn_show port */
+    int     fresh;               /* written by widget_shown() and by run(): the tab comes up */
+    double  t;                   /* seconds it still has */
+    double  last_ms;             /* when the screen was last drawn */
+    int     kept;                /* the rows under it are set aside */
+    uint8_t under[12 * 16], over[12 * 16];
+} EqTag;
+
 enum { FLASH_NONE = 0, FLASH_SAVED, FLASH_CANCEL, FLASH_NAMED, FLASH_KEPT };
 
 typedef struct {
@@ -302,6 +322,7 @@ typedef struct {
     const LV2_ControlInputPort_Change_Request* portreq;
     LV2_Worker_Schedule*                       sched;
     CurveW cw;
+    EqTag  tag;
     Addr   addr[N_ADDR];
     char   mem_path[512];
     int    disk_loaded;
@@ -355,7 +376,7 @@ typedef struct {
     /* host mirrors */
     Mirror m_g[N_IN][N_BANDS], m_q[N_IN][N_BANDS];
     Mirror m_vol, m_in, m_link, m_bypass, m_mem;
-    Mirror m_fact[N_IN];
+    Mirror m_fact[N_IN], m_store;
     int    push_all;
 
     /* text caches for encoders and footswitches: [slot][label,value,unit] */
@@ -614,13 +635,17 @@ static int store_valid(const Store* st)
 }
 
 /* Memories live OUTSIDE the bundle: installing a new build removes the
-   bundle folder, and with it anything stored inside. /data survives. */
+   bundle folder, and with it anything stored inside. /data survives.
+   (EQ_DATA_DIR is there for the tests, which must not write on the machine that runs them.) */
+#ifndef EQ_DATA_DIR
+#define EQ_DATA_DIR "/data"
+#endif
 static void choose_mem_path(Eq* s, const char* bundle)
 {
-    if (access("/data", W_OK) == 0) {
-        mkdir("/data/remy", 0755);
-        if (access("/data/remy", W_OK) == 0) {
-            snprintf(s->mem_path, sizeof s->mem_path, "/data/remy/eq10s-memories.bin");
+    if (access(EQ_DATA_DIR, W_OK) == 0) {
+        mkdir(EQ_DATA_DIR "/remy", 0755);
+        if (access(EQ_DATA_DIR "/remy", W_OK) == 0) {
+            snprintf(s->mem_path, sizeof s->mem_path, EQ_DATA_DIR "/remy/eq10s-memories.bin");
             return;
         }
     }
@@ -1021,6 +1046,8 @@ static void readings(const Eq* s, char* left, char* mid, char* right, size_t n)
     }
 }
 
+#include "eq-screen.h"
+
 static void set_led(Eq* s, int k, int colour, int blink)
 {
     s->led_colour[k] = colour;
@@ -1120,7 +1147,8 @@ static void draw_widget(Eq* s)
     s->cw.next_ms = s->ms + CW_PERIOD_MS;
     if (s->cw.axis_w != (int)s->cw.w) cw_build_axis(&s->cw, s->sr);
 
-    if (s->editing) {
+    if (s->cw.full) es_render(s);
+    else if (s->editing) {
         char l[24];
         snprintf(l, sizeof l, "NAME MEM %d", (s->mem & 7) + 1);
         cw_render_name(&s->cw, l, s->cursor == CURSOR_OK ? "> OK" : s->cursor == CURSOR_CANCEL ? "> CANCEL" : "SW1 OK",
@@ -1254,7 +1282,12 @@ static void run(LV2_Handle h, uint32_t nframes)
     }
     {
         const float st = *s->p[PORT_STORE];
-        if (st > 0.5f && s->prev_store <= 0.5f) { store_memory(s); changed = 1; }
+        if (st > 0.5f && s->prev_store <= 0.5f) {
+            store_memory(s);
+            s->m_store.shadow = st;                    /* the web page's button comes back by itself */
+            push(s, PORT_STORE, 0.f, &s->m_store);
+            changed = 1;
+        }
         s->prev_store = st;
     }
     /* the web page: a factory curve for one input. The port is a button: taken, it goes back to "-" */
@@ -1282,6 +1315,7 @@ static void run(LV2_Handle h, uint32_t nframes)
     if (s->ms - s->last_text_fresh >= MS_TEXT_FRESH) { s->last_text_fresh = s->ms; force = 1; }
     if (s->addr_dirty) { s->addr_dirty = 0; changed = 1; }
     if (changed || force) refresh_hmi(s, force);
+    es_name_ports(s);
     draw_widget(s);
 
     /* audio */
@@ -1412,6 +1446,8 @@ static void widget_shown(LV2_Handle h, const char* symbol,
     if (area->size >= offsetof(ALABS_HMI_WidgetArea, pixelFormat) + sizeof area->pixelFormat
         && area->pixelFormat != ALABS_HMI_PixelFormat_Mono1) return;
     cw_shown(&s->cw, widget, area, full);
+    __atomic_store_n(&s->tag.fresh, 1, __ATOMIC_RELEASE);     /* the page appears: its name comes up */
+    s->tag.last_ms = 0.0;
 }
 
 static void widget_hidden(LV2_Handle h, ALABS_HMI_Widget widget)

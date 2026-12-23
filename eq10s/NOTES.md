@@ -1,9 +1,15 @@
-# EQ10S : journal de reconstruction (B27 → B34) — EN COURS
+# EQ10S : journal de reconstruction (B34 retrouvé → BUILD35)
 
 Sources de départ : `sources-existantes/eq10s` (EQ10S BUILD27, 60 ports, widget « curve »). Référence : le
-bundle installé, `EQ10S_BUILD34_AARCH64_20261123` (`installes-2026-12-23/eq10s.lv2`, 79 ports). Travail dans
-`/home/claude/eqr` (work = sources, bench = banc différentiel, re = lecture du binaire ; `re/ref.txt` dit quel
-binaire les outils lisent). Même méthode que Finisher et TRIO.
+bundle installé, `EQ10S_BUILD34_AARCH64_20261123` (`installes-2026-12-23/eq10s.lv2`, 79 ports).
+Le BUILD35 est le source retrouvé du B34, recompilé : il ne change **rien** au B34 (aucun port, aucun son,
+aucune image, aucun message) — il le rend seulement modifiable.
+
+- `sources/` : le projet tel qu'il était (Makefile, `eq10s.lv2/plugin.c`, `curve-widget.h`, `tools/`),
+  plus `eq10s.lv2/eq-screen.h` (l'écran plein, écrit sur le kit commun `remy-ui.h` / `stage-kit.h`,
+  mêmes fichiers que TRIO et Finisher) et `tools/check_ttl.py`.
+- `bench/` : le banc différentiel (B34 installé contre le source, sous qemu). `re/` : lecture du binaire
+  (`re/ref.txt` dit quel binaire les outils lisent).
 
 ## Ce que le B34 a de plus que le B27 (vu au descripteur, aux galeries et dans le binaire)
 
@@ -15,8 +21,8 @@ binaire les outils lisent). Même méthode que Finisher et TRIO.
   des courbes d'usine FLAT, AC GTR, ANTI-FB, PERC, VOICE, VOICELO, DYN MIC, CON MIC).
 - LED : pied 1 toujours bleu (au lieu de vert/bleu selon l'entrée) ; pied 2 vert / rouge.
 - Renommer : le curseur a deux positions de plus, OK (8) et CANCEL (9) (« TURN », « = OK », « = CANCEL »).
-- Un mode « mémoires » (textes MEMS, EXIT, PREV, NEXT, GO, PLAYING, `MEM %d/%d`, MEMORIES, `%d  %s`) : champ
-  d'état à l'offset 8884 (actif) et 8888 (mémoire parcourue). Entrée et gestes : pas encore lus.
+- Un mode « mémoires » au pied (MEMS, PREV, NEXT, GO, PLAYING, `MEM n/8`, MEMORIES) :
+  détail plus bas.
 - Quand le widget `screen` est affiché, les textes des pieds ne sont plus envoyés (il les dessine).
 
 ## Écran `screen` (galeries `gal_r`, `gal_f`, `gal_m` du B34)
@@ -44,19 +50,54 @@ se remplit puis « MEM 1 SAVED » ; appui long pied 2 : CANCEL ; renommer : huit
   envoi « une image part entière ou attend » (≤ 1024 octets), comme TRIO.
 - `widget_shown` : `curve` ou `screen` (plein écran), format de pixel vérifié.
 
+## L'écran plein (`screen`), écrit sur le kit commun
+
+Lu dans le binaire : il est dessiné dans le tampon du widget `curve` et part par le même `cw_flush` (un
+rectangle englobant, « entier ou attend ») ; l'onglet du nom de page a la mécanique de TRIO (une seconde,
+les lignes recouvertes mises de côté et remises) ; les trois lectures en gros sont coupées à la largeur
+de leur case (42 px).
+
+**Pas transcrit instruction par instruction** : le rendu du B34 est déroulé dans `run` (environ 1 500
+instructions de pixels). Je l'ai réécrit avec le kit commun (`sk_top`, `sk_bottom`, `sk_hold_fill`,
+`sk_name_tag`, police `RU_FB`) en reprenant la géométrie sur les images du B34, puis vérifié au pixel
+près sur les galeries et les séances au hasard ci-dessous. Le B34 avait son propre code de dessin
+(antérieur au kit) ; à l'écran c'est la même chose, dans le source c'est le kit. Un compteur de
+diagnostic du B34 (nombre de textes coupés, dernier texte coupé) n'est pas repris : rien ne le lit.
+
+Si la zone donnée par l'hôte est plus petite que 128×64, le B34 a des cas particuliers que je n'ai pas
+reproduits (le Dwarf donne toujours 128×64 à un widget plein écran ; le banc aussi).
+
 ## Vérifié au banc (B34 installé contre le source)
 
 | quoi | résultat |
 |---|---|
-| `a1`, `a2` (sans widget : tous les gestes, mémoires, renommage, `fact_*`, réglages) | identiques (son, messages et leurs instants, sorties) |
+| `a1`, `a2` (sans widget : tous les gestes, mémoires, renommage, `fact_*`, réglages) | identiques (son, messages et leurs instants, sorties, fichier des mémoires) |
 | `gal_c`, `gal_c2` (widget `curve`, y compris les états nouveaux) | identiques (images, envois) |
-| widget `screen` | **pas encore écrit** |
+| `gal_r`, `gal_f`, `gal_m`, `gal_s` (écran plein : 91 images) | identiques (images, envois) |
+| 28 séances au hasard (`gen_fz.py` 0 à 27, 60 à 70 gestes ; écran plein, `curve` ou sans widget selon la graine) | 28 identiques, avec le binaire livré |
+| `state.sh` : l'état rangé, le fichier des mémoires, chacun relisant l'état de l'autre | identiques |
+| `make check` (ABI, 4 fichiers Turtle, 79 ports dans l'ordre du source), `make bench` (75 vérifications sous sanitizers) | OK |
 
-## Reste à faire
+Trouvé par les séances au hasard (et corrigé, lu dans le binaire) : le bouton `store` de la page web
+revient tout seul à 0 après avoir rangé ; une lecture trop longue (« ANTI-FB* ») est coupée à sa case.
 
-Le widget `screen` (le rendu est dans `run` à partir de l'instruction 1892, plus les fonctions f_35b0,
-f_3740, f_3a00, f_2510, f_2630), l'onglet du nom de page (`pn_show`, `pn1_*` : la lecture des ports est
-dans `run` 714-768, même mécanique que TRIO), état, séances au hasard, Makefile/tests, livraison.
+**Rien de tout cela n'est un essai sur le Dwarf.**
+
+## Points pas propres, signalés
+
+- Le banc partageait le fichier `/data/remy/eq10s-memories.bin` entre les deux versions comparées (sur
+  ma machine `/data` existe) : `one.sh` repart maintenant sans fichier pour chacune et garde le sien.
+  Les tests natifs (`make bench`) n'écrivent plus dans `/data` (`EQ_DATA_DIR`, à la compilation).
+- Les sources sont restées dans le dossier du bundle (`eq10s.lv2/plugin.c`), comme dans le projet
+  d'origine ; `make dist` ne met dans l'archive que le binaire, les `.ttl` et le modgui.
+- `plugin.c` garde l'en-tête historique BUILD26 ; le résumé du B34 est ajouté au-dessus.
+
+## Installer (terminal du Mac)
+
+    ssh root@192.168.51.1 'rm -rf /root/.lv2/eq10s.lv2 && tar xzf - -C /root/.lv2 && systemctl restart mod-ui' < ~/Downloads/eq10s-aarch64.tar.gz
+
+Inutile tant qu'on ne change rien : le BUILD35 fait ce que fait le B34 déjà installé. Les mémoires sont
+dans `/data/remy/`, hors du bundle : elles survivent à l'installation.
 
 Repères dans le binaire : ports à `s + 40 + 8·i` ; `in_sel` 8844, `link` 8848, `bypass` 8852, `pos` 8856,
 `mem` 8860, `hold_stage` 8876, `hold_fill` 8880, `mems` 8884, `mems_idx` 8888, `mems_held` 8892,
