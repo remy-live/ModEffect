@@ -1,0 +1,167 @@
+<!--
+  EQ10 pedal face. Two graphs, one per input, stacked.
+
+  Two rules this file obeys, both paid for in earlier builds:
+   - every element carries a FIXED class next to the {{{cns}}} one, and the
+     stylesheet only ever selects the fixed class. {{{cns}}} is replaced at
+     load time with a per-plugin identifier, so a stylesheet written against
+     it matches nothing.
+   - the jacks use mod-ui's official markup, are not wrapped in any positioned
+     div, and only their `top` is set. Everything else about their placement
+     comes from mod-ui's own pedals.css.
+-->
+<div class="mod-pedal {{{cns}}} eq10-pedal">
+
+    <div class="mod-pedal-input">
+        <div class="mod-input mod-input-disconnected" title="Input 1"
+             mod-role="input-audio-port" mod-port-symbol="in">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+        <div class="mod-input mod-input-disconnected" title="Input 2"
+             mod-role="input-audio-port" mod-port-symbol="in2">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+    </div>
+
+    <div class="mod-pedal-output">
+        <div class="mod-output mod-output-disconnected" title="Output 1"
+             mod-role="output-audio-port" mod-port-symbol="out">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+        <div class="mod-output mod-output-disconnected" title="Output 2"
+             mod-role="output-audio-port" mod-port-symbol="out2">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+    </div>
+
+    <div class="{{{cns}}}-face eq10-face">
+
+        <div class="{{{cns}}}-head eq10-head">
+            <span class="{{{cns}}}-brand eq10-brand">REMY</span>
+            <span class="{{{cns}}}-title eq10-title">EQ10 S</span>
+            <span class="{{{cns}}}-sub eq10-sub">10 BANDES &middot; 2 ENTREES &middot; B27</span>
+        </div>
+
+        <!-- ============================ INPUT 1 ============================ -->
+        <div class="{{{cns}}}-chan eq10-chan" data-in="1">
+            <div class="{{{cns}}}-chanhead eq10-chanhead">
+                <span class="{{{cns}}}-channame eq10-channame">ENTREE 1</span>
+                <select class="{{{cns}}}-preset eq10-preset" data-in="1">
+                    <option value="-1">PR&Eacute;R&Eacute;GLAGE&hellip;</option>
+                    <option value="0">PLAT</option>
+                    <option value="1">GUITARE ACOUSTIQUE</option>
+                    <option value="2">GUITARE ANTI-LARSEN</option>
+                    <option value="3">PERCUSSION CAISSE</option>
+                    <option value="4">VOIX</option>
+                    <option value="5">VOIX GRAVE</option>
+                    <option value="6">MICRO DYNAMIQUE</option>
+                    <option value="7">MICRO STATIQUE</option>
+                </select>
+                <span class="{{{cns}}}-readout eq10-readout" data-in="1">&nbsp;</span>
+            </div>
+            <div class="{{{cns}}}-graph eq10-graph" data-in="1">
+                <div class="{{{cns}}}-grid eq10-grid"></div>
+                <div class="{{{cns}}}-zero eq10-zero"></div>
+                <div class="{{{cns}}}-cols eq10-cols" data-in="1"></div>
+                <svg class="{{{cns}}}-curve eq10-curve" data-in="1"
+                     viewBox="0 0 440 168" preserveAspectRatio="none">
+                    <polyline class="{{{cns}}}-line eq10-line" data-in="1"
+                              points="" />
+                </svg>
+            </div>
+            <div class="{{{cns}}}-scale eq10-scale">
+                <span>31</span><span>63</span><span>125</span><span>250</span>
+                <span>500</span><span>1k</span><span>2k</span><span>4k</span>
+                <span>8k</span><span>16k</span>
+            </div>
+        </div>
+
+        <!-- ============================ INPUT 2 ============================ -->
+        <div class="{{{cns}}}-chan eq10-chan" data-in="2">
+            <div class="{{{cns}}}-chanhead eq10-chanhead">
+                <span class="{{{cns}}}-channame eq10-channame">ENTREE 2</span>
+                <select class="{{{cns}}}-preset eq10-preset" data-in="2">
+                    <option value="-1">PR&Eacute;R&Eacute;GLAGE&hellip;</option>
+                    <option value="0">PLAT</option>
+                    <option value="1">GUITARE ACOUSTIQUE</option>
+                    <option value="2">GUITARE ANTI-LARSEN</option>
+                    <option value="3">PERCUSSION CAISSE</option>
+                    <option value="4">VOIX</option>
+                    <option value="5">VOIX GRAVE</option>
+                    <option value="6">MICRO DYNAMIQUE</option>
+                    <option value="7">MICRO STATIQUE</option>
+                </select>
+                <span class="{{{cns}}}-readout eq10-readout" data-in="2">&nbsp;</span>
+            </div>
+            <div class="{{{cns}}}-graph eq10-graph" data-in="2">
+                <div class="{{{cns}}}-grid eq10-grid"></div>
+                <div class="{{{cns}}}-zero eq10-zero"></div>
+                <div class="{{{cns}}}-cols eq10-cols" data-in="2"></div>
+                <svg class="{{{cns}}}-curve eq10-curve" data-in="2"
+                     viewBox="0 0 440 168" preserveAspectRatio="none">
+                    <polyline class="{{{cns}}}-line eq10-line" data-in="2"
+                              points="" />
+                </svg>
+            </div>
+            <div class="{{{cns}}}-scale eq10-scale">
+                <span>31</span><span>63</span><span>125</span><span>250</span>
+                <span>500</span><span>1k</span><span>2k</span><span>4k</span>
+                <span>8k</span><span>16k</span>
+            </div>
+        </div>
+
+        <!-- ============================ CONTROLS =========================== -->
+        <div class="{{{cns}}}-bar eq10-bar">
+
+            <div class="{{{cns}}}-group eq10-group">
+                <span class="{{{cns}}}-glab eq10-glab">MEMOIRE</span>
+                <div class="{{{cns}}}-mems eq10-mems">
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="0">1</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="1">2</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="2">3</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="3">4</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="4">5</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="5">6</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="6">7</button>
+                    <button class="{{{cns}}}-mem eq10-mem" data-mem="7">8</button>
+                    <button class="{{{cns}}}-store eq10-store">RANGER</button>
+                </div>
+            </div>
+
+            <div class="{{{cns}}}-group eq10-group">
+                <span class="{{{cns}}}-glab eq10-glab">ENCODEURS SUR</span>
+                <div class="{{{cns}}}-ins eq10-ins">
+                    <button class="{{{cns}}}-insbtn eq10-insbtn" data-sel="0">ENT 1</button>
+                    <button class="{{{cns}}}-insbtn eq10-insbtn" data-sel="1">ENT 2</button>
+                </div>
+            </div>
+
+            <div class="{{{cns}}}-group eq10-group">
+                <span class="{{{cns}}}-glab eq10-glab">STEREO</span>
+                <button class="{{{cns}}}-link eq10-link">SEPARE</button>
+            </div>
+
+            <div class="{{{cns}}}-group eq10-group eq10-group-vol">
+                <span class="{{{cns}}}-glab eq10-glab">VOLUME</span>
+                <div class="{{{cns}}}-vol eq10-vol">
+                    <div class="{{{cns}}}-volfill eq10-volfill"></div>
+                </div>
+                <span class="{{{cns}}}-volval eq10-volval">0.0 dB</span>
+            </div>
+
+        </div>
+
+        <div class="{{{cns}}}-foot eq10-foot">
+            <div class="mod-light {{{cns}}}-light eq10-light" mod-role="bypass-light"></div>
+            <div class="mod-footswitch {{{cns}}}-fsw eq10-fsw" mod-role="bypass"></div>
+            <span class="{{{cns}}}-footlab eq10-footlab">EQ ON</span>
+        </div>
+
+    </div>
+
+    <div class="mod-pedal-settings">
+        <div class="mod-pedal-settings-button js-settings"></div>
+    </div>
+
+    <div mod-role="drag-handle" class="mod-drag-handle {{{cns}}}-drag eq10-drag"></div>
+</div>

@@ -1,0 +1,1 @@
+/home/claude/dw/eq10s.lv2/eq10s.so
