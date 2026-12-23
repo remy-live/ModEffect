@@ -1,0 +1,228 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 25 1
+run 1.2
+set 25 0
+run 2.8
+snap v01
+set 36 0.495
+run 0.5
+snap v02
+set 36 0.49
+run 0.5
+snap v03
+set 36 0.495
+run 0.5
+snap v04
+set 36 0.49
+run 0.5
+snap v05
+set 37 0.495
+run 0.5
+snap v06
+set 37 0.5
+run 0.5
+snap v07
+set 37 0.495
+run 0.5
+snap v08
+set 35 0.505
+run 0.5
+snap v09
+set 37 0.49
+run 0.5
+snap v10
+set 36 0.495
+run 0.5
+snap v11
+set 36 0.49
+run 0.5
+snap v12
+set 35 0.535
+run 0.5
+snap v13
+set 36 0.485
+run 0.5
+snap v14
+set 37 0.485
+run 0.5
+snap v15
+set 35 0.53
+run 0.5
+snap v16
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap v17
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap v18
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap v19
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap v20
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap v21
+set 25 1
+run 1.2
+set 25 0
+run 0.5
+snap v22
+run 2.5
+snap v23
+set 35 0.535
+run 0.5
+snap v24
+set 35 0.54
+run 0.5
+snap v25
+set 35 0.545
+run 0.5
+snap v26
+set 35 0.55
+run 0.5
+snap v27
+set 35 0.555
+run 0.5
+snap v28
+set 35 0.56
+run 0.5
+snap v29
+set 35 0.565
+run 0.5
+snap v30
+set 35 0.57
+run 0.5
+snap v31
+set 35 0.575
+run 0.5
+snap v32
+set 36 0.49
+run 0.5
+snap v33
+run 2.5
+snap v34
+set 35 0.58
+run 0.5
+snap v35
+set 36 0.495
+run 0.5
+snap v36
+run 2.5
+snap v37
+set 37 0.48
+run 0.5
+snap v38
+run 2.5
+snap v39
+set 35 0.585
+run 0.5
+snap v40
+set 37 0.485
+run 0.5
+snap v41
+run 2.5
+snap v42
+set 35 0.575
+run 0.5
+snap v43
+set 37 0.49
+run 0.5
+snap v44
+run 2.5
+snap v45
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap v46
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap v47

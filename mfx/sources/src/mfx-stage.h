@@ -106,6 +106,28 @@ static void sg_hold_fill(MfxScreen* s, int right, float done)
 #define SG_BAR_W    36
 #define SG_NAME_Y   44
 
+/* tapping a tempo: the time in big, what to do, and two squares that
+   beat it (filled for the first quarter of each beat, still between two taps) */
+#define SG_TAP_IDLE_MS   508.0     /* the beat shown when no tempo is set */
+#define SG_TAP_SQUARE    8
+static const int SG_TAP_X[2] = { 14, 106 };
+
+static void sg_tap(MfxScreen* s, const Mfx* m)
+{
+    char t[16];
+    const double ms_now = (double)m->now * 1000.0 / (double)(m->fs > 0.0f ? m->fs : 48000.0f);
+    const double beat = m->dl_time_target_ms > 20.0f ? (double)m->dl_time_target_ms : SG_TAP_IDLE_MS;
+    const double into = ms_now - beat * (double)(long)(ms_now / beat);
+    const int lit = into < beat * 0.25 && m->tap_count == 0;
+    snprintf(t, sizeof t, "%d MS", (int)(m->dl_time_target_ms + 0.5f));
+    sg_text_c(s, &ST_FB, 64, 15, t, 1);
+    sg_text(s, &ST_F5, 42, 31, m->tap_count ? "TAP AGAIN" : "TAP TEMPO", 1);
+    for (int i = 0; i < 2; ++i) {
+        if (lit) ms_fill(s, SG_TAP_X[i], 18, SG_TAP_SQUARE, SG_TAP_SQUARE, 1);
+        else     ms_rect(s, SG_TAP_X[i], 18, SG_TAP_SQUARE, SG_TAP_SQUARE, 1);
+    }
+}
+
 static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
 {
     Knobs3 k;
@@ -113,7 +135,8 @@ static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
     const char* const name[3] = { k.lab[0], k.lab[1], k.lab[2] };
     static const int none[3] = { 0, 0, 0 };
     sg_top(s, name, none);
-    for (int e = 0; e < 3; ++e) {
+    if (m->tap_mode && has_tempo(sl)) sg_tap(s, m);
+    else for (int e = 0; e < 3; ++e) {
         const int cx = SG_CELL_X[e] + SG_CELL_W / 2;
         sg_text_c(s, &ST_FB, cx, SG_VALUE_Y, k.val[e], 1);
         sg_bar(s, SG_CELL_X[e] + 3, SG_BAR_Y, SG_BAR_W, SG_BAR_H, k.v[e]);
@@ -158,6 +181,11 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
             return;
         }
     }
+    if (m->tap_mode) {                               /* tapping: NAV keeps the tempo, the other foot taps it */
+        const Disp* tap = &m->disp[D_VALIDATE];
+        sg_bottom(s, "NAV OK", tap->value, 0, tap->led_colour != LV2_HMI_LED_Colour_Off);
+        return;
+    }
     if (m->hold_what != HOLD_NONE) {                 /* a hold in progress: its bar, in the cell held */
         sg_bottom(s, next, m->disp[D_VALIDATE].value, 0, 0);
         return;
@@ -168,6 +196,59 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 /* ---- the scenes: four lines, what each holds ---- */
 #define SG_ROW_Y   11
 #define SG_ROW_H   10
+#define SG_ROWS     4
+
+/* ---- the board: every effect and every scene, one line each ----
+   Behind the tuner. An effect says whether NAV still passes on it (CYCLE)
+   and whether the sound goes through it (CHAIN); a scene, whether it holds
+   something and whether it is the one playing. */
+#define SG_BOARD_NAME_W   42     /* the name's cell, the only part a selected line inverts */
+#define SG_BOARD_LP_X     43
+#define SG_BOARD_MID_CX   64
+#define SG_BOARD_RIGHT_CX 107
+
+static void sg_board(MfxScreen* s, const Mfx* m)
+{
+    int list[HUB_N], n = 0, sel = 0;
+    for (int k = 0; k < HUB_N; ++k) {
+#ifdef MFX_ACOUSTIC
+        if (k == FX_FUZZ) continue;
+#endif
+        if (k == m->cfg_fx) sel = n;
+        list[n++] = k;
+    }
+    const int on_scene = m->cfg_fx >= N_FX + 2;
+    char head[16];
+    snprintf(head, sizeof head, "ROW %d/%d", sel + 1, n);
+    const char* const name[3] = { head, on_scene ? "SAVE" : "CYCLE", on_scene ? "LOAD" : "CHAIN" };
+    static const int none[3] = { 0, 0, 0 };
+    sg_top(s, name, none);
+
+    int top = sel - 1;
+    if (top > n - SG_ROWS) top = n - SG_ROWS;
+    if (top < 0) top = 0;
+    for (int r = 0; r < SG_ROWS && top + r < n; ++r) {
+        const int k = list[top + r], y = SG_ROW_Y + r * SG_ROW_H, here = (top + r == sel);
+        const char *label, *mid, *right;
+        char scene[10];
+        if (k >= N_FX + 2) {
+            const int q = k - (N_FX + 2);
+            snprintf(scene, sizeof scene, "SCENE %d", q + 1);
+            label = scene;
+            mid   = scene_stored(m, q) ? "STORED" : "EMPTY";
+            right = m->scene_cur == q + 1 ? "PLAYING" : "-";
+        } else {
+            label = ms_slot_short(m, k);
+            mid   = slot_visible(m, k) ? "SHOWN" : "HIDDEN";
+            right = slot_live(m, k) ? "IN" : "OUT";
+            if (ms_follows(m, k)) sg_text(s, &ST_F4, SG_BOARD_LP_X, y + 2, "LP", 1);
+        }
+        if (here) ms_fill(s, 0, y, SG_BOARD_NAME_W, SG_ROW_H, 1);
+        sg_text(s, &ST_F5, 2, y + 1, label, !here);
+        sg_text_c(s, &ST_F4, SG_BOARD_MID_CX, y + 2, mid, 1);
+        sg_text_c(s, &ST_F4, SG_BOARD_RIGHT_CX, y + 2, right, 1);
+    }
+}
 
 /* what a scene switches on, in a few words */
 static void sg_scene_words(const Mfx* m, int k, char* out, size_t cap)
@@ -191,7 +272,7 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
     const char* const name[3] = { head, "SCENES", "NAME" };
     static const int none[3] = { 0, 0, 0 };
     sg_top(s, name, none);
-    for (int k = 0; k < N_SCENE; ++k) {
+    for (int k = 0; k < N_SCENE && k < SG_ROWS; ++k) {
         const int y = SG_ROW_Y + k * SG_ROW_H, sel = (k == m->scn_row), stored = scene_stored(m, k);
         char num[2] = { (char)('1' + k), 0 };
         if (sel) ms_fill(s, 0, y, MS_W, SG_ROW_H, 1);

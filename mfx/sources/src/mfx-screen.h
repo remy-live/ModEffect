@@ -1013,12 +1013,16 @@ static void ms_render(MfxScreen* s, const Mfx* m)
         ms_overlays(s, m);
         sg_feet(s, m);
         return;
+    } else if (m->back && !m->tuner_on) {            /* behind the tuner: the board */
+        sg_board(s, m);
+        ms_overlays(s, m);
+        sg_feet(s, m);
+        return;
     } else {
         ms_body_tuner(s, m);
+        ms_overlays(s, m);
         return;
     }
-    ms_overlays(s, m);
-    ms_footer(s, m);
 }
 
 /* ------------------------------------------------------------ sending --- */

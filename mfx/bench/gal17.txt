@@ -1,0 +1,167 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap w01
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap w02
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap w03
+set 25 1
+run 0.3
+snap w04
+run 0.4
+snap w05
+run 0.5
+snap w06
+set 25 0
+run 0.3
+snap w07
+run 2.5
+snap w08
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap w09
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap w10
+run 2.5
+snap w11
+set 35 0.505
+run 0.5
+snap w12
+set 36 0.505
+run 0.5
+snap w13
+set 37 0.505
+run 0.5
+snap w14
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w15
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w16
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w17
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w18
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w19
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w20
+set 25 1
+run 0.05
+set 25 0
+run 0.3
+snap w21
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap w22
+run 2.5
+snap w23
+set 25 1
+run 1.2
+set 25 0
+run 0.3
+snap w24
+set 25 1
+run 1.2
+set 25 0
+run 0.3
+snap w25
+run 2.5
+snap w26
+set 25 1
+run 1.2
+set 25 0
+run 0.3
+run 12
+snap w27
+run 8
+snap w28
+set 2 1
+run 0.05
+set 2 0
+run 0.4
+snap w29
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap w30
+set 25 1
+run 1.2
+set 25 0
+run 0.4
+snap w31
+run 2.5
+snap w32
+set 35 0.51
+run 0.5
+snap w33
+set 36 0.51
+run 0.5
+snap w34
+set 37 0.51
+run 0.5
+snap w35

@@ -303,6 +303,7 @@ enum { FX_DRIVE = 0, FX_FUZZ, FX_CHORUS, FX_DELAY, FX_SOLO, FX_TREM, FX_OCTAVE, 
 #define AMP_COLOUR LV2_HMI_LED_Colour_Green
 #define REV_COLOUR LV2_HMI_LED_Colour_Green
 #define TUNER_COLOUR LV2_HMI_LED_Colour_Red      /* red = the sound is cut */
+#define TEMPO_COLOUR LV2_HMI_LED_Colour_Blue     /* blue = a choice in progress, here the tempo */
 #define SLOT_REVERB (N_FX + 1)
 #define SLOT_TUNER  (N_FX + 2)
 
@@ -1698,7 +1699,7 @@ static void render_displays(Mfx *m)
         snprintf(d->label, sizeof d->label, "OK");
         snprintf(d->value, sizeof d->value, "%s", marks);
         d->unit[0] = 0;
-        d->led_colour = m->amp_pick ? (int)AMP_COLOUR : (int)FX_COLOUR[has_tempo(m->sel) ? m->sel : FX_DELAY];
+        d->led_colour = m->amp_pick ? (int)AMP_COLOUR : (int)TEMPO_COLOUR;
         d->led_blink = false;
         d->led_blink_ms = 0;
     } else {
@@ -1720,10 +1721,10 @@ static void render_displays(Mfx *m)
         snprintf(d->label, sizeof d->label, "TEMPO");
         snprintf(d->value, sizeof d->value, m->tap_count == 0 ? "%d MS" : "TAP 2", (int)(m->dl_time_target_ms + 0.5f));
         if (m->tap_count == 0) {
-            /* blinking AT THE TEMPO, in the effect's colour (even if the
-               effect itself is still off: the blink says "tempo", not "on") */
+            /* blinking AT THE TEMPO, in the colour of a choice being made
+               (the blink says "tempo", not "on") */
             int half = (int)(m->dl_time_target_ms * 0.5f + 0.5f);
-            d->led_colour = (int)FX_COLOUR[has_tempo(m->sel) ? m->sel : FX_DELAY];
+            d->led_colour = (int)TEMPO_COLOUR;
             d->led_blink = true;
             d->led_blink_ms = half < 50 ? 50 : (half > 2500 ? 2500 : half);
         } else {                            /* between the two clicks: dark */
