@@ -46,49 +46,12 @@ static inline float ms_sin(float turns)
 static inline float ms_cos(float turns) { return ms_sin(turns + 0.25f); }
 static inline float ms_absf(float x) { return x < 0.0f ? -x : x; }
 
-/* ------------------------------------------------------------ pixels ---- */
-
-static void ms_px(MfxScreen* s, int x, int y, int ink)
-{
-    uint8_t* b;
-    uint8_t m;
-    x += s->ox; y += s->oy;
-    if (x < s->cx0 || y < s->cy0 || x >= s->cx1 || y >= s->cy1) return;
-    b = &s->fb[y * MS_STRIDE + (x >> 3)];
-    m = (uint8_t)(0x80u >> (x & 7));
-    if (ink) *b |= m; else *b &= (uint8_t)~m;
-}
-static void ms_fill(MfxScreen* s, int x, int y, int w, int h, int ink)
-{
-    if (w <= 0 || h <= 0 || w > 2 * MS_W || h > 2 * MS_H) return;
-    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) ms_px(s, x + i, y + j, ink);
-}
-static void ms_hl(MfxScreen* s, int x, int y, int w, int ink)
-{ for (int i = 0; i < w && i < 2 * MS_W; i++) ms_px(s, x + i, y, ink); }
-static void ms_vl(MfxScreen* s, int x, int y, int h, int ink)
-{ for (int j = 0; j < h && j < 2 * MS_H; j++) ms_px(s, x, y + j, ink); }
-static void ms_rect(MfxScreen* s, int x, int y, int w, int h, int ink)
-{
-    if (w <= 0 || h <= 0) return;
-    ms_hl(s, x, y, w, ink); ms_hl(s, x, y + h - 1, w, ink);
-    ms_vl(s, x, y, h, ink); ms_vl(s, x + w - 1, y, h, ink);
-}
-static void ms_invert(MfxScreen* s, int x, int y, int w, int h)
-{
-    for (int j = 0; j < h; j++) for (int i = 0; i < w; i++) {
-        int X = x + i + s->ox, Y = y + j + s->oy;
-        if (X >= s->cx0 && X < s->cx1 && Y >= s->cy0 && Y < s->cy1)
-            s->fb[Y * MS_STRIDE + (X >> 3)] ^= (uint8_t)(0x80u >> (X & 7));
-    }
-}
-
 /* ------------------------------------------------------------ text ------ */
 
-static int ms_len(const char* t) { int n = 0; while (t && t[n] && n < 40) n++; return n; }
 /* append, never past the buffer */
 static void ms_cat(char* d, const char* a, int cap)
 {
-    int n = ms_len(d);
+    int n = (int)strlen(d);
     for (int i = 0; a && a[i] && n < cap - 1; i++) d[n++] = a[i];
     d[n] = 0;
 }
@@ -171,7 +134,9 @@ static int ms_follows(const Mfx* m, int sl)
 /* The tuner's page: its body is TUNER ECRAN's (tuner_screen.c: the note big, a
    needle with mass on -50..+50, the box that fills when in tune), between our
    two bands. Encoder cells: the mode, whether the sound passes, the input. */
-static void ms_body_tuner(MfxScreen* s, const Mfx* m)
+/* The tuner: its body is TUNER ECRAN's drawing (tuner_screen.c), between the
+   two bands of this pedal; its notice comes last, over the switch words. */
+static void ms_tuner_page(MfxScreen* s, const Mfx* m)
 {
     TunerView v;
     double dt = s->clock - s->tsc_clock;
@@ -182,10 +147,6 @@ static void ms_body_tuner(MfxScreen* s, const Mfx* m)
     v.hint = 0;                  /* a switch held is not announced here: the word comes at the release */
     if (dt < 0.0 || dt > 0.5) dt = 0.04;
     s->tsc_clock = s->clock;
-    tsc_render(&s->tsc, &v, dt);
-    for (int y = TSC_BODY_Y0 - 1; y <= TSC_BODY_Y1 + 1; y++)
-        for (int x = 0; x < MS_W; x++)
-            ms_px(s, x, y, (s->tsc.cur[y * TSC_STRIDE + (x >> 3)] >> (7 - (x & 7))) & 1);
 
     const int muted = m->tuner && tuner_is_muted(m->tuner);
     const int source = m->tuner ? tuner_source(m->tuner) : 0;
@@ -195,26 +156,23 @@ static void ms_body_tuner(MfxScreen* s, const Mfx* m)
     const char* const name[3] = { mode, muted ? "MUTE" : "SOUND", source == 0 ? "IN 1" : source == 1 ? "IN 2" : "IN 1+2" };
     const int lit[3] = { 0, muted, 0 };
     sg_top(s, name, lit);
+    tsc_body(&s->tsc, &s->cv, &v, dt);
     sg_bottom(s, "NAV EXIT", running ? (muted ? "MUTED" : "LIVE") : "START", 0, muted);
+    tsc_notice(&s->cv, &v);
 }
-
-/* ------------------------------------------------------------ banners --- */
-
-/* a framed word over the body: a title in figures' letters, a line under it,
-   and, while something is held, how far the hold has come */
 static void ms_banner(MfxScreen* s, const char* title, const char* body, const char* sub, float bar)
 {
     (void)sub;
-    const int wt = sg_width(&ST_FB, title), wb = sg_width(&ST_F5, body);
+    const int wt = ru_width(RU_FB, title), wb = ru_width(RU_F5, body);
     const int w = (wt > wb ? wt : wb) + 12, x = 64 - (w + 1) / 2;
-    ms_fill(s, x - 1, 15, w + 2, 32, 0);
-    ms_rect(s, x, 16, w, 30, 1);
-    ms_rect(s, x + 2, 18, w - 4, 26, 1);
-    sg_text_c(s, &ST_FB, 64, 20, title, 1);
-    sg_text_c(s, &ST_F5, 64, 34, body, 1);
+    ru_rect(&s->cv, x - 1, 15, w + 2, 32, 0);
+    ru_frame(&s->cv, x, 16, w, 30, 1);
+    ru_frame(&s->cv, x + 2, 18, w - 4, 26, 1);
+    ru_text_c(&s->cv, RU_FB, 64, 20, title, 1);
+    ru_text_c(&s->cv, RU_F5, 64, 34, body, 1);
     if (bar >= 0.0f) {
-        ms_rect(s, 30, 46, 68, 5, 1);
-        ms_fill(s, 31, 47, (int)((bar > 1.0f ? 1.0f : bar) * 66.0f), 3, 1);
+        ru_frame(&s->cv, 30, 46, 68, 5, 1);
+        ru_rect(&s->cv, 31, 47, (int)((bar > 1.0f ? 1.0f : bar) * 66.0f), 3, 1);
     }
 }
 
@@ -270,12 +228,18 @@ static int ms_page2_ok(const Mfx* m)
 #endif
 }
 
+static void ms_page(MfxScreen* s, const Mfx* m);
+
 static void ms_render(MfxScreen* s, const Mfx* m)
 {
-    memset(s->cur, 0, MS_BYTES);
-    s->fb = s->cur;
-    s->ox = 0; s->oy = 0; s->cx0 = 0; s->cy0 = 0; s->cx1 = MS_W; s->cy1 = MS_H;
+    ru_begin(&s->cv, s->cur, s->list + 4);
+    ms_page(s, m);
+    if (ru_seal(&s->cv, s->list)) memcpy(s->web, s->list, sizeof s->web);   /* a whole list: the page may have it */
+}
 
+/* which page, and what lies over it */
+static void ms_page(MfxScreen* s, const Mfx* m)
+{
     if (m->scn_open) {
         if (m->scn_edit) sg_scene_name(s, m); else sg_scenes(s, m);
         ms_overlays(s, m);
@@ -288,16 +252,16 @@ static void ms_render(MfxScreen* s, const Mfx* m)
     } else if (m->sel != SLOT_TUNER) {
         if (m->back && extra_count(m) > 0) sg_back(s, m);
         else sg_effect(s, m, m->sel);
-        ms_overlays(s, m);
         sg_feet(s, m);
+        ms_overlays(s, m);
         return;
     } else if (m->back && !m->tuner_on) {            /* behind the tuner: the board */
         sg_board(s, m);
-        ms_overlays(s, m);
         sg_feet(s, m);
+        ms_overlays(s, m);
         return;
     } else {
-        ms_body_tuner(s, m);
+        ms_tuner_page(s, m);
         ms_overlays(s, m);
         return;
     }

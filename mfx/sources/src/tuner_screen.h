@@ -1,83 +1,37 @@
-/* tuner_screen.h - the drawn screen of TUNER ECRAN (aLabs widget, Starless).
- *
- * One fullscreen widget, 128 x 64, Mono1. It reads a TunerView snapshot and
- * draws it; it never touches the core. Layout validated by Remy on the
- * mockups of 2026-11-04 (G = B + C + D):
- *
- *   y  1-11  string mode: the six strings, the target in inverse video
- *            auto mode:   AUTO | MUTE badge | the input
- *   y 15-42  the note, big, octave and sharp beside it; cents on the side
- *            of the error (left when flat, right when sharp)
- *   y 44-62  a needle WITH MASS on a -50..+50 scale (BUILD2: the strobe
- *            band brought nothing, and every reading jumped). The needle
- *            follows the readings like a damped galvanometer, the number
- *            beside the note follows the needle, at rest it lies at -50
- *   in tune  the needle parks in the box around the centre tick, the box
- *            fills, [A] closes. The background NEVER changes (BUILD3: the
- *            inversion of BUILD2 arrived in bands, Remy saw it happen)
- *   muted    thin frame around the screen
- *
- * The band also carries what the foot will do on release (STRING, MODE,
- * CANCEL) and, for 1.2 s, the change that just happened (SON COUPE...).
- * No libm, no allocation, bounded loops. */
+/* tuner_screen.h — the tuner as the board draws it: the body of a page
+ * (rows TSC_BODY_Y0 .. TSC_BODY_Y1), on the canvas of the pedal that shows it.
+ * The three encoder cells above and the two switch cells below belong to
+ * that pedal; so does the moment the notice is laid over them.
+ */
 #ifndef TUNER_SCREEN_H
 #define TUNER_SCREEN_H
 
-#include <stddef.h>
-#include <stdint.h>
-#include "alabs-hmi-widgets.h"
+#include "remy-ui.h"
 #include "tuner_core.h"
 
-#define TSC_SYMBOL   "screen"
-#define TSC_W        128
-#define TSC_H        64
-#define TSC_STRIDE   (TSC_W / 8)
-#define TSC_BYTES    (TSC_H * TSC_STRIDE)
-
-#define TSC_BODY_Y0  10        /* the rows the tuner draws in: the page's body */
+#define TSC_BODY_Y0  10
 #define TSC_BODY_Y1  51
-#define TSC_PERIOD_S 0.040     /* 25 images per second at most */
-#define TSC_RATE_BPS 6000.0    /* bitmap bytes per second, steady state (TRIO) */
-#define TSC_BUCKET   1100.0    /* one full image, a bit more */
 
-/* The needle: a critically damped spring (mockup J, chosen 2026-11-04).
-   ZETA below 1 gives the small overshoot of mockup K. */
+/* The needle has a mass: natural frequency and damping of the spring that
+   pulls it to the pitch. */
 #define TSC_NEEDLE_HZ   2.2
 #define TSC_NEEDLE_ZETA 1.0
 #define TSC_REST       -50.0    /* where the needle lies when nothing is heard */
 
+/* what the drawing remembers from one picture to the next */
 typedef struct {
-    /* published by widget_shown() (non real-time thread), read by run():
-       geometry first, handle last, with a barrier */
-    ALABS_HMI_Widget handle;
-    uint16_t pw, ph;
-
-    /* run() only */
-    ALABS_HMI_Widget last;
-    uint16_t w, h;
-    const ALABS_HMI_WidgetDraw* draw;   /* host feature, or NULL */
-
-    uint8_t cur[TSC_BYTES];             /* the image we want */
-    uint8_t dev[TSC_BYTES];             /* the image the device has */
-    int     virgin;
-    int     band0;
-    double  since, tokens;
-    double  nx, nv;                     /* needle: position (cents), speed */
-    double  tin;                        /* time spent in tune */
-
-    /* measurements, read by the bench */
-    uint32_t frames, sends, bytes, skipped;
+    double nx, nv;              /* the needle: position (cents), speed */
+    double tin;                 /* time spent in tune */
 } TunerScreen;
 
-void tsc_init(TunerScreen* s, const ALABS_HMI_WidgetDraw* draw);
-int  tsc_visible(const TunerScreen* s);
-void tsc_shown(TunerScreen* s, ALABS_HMI_Widget wh, const ALABS_HMI_WidgetArea* area);
-void tsc_hidden(TunerScreen* s, ALABS_HMI_Widget wh);
+void tsc_init(TunerScreen* s);
 
-/* From run(), every block, after tuner_run(). */
-void tsc_tick(TunerScreen* s, const TunerView* v, double dt);
+/* the body: strings, scale, box, note, needle, cents, the mute frame.
+   dt = time since the last picture, for the needle. */
+void tsc_body(TunerScreen* s, RuCanvas* c, const TunerView* v, double dt);
 
-/* Draws v into s->cur, advancing the strobe by dt. For the bench too. */
-void tsc_render(TunerScreen* s, const TunerView* v, double dt);
+/* the framed word (a change just made, a switch kept down): over everything,
+   so the pedal calls it last */
+void tsc_notice(RuCanvas* c, const TunerView* v);
 
 #endif

@@ -1,0 +1,458 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.0
+set 143 1
+run 0.5
+set 143 2
+run 0.5
+set 143 3
+run 0.5
+set 143 4
+run 0.5
+set 143 5
+run 0.5
+set 143 6
+run 0.5
+snap w_drive
+set 25 1
+run 0.05
+set 25 0
+set 143 7
+run 0.5
+set 143 8
+run 0.5
+set 143 9
+run 0.5
+set 143 10
+run 0.5
+set 143 11
+run 0.5
+set 143 12
+run 0.5
+snap w_drive_on
+set 104 0
+set 143 13
+run 0.5
+set 143 14
+run 0.5
+set 143 15
+run 0.5
+set 143 16
+run 0.5
+set 143 17
+run 0.5
+set 143 18
+run 0.5
+snap w_cut
+set 104 1
+set 143 19
+run 0.5
+set 143 20
+run 0.5
+set 143 21
+run 0.5
+set 143 22
+run 0.5
+set 143 23
+run 0.5
+set 143 24
+run 0.5
+set 2 1
+run 0.05
+set 2 0
+set 143 25
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 26
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 27
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 28
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 29
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 30
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 31
+run 0.3
+set 143 32
+run 0.5
+set 143 33
+run 0.5
+set 143 34
+run 0.5
+set 143 35
+run 0.5
+set 143 36
+run 0.5
+set 143 37
+run 0.5
+snap w_amp_bypass
+set 25 1
+run 0.05
+set 25 0
+set 143 38
+run 0.5
+set 143 39
+run 0.5
+set 143 40
+run 0.5
+set 143 41
+run 0.5
+set 143 42
+run 0.5
+set 143 43
+run 0.5
+snap w_amp_on
+set 2 1
+run 0.05
+set 2 0
+set 143 44
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 45
+run 0.3
+set 143 46
+run 0.5
+set 143 47
+run 0.5
+set 143 48
+run 0.5
+set 143 49
+run 0.5
+set 143 50
+run 0.5
+set 143 51
+run 0.5
+snap w_tuner_idle
+set 25 1
+run 0.05
+set 25 0
+set 143 52
+run 0.5
+set 143 53
+run 0.5
+set 143 54
+run 0.5
+set 143 55
+run 0.5
+set 143 56
+run 0.5
+set 143 57
+run 0.5
+snap w_tuner_on
+set 2 1
+run 0.05
+set 2 0
+set 143 58
+run 0.5
+set 143 59
+run 0.5
+set 143 60
+run 0.5
+set 143 61
+run 0.5
+set 143 62
+run 0.5
+set 143 63
+run 0.5
+set 25 1
+run 1.2
+set 25 0
+set 143 64
+run 0.5
+set 143 65
+run 0.5
+set 143 66
+run 0.5
+set 143 67
+run 0.5
+set 143 68
+run 0.5
+set 143 69
+run 0.5
+snap w_board
+set 2 1
+run 0.05
+set 2 0
+set 143 70
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 71
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 72
+run 0.3
+set 2 1
+run 0.05
+set 2 0
+set 143 73
+run 0.3
+set 143 74
+run 0.5
+set 143 75
+run 0.5
+set 143 76
+run 0.5
+set 143 77
+run 0.5
+set 143 78
+run 0.5
+set 143 79
+run 0.5
+set 25 1
+run 1.2
+set 25 0
+set 143 80
+run 0.3
+snap w_tap_banner
+set 143 81
+run 0.5
+set 143 82
+run 0.5
+set 143 83
+run 0.5
+set 143 84
+run 0.5
+set 143 85
+run 0.5
+set 143 86
+run 0.5
+snap w_tap
+set 2 1
+run 0.05
+set 2 0
+set 143 87
+run 0.5
+set 143 88
+run 0.5
+set 143 89
+run 0.5
+set 143 90
+run 0.5
+set 143 91
+run 0.5
+set 143 92
+run 0.5
+set 2 1
+run 0.05
+set 2 0
+set 143 93
+run 0.3
+set 25 1
+run 1.2
+set 25 0
+set 143 94
+run 0.5
+set 143 95
+run 0.5
+set 143 96
+run 0.5
+set 143 97
+run 0.5
+set 143 98
+run 0.5
+set 143 99
+run 0.5
+snap w_pair_choose
+set 25 1
+run 1.2
+set 25 0
+set 143 100
+run 0.5
+set 143 101
+run 0.5
+set 143 102
+run 0.5
+set 143 103
+run 0.5
+set 143 104
+run 0.5
+set 143 105
+run 0.5
+snap w_pair_live
+set 25 1
+run 0.05
+set 25 0
+set 143 106
+run 0.5
+set 143 107
+run 0.5
+set 143 108
+run 0.5
+set 143 109
+run 0.5
+set 143 110
+run 0.5
+set 143 111
+run 0.5
+snap w_pair_live_on
+set 25 1
+run 1.2
+set 25 0
+set 143 112
+run 0.5
+set 143 113
+run 0.5
+set 143 114
+run 0.5
+set 143 115
+run 0.5
+set 143 116
+run 0.5
+set 143 117
+run 0.5
+set 2 1
+run 2.2
+set 2 0
+set 143 118
+run 0.5
+set 143 119
+run 0.5
+set 143 120
+run 0.5
+set 143 121
+run 0.5
+set 143 122
+run 0.5
+set 143 123
+run 0.5
+snap w_scenes
+set 25 1
+run 0.05
+set 25 0
+set 143 124
+run 0.5
+set 143 125
+run 0.5
+set 143 126
+run 0.5
+set 143 127
+run 0.5
+set 143 128
+run 0.5
+set 143 129
+run 0.5
+snap w_scene_saved
+set 2 1
+run 2.2
+set 2 0
+set 143 130
+run 0.5
+set 143 131
+run 0.5
+set 37 0.505
+set 143 132
+run 0.5
+set 143 133
+run 0.5
+set 143 134
+run 0.5
+set 143 135
+run 0.5
+set 143 136
+run 0.5
+set 143 137
+run 0.5
+snap w_name
+set 37 0.510
+set 143 138
+run 0.5
+set 143 139
+run 0.5
+set 143 140
+run 0.5
+set 143 141
+run 0.5
+set 143 142
+run 0.5
+set 143 143
+run 0.5
+snap w_name_a
+set 25 1
+run 0.05
+set 25 0
+set 143 144
+run 0.5
+set 143 145
+run 0.5
+set 143 146
+run 0.5
+set 143 147
+run 0.5
+set 143 148
+run 0.5
+set 143 149
+run 0.5
+set 118 1
+set 143 150
+run 0.5
+set 143 151
+run 0.5
+set 143 152
+run 0.5
+set 143 153
+run 0.5
+set 143 154
+run 0.5
+set 143 155
+run 0.5
+snap w_back
+set 118 0
+set 143 156
+run 0.5
+set 143 157
+run 0.5
+set 117 1
+run 0.05
+set 117 0
+set 143 158
+run 0.5
+set 143 159
+run 0.5
+set 143 160
+run 0.5
+set 143 161
+run 0.5
+set 143 162
+run 0.5
+set 143 163
+run 0.5
+snap w_feet2
+set 2 1
+run 1.0
+set 143 164
+run 0.5
+snap w_hold_prev
+set 2 0
+set 143 165
+run 0.5
+set 143 166
+run 0.5

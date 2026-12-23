@@ -10,7 +10,7 @@
  */
 #ifndef MFX_STAGE_H
 #define MFX_STAGE_H
-#include "stage-fonts.h"
+#include "remy-ui.h"
 
 static int ms_follows(const Mfx* m, int sl);     /* mfx-screen.h, further down */
 
@@ -21,36 +21,16 @@ static int ms_follows(const Mfx* m, int sl);     /* mfx-screen.h, further down *
 
 static const int SG_CELL_X[3] = { 0, 43, 86 };
 
-/* what a word covers: the last letter does not carry its gap */
-static int sg_width(const StFont* F, const char* t) { const int n = (int)strlen(t); return n ? n * F->adv - 1 : 0; }
-
-static void sg_text(MfxScreen* s, const StFont* F, int x, int y, const char* t, int ink)
-{
-    for (; *t; ++t, x += F->adv) {
-        int c = (unsigned char)*t;
-        if (c >= 'a' && c <= 'z') c -= 32;
-        if (c < 32 || c > 95) c = 32;
-        const uint8_t* g = F->rows + (c - 32) * F->h;
-        for (int r = 0; r < F->h; ++r)
-            for (int k = 0; k < 8; ++k)
-                if (g[r] & (0x80 >> k)) ms_px(s, x + k, y + r, ink);
-    }
-}
-static void sg_text_c(MfxScreen* s, const StFont* F, int cx, int y, const char* t, int ink)
-{
-    sg_text(s, F, cx - sg_width(F, t) / 2, y, t, ink);
-}
-
 /* the encoder band: three names, a cell inverted whole when `lit` says so */
 static void sg_top(MfxScreen* s, const char* const name[3], const int lit[3])
 {
     for (int c = 0; c < 3; ++c) {
-        if (lit[c]) ms_fill(s, SG_CELL_X[c], 0, SG_CELL_W, SG_TOP_H, 1);
-        sg_text_c(s, &ST_F4, SG_CELL_X[c] + SG_CELL_W / 2, 1, name[c], !lit[c]);
+        if (lit[c]) ru_rect(&s->cv, SG_CELL_X[c], 0, SG_CELL_W, SG_TOP_H, 1);
+        ru_text_c(&s->cv, RU_F4, SG_CELL_X[c] + SG_CELL_W / 2, 1, name[c], !lit[c]);
     }
-    ms_vl(s, SG_CELL_X[1] - 1, 0, SG_TOP_H, 1);
-    ms_vl(s, SG_CELL_X[2] - 1, 0, SG_TOP_H, 1);
-    ms_hl(s, 0, SG_TOP_RULE, MS_W, 1);
+    ru_rect(&s->cv, SG_CELL_X[1] - 1, 0, 1, SG_TOP_H, 1);
+    ru_rect(&s->cv, SG_CELL_X[2] - 1, 0, 1, SG_TOP_H, 1);
+    ru_rect(&s->cv, 0, SG_TOP_RULE, MS_W, 1, 1);
 }
 
 /* the switch band: two words, as the Dwarf writes its own footers; a cell
@@ -59,14 +39,14 @@ static void sg_bottom(MfxScreen* s, const char* left, const char* right, int lit
 {
     const char* word[2] = { left, right };
     const int x[2] = { 0, 64 }, w[2] = { 63, 64 }, lit[2] = { lit_left, lit_right };
-    ms_hl(s, 0, SG_FOOT_Y, MS_W, 1);
-    ms_vl(s, 63, SG_FOOT_Y + 1, 11, 1);
+    ru_rect(&s->cv, 0, SG_FOOT_Y, MS_W, 1, 1);
+    ru_rect(&s->cv, 63, SG_FOOT_Y + 1, 1, 11, 1);
     for (int k = 0; k < 2; ++k) {
         char t[12];
         snprintf(t, sizeof t, "%s", word[k]);
         while ((int)strlen(t) * 6 - 1 > w[k] - 2) t[strlen(t) - 1] = '\0';
-        if (lit[k]) ms_fill(s, x[k] + 1, SG_FOOT_Y + 2, w[k] - 1, 10, 1);
-        if (t[0]) sg_text(s, &ST_F57, x[k] + (w[k] - ((int)strlen(t) * 6 - 1)) / 2, SG_FOOT_Y + 3, t, !lit[k]);
+        if (lit[k]) ru_rect(&s->cv, x[k] + 1, SG_FOOT_Y + 2, w[k] - 1, 10, 1);
+        if (t[0]) ru_text(&s->cv, RU_F57, x[k] + (w[k] - ((int)strlen(t) * 6 - 1)) / 2, SG_FOOT_Y + 3, t, !lit[k]);
     }
 }
 
@@ -75,18 +55,18 @@ static void sg_bar(MfxScreen* s, int x, int y, int w, int h, float frac)
 {
     if (frac < 0.0f) frac = 0.0f;
     if (frac > 1.0f) frac = 1.0f;
-    ms_rect(s, x, y, w, h, 1);
+    ru_frame(&s->cv, x, y, w, h, 1);
     int fill = (int)((float)(w - 2) * frac);
     if (fill < 1) fill = 1;
-    ms_fill(s, x + 1, y + 1, fill, h - 2, 1);
+    ru_rect(&s->cv, x + 1, y + 1, fill, h - 2, 1);
 }
 
 /* a small framed word */
 static void sg_tag(MfxScreen* s, int x, int y, const char* t)
 {
-    const int w = sg_width(&ST_F4, t) + 6;
-    ms_rect(s, x, y, w, 9, 1);
-    sg_text(s, &ST_F4, x + 3, y + 2, t, 1);
+    const int w = ru_width(RU_F4, t) + 6;
+    ru_frame(&s->cv, x, y, w, 9, 1);
+    ru_text(&s->cv, RU_F4, x + 3, y + 2, t, 1);
 }
 
 /* A switch kept down: its cell fills from the left as the hold comes due, the
@@ -96,7 +76,7 @@ static void sg_hold_fill(MfxScreen* s, int right, float done)
     const int x = right ? 65 : 1, room = right ? 63 : 62;
     if (done <= 0.0f) return;
     if (done > 1.0f) done = 1.0f;
-    ms_invert(s, x, SG_FOOT_Y + 2, ms_round((float)room * done), 10);
+    ru_rect(&s->cv, x, SG_FOOT_Y + 2, ms_round((float)room * done), 10, RU_INVERT);
 }
 
 /* ---- the lists (scenes, board, back of an effect): four lines ---- */
@@ -116,8 +96,8 @@ static void sg_looper_tags(MfxScreen* s, const Mfx* m, int sl)
 {
     int x = 0;
     if (m->cut_active) {
-        ms_fill(s, 0, 44, 15, 7, 1);
-        sg_text(s, &ST_F4, 2, 45, "CUT", 0);
+        ru_rect(&s->cv, 0, 44, 15, 7, 1);
+        ru_text(&s->cv, RU_F4, 2, 45, "CUT", 0);
         x = 17;
     }
     if (ms_follows(m, sl)) sg_tag(s, x, 43, "LP");
@@ -137,11 +117,11 @@ static void sg_tap(MfxScreen* s, const Mfx* m)
     const double into = ms_now - beat * (double)(long)(ms_now / beat);
     const int lit = into < beat * 0.25 && m->tap_count == 0;
     snprintf(t, sizeof t, "%d MS", (int)(m->dl_time_target_ms + 0.5f));
-    sg_text_c(s, &ST_FB, 64, 15, t, 1);
-    sg_text(s, &ST_F5, 42, 31, m->tap_count ? "TAP AGAIN" : "TAP TEMPO", 1);
+    ru_text_c(&s->cv, RU_FB, 64, 15, t, 1);
+    ru_text(&s->cv, RU_F5, 42, 31, m->tap_count ? "TAP AGAIN" : "TAP TEMPO", 1);
     for (int i = 0; i < 2; ++i) {
-        if (lit) ms_fill(s, SG_TAP_X[i], 18, SG_TAP_SQUARE, SG_TAP_SQUARE, 1);
-        else     ms_rect(s, SG_TAP_X[i], 18, SG_TAP_SQUARE, SG_TAP_SQUARE, 1);
+        if (lit) ru_rect(&s->cv, SG_TAP_X[i], 18, SG_TAP_SQUARE, SG_TAP_SQUARE, 1);
+        else     ru_frame(&s->cv, SG_TAP_X[i], 18, SG_TAP_SQUARE, SG_TAP_SQUARE, 1);
     }
 }
 
@@ -155,28 +135,28 @@ static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
     if (m->tap_mode && has_tempo(sl)) sg_tap(s, m);
     else for (int e = 0; e < 3; ++e) {
         const int cx = SG_CELL_X[e] + SG_CELL_W / 2;
-        sg_text_c(s, &ST_FB, cx, SG_VALUE_Y, k.val[e], 1);
+        ru_text_c(&s->cv, RU_FB, cx, SG_VALUE_Y, k.val[e], 1);
         sg_bar(s, SG_CELL_X[e] + 3, SG_BAR_Y, SG_BAR_W, SG_BAR_H, k.v[e]);
-    }
-    sg_looper_tags(s, m, sl);
-    if (m->scene_cur > 0) {                                  /* the scene last played or saved */
-        const char tag[3] = { 'S', (char)('0' + m->scene_cur), 0 };
-        ms_fill(s, 117, 44, 11, 7, 1);
-        sg_text(s, &ST_F4, 119, 45, tag, 0);
     }
     if (sl == SLOT_AMP) {
         if (!m->amp_on) {
-            const int w = sg_width(&ST_F5, "BYPASS") + 4;
-            ms_fill(s, 64 - w / 2, 43, w, 9, 1);
-            sg_text_c(s, &ST_F5, 64, SG_NAME_Y, "BYPASS", 0);
+            const int w = ru_width(RU_F5, "BYPASS") + 4;
+            ru_rect(&s->cv, 64 - w / 2, 43, w, 9, 1);
+            ru_text_c(&s->cv, RU_F5, 64, SG_NAME_Y, "BYPASS", 0);
         } else {
             char t[20];
             snprintf(t, sizeof t, "< %s >", amp_foot_name(m->amp_cur));
-            sg_text_c(s, &ST_F5, 64, SG_NAME_Y, t, 1);
+            ru_text_c(&s->cv, RU_F5, 64, SG_NAME_Y, t, 1);
         }
     } else {
-        sg_text_c(s, &ST_F5, 64, SG_NAME_Y, slot_name(sl), 1);
+        ru_text_c(&s->cv, RU_F5, 64, SG_NAME_Y, slot_name(sl), 1);
     }
+    if (m->scene_cur > 0) {                                  /* the scene last played or saved */
+        const char tag[3] = { 'S', (char)('0' + m->scene_cur), 0 };
+        ru_rect(&s->cv, 117, 44, 11, 7, 1);
+        ru_text(&s->cv, RU_F4, 119, 45, tag, 0);
+    }
+    sg_looper_tags(s, m, sl);
 }
 
 static void sg_feet(MfxScreen* s, const Mfx* m)
@@ -212,7 +192,7 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
         return;
     }
     if (m->hold_what != HOLD_NONE) {                 /* a hold in progress: its bar, in the cell held */
-        sg_bottom(s, next, m->disp[D_VALIDATE].value, 0, 0);
+        sg_bottom(s, next, m->disp[D_VALIDATE].value, 0, slot_on(m, m->sel));
         return;
     }
     sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
@@ -255,9 +235,9 @@ static void sg_back(MfxScreen* s, const Mfx* m)
             label = LINE[i - nx];
             ms_cat(value, STATE[i - nx][ms_line_on(m, sl, i - nx) ? 1 : 0], sizeof value);
         }
-        if (here) ms_fill(s, 0, y, SG_BACK_NAME_W, SG_ROW_H, 1);
-        sg_text(s, &ST_F5, 2, y + 1, label, !here);
-        sg_text(s, &ST_F5, MS_W - sg_width(&ST_F5, value), y + 1, value, 1);
+        if (here) ru_rect(&s->cv, 0, y, SG_BACK_NAME_W, SG_ROW_H, 1);
+        ru_text(&s->cv, RU_F5, 2, y + 1, label, !here);
+        ru_text(&s->cv, RU_F5, MS_W - ru_width(RU_F5, value), y + 1, value, 1);
     }
 }
 
@@ -306,12 +286,12 @@ static void sg_board(MfxScreen* s, const Mfx* m)
             label = ms_slot_short(m, k);
             mid   = slot_visible(m, k) ? "SHOWN" : "HIDDEN";
             right = slot_live(m, k) ? "IN" : "OUT";
-            if (ms_follows(m, k)) sg_text(s, &ST_F4, SG_BOARD_LP_X, y + 2, "LP", 1);
         }
-        if (here) ms_fill(s, 0, y, SG_BOARD_NAME_W, SG_ROW_H, 1);
-        sg_text(s, &ST_F5, 2, y + 1, label, !here);
-        sg_text_c(s, &ST_F4, SG_BOARD_MID_CX, y + 2, mid, 1);
-        sg_text_c(s, &ST_F4, SG_BOARD_RIGHT_CX, y + 2, right, 1);
+        if (here) ru_rect(&s->cv, 0, y, SG_BOARD_NAME_W, SG_ROW_H, 1);
+        ru_text(&s->cv, RU_F5, 2, y + 1, label, !here);
+        if (k < N_FX + 2 && ms_follows(m, k)) ru_text(&s->cv, RU_F4, SG_BOARD_LP_X, y + 2, "LP", 1);
+        ru_text_c(&s->cv, RU_F4, SG_BOARD_MID_CX, y + 2, mid, 1);
+        ru_text_c(&s->cv, RU_F4, SG_BOARD_RIGHT_CX, y + 2, right, 1);
     }
 }
 
@@ -340,24 +320,36 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
     for (int k = 0; k < N_SCENE && k < SG_ROWS; ++k) {
         const int y = SG_ROW_Y + k * SG_ROW_H, sel = (k == m->scn_row), stored = scene_stored(m, k);
         char num[2] = { (char)('1' + k), 0 };
-        if (sel) ms_fill(s, 0, y, MS_W, SG_ROW_H, 1);
-        sg_text(s, &ST_F5, 3, y + 1, num, !sel);
+        if (sel) ru_rect(&s->cv, 0, y, MS_W, SG_ROW_H, 1);
+        ru_text(&s->cv, RU_F5, 3, y + 1, num, !sel);
         if (stored) {                                   /* its name, larger, then what it switches on */
             char words[28];
             int x = 13;
             sg_scene_words(m, k, words, sizeof words);
             if (m->scene_name[k][0]) {
-                sg_text(s, &ST_F5, x, y + 1, m->scene_name[k], !sel);
-                x += sg_width(&ST_F5, m->scene_name[k]) + 5;
+                ru_text(&s->cv, RU_F5, x, y + 1, m->scene_name[k], !sel);
+                x += ru_width(RU_F5, m->scene_name[k]) + 5;
             }
-            sg_text(s, &ST_F4, x, y + 2, words, !sel);
+            ru_text(&s->cv, RU_F4, x, y + 2, words, !sel);
         }
         const char* state = m->scene_cur == k + 1 ? "PLAYING" : (stored ? "" : "EMPTY");
-        sg_text(s, &ST_F4, 124 - sg_width(&ST_F4, state), y + 2, state, !sel);
+        ru_text(&s->cv, RU_F4, 124 - ru_width(RU_F4, state), y + 2, state, !sel);
     }
-    /* the foot that opened the page is still down: it says where it brought you */
-    const int opening = m->nav_held && m->nav_hold_fired;
-    sg_bottom(s, opening ? "SCENES" : "NEXT", scene_stored(m, m->scn_row) ? "GO" : "SAVE", opening, 0);
+    const char* right = scene_stored(m, m->scn_row) ? "GO" : "SAVE";
+    if (m->nav_held && m->nav_hold_fired) {
+        /* the foot that opened the page is still down: it says where it brought you */
+        sg_bottom(s, "SCENES", right, 1, 0);
+    } else if (m->nav_held) {
+        /* a press in the page: NEXT, then PREV once it lasts, the cell filling
+           until the page closes */
+        const float held = (float)(m->now + m->block - m->nav_press_time);
+        const float from = LONG_MS * 0.001f * m->fs, to = NAV_SCENES_MS * 0.001f * m->fs;
+        if (held < from) sg_bottom(s, "NEXT", right, 1, 0);
+        else {
+            sg_bottom(s, "PREV", right, 0, 0);
+            sg_hold_fill(s, 0, (held - from) / (to - from));
+        }
+    } else sg_bottom(s, "NEXT", right, 0, 0);
 }
 
 /* the name of a scene, being written: eight places, a dot where nothing is yet */
@@ -372,16 +364,16 @@ static void sg_scene_name(MfxScreen* s, const Mfx* m)
     for (int i = 0; i < SCENE_NAME_N; ++i) {
         const int x = 19 + 12 * i;
         const char one[2] = { m->scn_draft[i], 0 };
-        if (one[0] == ' ' || !one[0]) ms_fill(s, x + 2, 32, 2, 2, 1);
-        else sg_text(s, &ST_FB, x, 20, one, 1);
+        if (one[0] == ' ' || !one[0]) ru_rect(&s->cv, x + 2, 32, 2, 2, 1);
+        else ru_text(&s->cv, RU_FB, x, 20, one, 1);
+        if (i == m->scn_cursor) ru_rect(&s->cv, x - 1, 36, 8, 2, 1);
     }
-    if (!on_box) ms_fill(s, 18 + 12 * m->scn_cursor, 36, 8, 2, 1);
-    ms_rect(s, 23, 40, 28, 10, 1);
-    sg_text_c(s, &ST_F5, 37, 41, "OK", 1);
-    ms_rect(s, 61, 40, 44, 10, 1);
-    sg_text_c(s, &ST_F5, 83, 41, "CANCEL", 1);
-    if (m->scn_cursor == SCN_AT_OK) ms_invert(s, 24, 41, 26, 8);
-    if (m->scn_cursor == SCN_AT_CANCEL) ms_invert(s, 62, 41, 42, 8);
+    ru_frame(&s->cv, 23, 40, 28, 10, 1);
+    ru_text_c(&s->cv, RU_F5, 37, 41, "OK", 1);
+    ru_frame(&s->cv, 61, 40, 44, 10, 1);
+    ru_text_c(&s->cv, RU_F5, 83, 41, "CANCEL", 1);
+    if (m->scn_cursor == SCN_AT_OK) ru_rect(&s->cv, 24, 41, 26, 8, RU_INVERT);
+    if (m->scn_cursor == SCN_AT_CANCEL) ru_rect(&s->cv, 62, 41, 42, 8, RU_INVERT);
     sg_bottom(s, "CANCEL", "OK", 0, 0);
 }
 
@@ -403,53 +395,95 @@ static int sg_icon_of(int sl)
     return -1;
 }
 
-static void sg_icon(MfxScreen* s, int icon, int x, int y, int ink)
+/* An effect's drawing, 41 x 31. The straight parts are shapes (the web page
+   redraws them); the curves, arcs and note heads are pixels only, taken from
+   the picture in mfx-icons.h. */
+static void sg_icon(MfxScreen* s, int icon, int x, int y)
 {
+    RuCanvas* c = &s->cv;
     if (icon < 0 || icon >= ICON_N) return;
     const uint8_t* b = MFX_ICON[icon];
     for (int r = 0; r < ICON_H; ++r)
-        for (int c = 0; c < ICON_W; ++c)
-            if (b[r * ICON_STRIDE + (c >> 3)] & (0x80 >> (c & 7))) ms_px(s, x + c, y + r, ink);
+        for (int q = 0; q < ICON_W; ++q)
+            if (b[r * ICON_STRIDE + (q >> 3)] & (0x80 >> (q & 7))) ru_px(c, x + q, y + r, RU_LIT);
+    switch (icon) {
+    case ICON_DRIVE:                                 /* a wave, cut flat between two dotted lines */
+        ru_rect(c, x, y + 8, ICON_W, 1, RU_DARK);
+        ru_dots(c, 0, x, y + 7, ICON_W);
+        ru_dots(c, 0, x, y + 23, ICON_W);
+        break;
+    case ICON_FUZZ:                                  /* a square wave, eight half periods */
+        for (int i = 0; i < 8; ++i) {
+            ru_rect(c, x + 5 * i, y + (i & 1 ? 25 : 9), 5, 1, RU_LIT);
+            if (i < 7) ru_rect(c, x + 5 * (i + 1), y + 9, 1, 17, RU_LIT);
+        }
+        break;
+    case ICON_DELAY:                                 /* five repeats, each shorter */
+        for (int i = 0; i < 5; ++i) ru_rect(c, x + 9 * i, y + 5 + 4 * i, 4, 20 - 4 * i, RU_LIT);
+        break;
+    case ICON_SOLO:                                  /* a level bar, an arrow up, "+DB" */
+        ru_frame(c, x + 4, y + 17, 32, 9, RU_LIT);
+        ru_rect(c, x + 6, y + 19, 18, 5, RU_LIT);
+        ru_rect(c, x + 26, y + 9, 5, 9, RU_LIT);
+        for (int d = -5; d <= 5; ++d) {
+            const int a = d < 0 ? -d : d;
+            ru_rect(c, x + 28 + d, y + 3 + a, 1, 7 - a, RU_LIT);
+        }
+        ru_text(c, RU_F4, x + 2, y + 3, "+DB", RU_LIT);
+        break;
+    case ICON_TREM:                                  /* a loudspeaker: its magnet and its edge */
+        ru_rect(c, x + 2, y + 11, 5, 9, RU_LIT);
+        ru_rect(c, x + 14, y + 4, 1, 23, RU_LIT);
+        break;
+    case ICON_OCTAVE:                                /* two notes: their stems */
+        ru_rect(c, x + 13, y + 1, 1, 10, RU_LIT);
+        ru_rect(c, x + 29, y + 13, 1, 10, RU_LIT);
+        break;
+    default:                                         /* chorus, reverb: curves only */
+        break;
+    }
 }
 
 #define SG_HALF_W   64
 #define SG_BODY_Y   10
 #define SG_BODY_H   42
 
-/* one half: its drawing and its name; white on black while the effect plays,
-   the name underlined on the side the encoders follow */
+/* one half: its drawing and its name, the whole half inverted while the
+   effect plays; the name underlined on the side the encoders follow */
 static void sg_pair_half(MfxScreen* s, const Mfx* m, int right, int sl, int lit, int followed)
 {
-    const int x0 = right ? SG_HALF_W : 0;
     const int cx = right ? 96 : 31;
-    if (lit) ms_fill(s, x0, SG_BODY_Y, SG_HALF_W, SG_BODY_H, 1);
-    sg_icon(s, sg_icon_of(sl), right ? 76 : 11, SG_BODY_Y, !lit);
-    sg_text_c(s, &ST_F5, cx, 42, ms_slot_short(m, sl), !lit);
-    if (followed) ms_hl(s, cx - 15, 50, 31, !lit);
+    sg_icon(s, sg_icon_of(sl), right ? 76 : 11, SG_BODY_Y);
+    ru_text_c(&s->cv, RU_F5, cx, 42, ms_slot_short(m, sl), RU_LIT);
+    if (lit) ru_rect(&s->cv, right ? SG_HALF_W + 1 : 0, SG_BODY_Y, right ? SG_HALF_W - 1 : SG_HALF_W, SG_BODY_H, RU_INVERT);
+    if (followed) ru_rect(&s->cv, cx - 15, 50, 31, 1, RU_INVERT);
 }
 
 static void sg_pair(MfxScreen* s, const Mfx* m)
 {
     const int live = m->pair_state == PAIR_LIVE;
     const int on_l = live && slot_on(m, m->pair_nav), on_r = live && slot_on(m, m->pair_val);
-    ms_vl(s, SG_HALF_W, SG_BODY_Y, SG_BODY_H, 1);
-    sg_pair_half(s, m, 0, m->pair_nav, on_l, live && m->pair_last == m->pair_nav);
-    sg_pair_half(s, m, 1, m->pair_val, on_r, live && m->pair_last == m->pair_val);
     if (live) {
         /* the encoders are those of the effect last stamped on */
         Knobs3 k;
-        char l[20], r[20];
         ms_knobs_of_slot(m, m->pair_last, &k);
         const char* const name[3] = { k.lab[0], k.lab[1], k.lab[2] };
         static const int none[3] = { 0, 0, 0 };
         sg_top(s, name, none);
-        snprintf(l, sizeof l, "%s %s", ms_slot_short(m, m->pair_nav), on_l ? "ON" : "OFF");
-        snprintf(r, sizeof r, "%s %s", ms_slot_short(m, m->pair_val), on_r ? "ON" : "OFF");
-        sg_bottom(s, l, r, on_l, on_r);
     } else {
         static const char* const name[3] = { "PAIR", "CHOOSE", "HOLD:LOCK" };
         static const int lit[3] = { 1, 0, 0 };
         sg_top(s, name, lit);
+    }
+    ru_rect(&s->cv, SG_HALF_W, SG_BODY_Y, 1, SG_BODY_H, RU_LIT);
+    sg_pair_half(s, m, 0, m->pair_nav, on_l, live && m->pair_last == m->pair_nav);
+    sg_pair_half(s, m, 1, m->pair_val, on_r, live && m->pair_last == m->pair_val);
+    if (live) {
+        char l[20], r[20];
+        snprintf(l, sizeof l, "%s %s", ms_slot_short(m, m->pair_nav), on_l ? "ON" : "OFF");
+        snprintf(r, sizeof r, "%s %s", ms_slot_short(m, m->pair_val), on_r ? "ON" : "OFF");
+        sg_bottom(s, l, r, on_l, on_r);
+    } else {
         sg_bottom(s, "NEXT", "NEXT", 0, 0);
     }
     /* time is read at the end of the block being played, as the gestures do */

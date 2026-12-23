@@ -1,0 +1,231 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.0
+set 143 1
+run 0.5
+set 143 2
+run 0.5
+set 143 3
+run 0.5
+set 143 4
+run 0.5
+set 25 1
+run 1.2
+set 25 0
+set 143 5
+run 0.5
+set 143 6
+run 0.5
+set 143 7
+run 0.5
+set 143 8
+run 0.5
+set 143 9
+run 0.5
+set 143 10
+run 0.5
+set 143 11
+run 0.5
+set 143 12
+run 0.5
+set 143 13
+run 0.5
+set 143 14
+run 0.5
+snap q0
+set 2 1
+run 0.05
+set 2 0
+set 143 15
+run 0.5
+set 143 16
+run 0.5
+set 143 17
+run 0.5
+set 143 18
+run 0.5
+set 143 19
+run 0.5
+set 143 20
+run 0.5
+set 143 21
+run 0.5
+set 143 22
+run 0.5
+set 143 23
+run 0.5
+set 143 24
+run 0.5
+snap q1
+set 2 1
+run 0.05
+set 2 0
+set 143 25
+run 0.5
+set 143 26
+run 0.5
+set 143 27
+run 0.5
+set 143 28
+run 0.5
+set 143 29
+run 0.5
+set 143 30
+run 0.5
+set 143 31
+run 0.5
+set 143 32
+run 0.5
+set 143 33
+run 0.5
+set 143 34
+run 0.5
+snap q2
+set 2 1
+run 0.05
+set 2 0
+set 143 35
+run 0.5
+set 143 36
+run 0.5
+set 143 37
+run 0.5
+set 143 38
+run 0.5
+set 143 39
+run 0.5
+set 143 40
+run 0.5
+set 143 41
+run 0.5
+set 143 42
+run 0.5
+set 143 43
+run 0.5
+set 143 44
+run 0.5
+snap q3
+set 2 1
+run 0.05
+set 2 0
+set 143 45
+run 0.5
+set 143 46
+run 0.5
+set 143 47
+run 0.5
+set 143 48
+run 0.5
+set 143 49
+run 0.5
+set 143 50
+run 0.5
+set 143 51
+run 0.5
+set 143 52
+run 0.5
+set 143 53
+run 0.5
+set 143 54
+run 0.5
+snap q4
+set 2 1
+run 0.05
+set 2 0
+set 143 55
+run 0.5
+set 143 56
+run 0.5
+set 143 57
+run 0.5
+set 143 58
+run 0.5
+set 143 59
+run 0.5
+set 143 60
+run 0.5
+set 143 61
+run 0.5
+set 143 62
+run 0.5
+set 143 63
+run 0.5
+set 143 64
+run 0.5
+snap q5
+set 2 1
+run 0.05
+set 2 0
+set 143 65
+run 0.5
+set 143 66
+run 0.5
+set 143 67
+run 0.5
+set 143 68
+run 0.5
+set 143 69
+run 0.5
+set 143 70
+run 0.5
+set 143 71
+run 0.5
+set 143 72
+run 0.5
+set 143 73
+run 0.5
+set 143 74
+run 0.5
+snap q6
+set 2 1
+run 0.05
+set 2 0
+set 143 75
+run 0.5
+set 143 76
+run 0.5
+set 143 77
+run 0.5
+set 143 78
+run 0.5
+set 143 79
+run 0.5
+set 143 80
+run 0.5
+set 143 81
+run 0.5
+set 143 82
+run 0.5
+set 143 83
+run 0.5
+set 143 84
+run 0.5
+snap q7
+set 2 1
+run 0.05
+set 2 0
+set 143 85
+run 0.5
+set 143 86
+run 0.5
+set 143 87
+run 0.5
+set 143 88
+run 0.5
+set 143 89
+run 0.5
+set 143 90
+run 0.5
+set 143 91
+run 0.5
+set 143 92
+run 0.5
+set 143 93
+run 0.5
+set 143 94
+run 0.5
+snap q8

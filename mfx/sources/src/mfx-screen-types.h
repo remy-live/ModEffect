@@ -54,10 +54,11 @@ typedef struct {
     int     tick;                        /* animation step, advances every MS_ANIM_S */
     int     was_visible;
 
-    /* drawing context: the picture drawn into, offsets and clip (slides, zoom) */
-    uint8_t* fb;
-    int     ox, oy, cx0, cy0, cx1, cy1;
-    uint8_t full[MS_BYTES];              /* the zoomed-in view, drawn aside then scaled in */
+    /* what is drawn is also written down (remy-ui.h): the list being made,
+       four header bytes in front, and the last whole one, for the web page */
+    RuCanvas cv;
+    uint8_t  list[4 + RU_LIST];
+    uint8_t  web[4 + RU_LIST];
 
     /* moving between effects (port screen_nav): zoom out / scroll / direct */
     int     nav_seen;

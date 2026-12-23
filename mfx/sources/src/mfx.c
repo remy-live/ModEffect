@@ -73,6 +73,7 @@
 #include "lv2-hmi.h"
 #include "control-input-port-change-request.h"   /* kx: write back into our own ports (EQ10 recipe) */
 #include "tuner_core.h"
+#include "web-mirror.h"                              /* BUILD67: the drawn screen, on the web page */
 #include "mc6-feedback.h"                            /* BUILD71: the controller follows the Dwarf */
 #include "mfx-screen-types.h"                       /* the drawn screen (aLabs HMI widgets) */
 #include <lv2/state/state.h>
@@ -1360,6 +1361,8 @@ typedef struct Mfx {
 
     /* the drawn screen: while the host shows it, the firmware's text rests */
     MfxScreen scr;
+    WebMirror web;                   /* the same screen, for the web page */
+    double    web_since_drawn;       /* with no screen shown on the Dwarf, it is drawn for the page alone */
 } Mfx;
 
 /* -------------------------------------------------------- param remotes */
@@ -2677,7 +2680,8 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 m->scn_edit = false;                       /* writing a name: CANCEL */
                 m->display_dirty = true;
             } else if (m->scn_open) {
-                m->scn_row = (m->scn_row + 1) % N_SCENE;   /* in the scenes: the next line */
+                /* in the scenes: the next line, or the one before after a long press */
+                m->scn_row = (m->scn_row + (long_press ? N_SCENE - 1 : 1)) % N_SCENE;
                 m->display_dirty = true;
             } else if (!long_press) {
                 set_sel(m, slot_step(m, m->sel, +1));      /* short: next */
@@ -3366,6 +3370,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *desc, double rate,
             m->urid_state = map->map(map->handle, MFX_URI "#state");
             m->urid_chunk = map->map(map->handle, LV2_ATOM__Chunk);
             mc6_init(&m->mc6, map);
+            wm_init(&m->web);
         } else if (!strcmp(features[i]->URI, ALABS_HMI__WidgetDraw) && features[i]->data) {
             const ALABS_HMI_WidgetDraw *wd = (const ALABS_HMI_WidgetDraw *)features[i]->data;
             if (wd->size >= ALABS_HMI_WIDGETDRAW_SIZE_BASE && wd->draw_bitmap) m->scr.draw = wd;
@@ -3938,6 +3943,17 @@ screen:
         m->scr.was_visible = vis;
         if (!vis) { m->scr.msg_t = 0.0; m->scr.p2_t = 0.0; }   /* nothing stale on the next showing */
         if (vis) ms_tick(&m->scr, m, (double)nframes / (double)fs);
+    }
+    /* --- the same screen on the web page: fast while the page beats --- */
+    {
+        const double dt = (double)nframes / (double)fs;
+        const double period = wm_watched(&m->web, *m->port[P_WEB_WATCH], dt) ? WM_FAST_S : WM_SLOW_S;
+        m->web_since_drawn += dt;
+        if (!ms_visible(&m->scr) && m->web_since_drawn >= period) {
+            ms_render(&m->scr, m);
+            m->web_since_drawn = 0.0;
+        }
+        wm_send(&m->web, m->scr.web, &m->port[P_SCR0], dt, period);
     }
     /* --- HMI, paced at ~25 Hz --- */
     m->tick_acc += nframes;
