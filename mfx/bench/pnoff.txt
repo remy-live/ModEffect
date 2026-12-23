@@ -1,0 +1,26 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+addr 67
+addr 68
+addr 69
+show screen 1 128 64
+run 2.5
+snap a
+set 191 65
+set 192 66
+run 0.1
+snap b
+run 0.3
+snap c
+set 190 1
+set 193 67
+run 0.1
+snap d
+set 190 0
+run 0.1
+snap e
+run 1.2
+snap f

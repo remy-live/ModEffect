@@ -122,31 +122,30 @@ static const char* const vs_dose_label[FX_N] = { "AMOUNT", "MIX", "MIX", "MIX", 
 static const int8_t vs_fx_lock[FX_N] = { 7, 6, 5, 12, 8, 10, 11 };
 static int vs_lockopt(const Voice* v) { return ctl_read(v, CTL_LOCK_FOOT) > 0.5f; }
 
-enum { VB_SON = 0, VB_IN, VB_DYN, VB_EQ, VB_OUT, VB_N };
 /* a line of page 2: kind 0 = PROGRAM, 1 = NAME, 2 = a control, 3 = a lock */
-typedef struct { uint8_t kind, block; int16_t arg; const char* label; } VsRow;
+typedef struct { uint8_t kind; int16_t arg; const char* label; } VsRow;
 static const VsRow vs_rows2_all[] = {
-    { 0, VB_SON, 0, "PROGRAM" },
-    { 1, VB_SON, 0, "NAME" },
-    { 2, VB_IN,  CTL_IN_GAIN, "IN GAIN" },
-    { 2, VB_IN,  CTL_LOW_CUT, "LOW CUT" },
-    { 2, VB_IN,  CTL_GATE, "GATE" },
-    { 3, VB_IN,  0, "LOCK GATE" },
-    { 2, VB_DYN, CTL_COMP, "COMP" },
-    { 2, VB_DYN, CTL_COMP_LEVEL, "COMP LVL" },
-    { 2, VB_DYN, CTL_DE_ESS, "DE-ESS" },
-    { 2, VB_DYN, CTL_DE_ESS_FREQ, "SS FREQ" },
-    { 3, VB_DYN, 1, "LOCK COMP" },
-    { 3, VB_DYN, 2, "LOCK DE-ESS" },
-    { 2, VB_EQ,  CTL_BODY, "BODY" },
-    { 2, VB_EQ,  CTL_MID_FREQ, "MID HZ" },
-    { 2, VB_EQ,  CTL_PRESENCE, "PRESENCE" },
-    { 2, VB_EQ,  CTL_AIR, "AIR" },
-    { 3, VB_EQ,  3, "LOCK EQ" },
-    { 2, VB_OUT, CTL_DRIVE, "DRIVE" },
-    { 2, VB_OUT, CTL_FEEDBACK, "NO HOWL" },
-    { 3, VB_OUT, 4, "LOCK DRIVE" },
-    { 3, VB_OUT, 9, "LOCK HOWL" },
+    { 0, 0, "PROGRAM" },
+    { 1, 0, "NAME" },
+    { 2, CTL_IN_GAIN, "IN GAIN" },
+    { 2, CTL_LOW_CUT, "LOW CUT" },
+    { 2, CTL_GATE, "GATE" },
+    { 3, 0, "LOCK GATE" },
+    { 2, CTL_COMP, "COMP" },
+    { 2, CTL_COMP_LEVEL, "COMP LVL" },
+    { 2, CTL_DE_ESS, "DE-ESS" },
+    { 2, CTL_DE_ESS_FREQ, "SS FREQ" },
+    { 3, 1, "LOCK COMP" },
+    { 3, 2, "LOCK DE-ESS" },
+    { 2, CTL_BODY, "BODY" },
+    { 2, CTL_MID_FREQ, "MID HZ" },
+    { 2, CTL_PRESENCE, "PRESENCE" },
+    { 2, CTL_AIR, "AIR" },
+    { 3, 3, "LOCK EQ" },
+    { 2, CTL_DRIVE, "DRIVE" },
+    { 2, CTL_FEEDBACK, "NO HOWL" },
+    { 3, 4, "LOCK DRIVE" },
+    { 3, 9, "LOCK HOWL" },
 };
 #define VS_ROWS2_MAX ((int)(sizeof(vs_rows2_all) / sizeof(vs_rows2_all[0])))
 /* the lines shown now (the locks only with the option) */
@@ -157,12 +156,6 @@ static int vs_rows2(const Voice* v, const VsRow** out)
     for (int i = 0; i < VS_ROWS2_MAX; i++)
         if (vs_rows2_all[i].kind != 3 || opt) out[n++] = &vs_rows2_all[i];
     return n;
-}
-static int vs_block_locked(const Voice* v, int b)
-{
-    for (int i = 0; i < VS_ROWS2_MAX; i++)
-        if (vs_rows2_all[i].kind == 3 && vs_rows2_all[i].block == b && lock_on(v, vs_rows2_all[i].arg)) return 1;
-    return 0;
 }
 /* one detent of a control */
 static float vs_step(int ctl)
@@ -467,12 +460,17 @@ static void vs_page_sound(VoiceScreen* s, const Voice* v)
         }
     }
     vs_last_line(s, v, "VOLUME", CTL_OUTPUT);
-    if (v->browse_slot >= 1) {
-        char t[16];
-        snprintf(t, sizeof t, "> %s", program_label(v, N_PROGRAM + v->browse_slot - 1, lab, sizeof(lab)));
-        sk_bottom(&s->cv, "USER", t, v->next_prev || v->program >= N_PROGRAM, 1);
-    } else {
-        sk_bottom(&s->cv, "USER", "BROWSE", v->next_prev || v->program >= N_PROGRAM, v->browse_was);
+    {
+        /* switch 1 kept down has opened SAVE TO: it says so until it is let go */
+        const char* left = (v->next_prev && v->next_done) ? "SAVE" : "USER";
+        const int lit_left = v->next_prev || v->program >= N_PROGRAM;
+        if (v->browse_slot >= 1) {
+            char t[16];
+            snprintf(t, sizeof t, "> %s", program_label(v, N_PROGRAM + v->browse_slot - 1, lab, sizeof(lab)));
+            sk_bottom(&s->cv, left, t, lit_left, 1);
+        } else {
+            sk_bottom(&s->cv, left, "BROWSE", lit_left, v->browse_was);
+        }
     }
 }
 
@@ -630,29 +628,86 @@ static void vs_render(VoiceScreen* s, const Voice* v, int p)
     ru_begin(&s->cv, pg->cur, NULL);
     if (p == VS_PAGE_FX) vs_page_fx(s, v); else vs_page_sound(s, v);
     if (s->msg_t > 0.0) sk_banner(&s->cv, s->msg_title, s->msg_body, -1.0f);
+    if (pg->name_t > 0.0 && pg->name[0]) sk_name_tag(&s->cv, pg->name);
+}
+
+/* the name of a page as the web page left it: sixteen ports, a character each */
+static void vs_name_read(const Voice* v, int p, char out[VS_NAME_N + 1])
+{
+    const int first = (p == VS_PAGE_FX) ? CTL_PN1_0 : CTL_PN2_0;
+    int n = 0;
+    for (; n < VS_NAME_N; ++n) {
+        const int c = (int)(*v->ctl[first + n] + 0.5f);
+        if (c < 32 || c > 126) break;
+        out[n] = (char)c;
+    }
+    while (n > 0 && out[n - 1] == ' ') --n;
+    out[n] = 0;
+}
+
+/* the tab comes up when the page appears and when its name changes - if PN_SHOW asks for it */
+static void vs_name_watch(VsPage* pg, const Voice* v, int p, int fresh, double dt)
+{
+    char name[VS_NAME_N + 1];
+    if (pg->name_t > 0.0) { pg->name_t -= dt; if (pg->name_t < 0.0) pg->name_t = 0.0; }
+    vs_name_read(v, p, name);
+    if (strcmp(name, pg->name)) {
+        memcpy(pg->name, name, sizeof pg->name);
+        pg->name_t = VS_NAME_S;
+    }
+    /* a page that appears: one picture more (measured on build 21) */
+    if (fresh) pg->name_t = VS_NAME_S + VS_PERIOD_S;
+    /* and never when the names are not asked for: turned off, a tab that is up goes at once */
+    if (!(*v->ctl[CTL_PN_SHOW] > 0.5f)) pg->name_t = 0.0;
 }
 
 /* ------------------------------------------------------------ sending --- */
+
+/* the byte columns of a band that differ from what the device has; 0 when none */
+static int vs_band_span(const VsPage* pg, int band, int* c0, int* c1, int* y1)
+{
+    const int y0 = band * 8;
+    int bw = ((int)pg->w + 7) / 8;
+    *y1 = y0 + 8; *c0 = VS_STRIDE; *c1 = -1;
+    if (*y1 > (int)pg->h) *y1 = (int)pg->h;
+    if (bw > VS_STRIDE) bw = VS_STRIDE;
+    for (int y = y0; y < *y1; y++)
+        for (int c = 0; c < bw; c++)
+            if (pg->cur[y * VS_STRIDE + c] != pg->dev[y * VS_STRIDE + c]) {
+                if (c < *c0) *c0 = c;
+                if (c > *c1) *c1 = c;
+            }
+    return *c1 >= 0;
+}
 
 static void vs_flush(VoiceScreen* s, VsPage* pg, ALABS_HMI_Widget wh, int mandatory)
 {
     int nb = ((int)pg->h + 7) / 8;
     uint8_t buf[8 * VS_STRIDE];
     if (nb > VS_H / 8) nb = VS_H / 8;
+
+    /* A picture goes whole or waits. Sent band by band as the tokens came,
+       a change shows as a wipe down the screen: the top of the new page
+       over the bottom of the old one. So the price of everything that
+       changed is worked out first, and when it cannot be paid yet nothing
+       goes - unless it is more than the bucket ever holds, and then
+       waiting would be for ever: that one goes in bands, as before. */
+    if (!mandatory) {
+        double total = 0.0;
+        for (int band = 0; band < nb; band++) {
+            int c0, c1, y1;
+            if (vs_band_span(pg, band, &c0, &c1, &y1)) total += (double)((c1 - c0 + 1) * (y1 - band * 8));
+        }
+        if (pg->tokens < total && total <= VS_BUCKET) { pg->skipped++; return; }
+    }
+
     for (int i = 0; i < nb; i++) {
         int band = (pg->band0 + i) % nb;
-        int y0 = band * 8, y1 = y0 + 8, c0 = VS_STRIDE, c1 = -1;
+        int y0 = band * 8, y1, c0, c1;
         int bw = ((int)pg->w + 7) / 8, stride, cost, width;
-        if (y1 > (int)pg->h) y1 = (int)pg->h;
         if (bw > VS_STRIDE) bw = VS_STRIDE;
+        if (!vs_band_span(pg, band, &c0, &c1, &y1) && !mandatory) continue;
         if (mandatory) { c0 = 0; c1 = bw - 1; }
-        else for (int y = y0; y < y1; y++)
-            for (int c = 0; c < bw; c++)
-                if (pg->cur[y * VS_STRIDE + c] != pg->dev[y * VS_STRIDE + c]) {
-                    if (c < c0) c0 = c;
-                    if (c > c1) c1 = c;
-                }
-        if (c1 < 0) continue;
         stride = c1 - c0 + 1;
         cost = stride * (y1 - y0);
         if (!mandatory && (double)cost > pg->tokens) {
@@ -683,8 +738,7 @@ static void vs_msg(VoiceScreen* s, const char* title, const char* body)
     s->msg_t = VS_MSG_S;
 }
 
-/* the clocks, and what the screen notices by itself (the effect changed:
-   a slide; the program changed by encoder 1: the list) */
+/* the clocks, and what the screen notices by itself */
 static void vs_watch(VoiceScreen* s, const Voice* v, double dt)
 {
     s->clock += dt;
@@ -692,20 +746,22 @@ static void vs_watch(VoiceScreen* s, const Voice* v, double dt)
     while (s->anim >= VS_ANIM_S) { s->anim -= VS_ANIM_S; s->tick++; }
     if (s->msg_t > 0.0)   { s->msg_t -= dt;   if (s->msg_t < 0.0)   s->msg_t = 0.0; }
     if (s->list_t > 0.0)  { s->list_t -= dt;  if (s->list_t < 0.0)  s->list_t = 0.0; }
-    if (s->slide_t > 0.0) { s->slide_t -= dt; if (s->slide_t < 0.0) s->slide_t = 0.0; }
+    if (s->calm_t > 0.0)  { s->calm_t -= dt;  if (s->calm_t < 0.0)  s->calm_t = 0.0; }
     if (v->fx_point != s->fx_seen) {
-        const int from = s->fx_seen;
-        s->slide_from = from;
-        s->slide_dir = ((from + 1) % (int)FX_N == v->fx_point) ? 1 : -1;
-        s->slide_t = VS_SLIDE_S;
         s->fx_seen = v->fx_point;
+        s->calm_t  = VS_CALM_S;
     }
     if (v->page_mode == 1) s->list_t = 0.0;
 }
 
-static int vs_moving(const VoiceScreen* s)
+/* LEFT OVER, kept because build 21 still does it: for VS_CALM_S after NAV
+   has moved to another effect, page 1 is drawn again only every VS_MOVE_S
+   instead of every VS_PERIOD_S. It dates from the time one effect slid
+   out and the next slid in, and paced that slide; the slide is gone, the
+   pace stayed. Nothing depends on it (see NOTES.md). */
+static int vs_calm(const VoiceScreen* s)
 {
-    return s->slide_t > 0.0;
+    return s->calm_t > 0.0;
 }
 
 /* From run(), every block, for each page. A new handle = a new showing:
@@ -721,6 +777,7 @@ static void vs_tick(VoiceScreen* s, const Voice* v, double dt)
         ALABS_HMI_Widget wh = __atomic_load_n(&pg->handle, __ATOMIC_ACQUIRE);
         if (!wh) { pg->last = NULL; continue; }
         any = 1;
+        vs_name_watch(pg, v, p, wh != pg->last, dt);
         if (wh != pg->last) {
             pg->last = wh;
             pg->w = pg->pw; pg->h = pg->ph;
@@ -733,7 +790,7 @@ static void vs_tick(VoiceScreen* s, const Voice* v, double dt)
         if (pg->tokens > VS_BUCKET) pg->tokens = VS_BUCKET;
         pg->since += dt;
         if (pg->since < VS_PERIOD_S && !pg->virgin) continue;
-        if (p == VS_PAGE_FX && vs_moving(s) && !pg->virgin && pg->move_since < VS_MOVE_S) {
+        if (p == VS_PAGE_FX && vs_calm(s) && !pg->virgin && pg->move_since < VS_MOVE_S) {
             vs_flush(s, pg, wh, 0); pg->since = 0.0; continue;
         }
         pg->move_since = 0.0;

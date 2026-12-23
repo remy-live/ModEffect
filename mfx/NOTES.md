@@ -157,3 +157,11 @@ Relevé sur le B77, reste à écrire :
 1. Descripteur et interface web du bundle. 2. Gestes des deux switches (relâchement, appuis longs).
 3. Popup de démarrage, LEDs restantes. 4. Écran 1. 5. Écran 2 et ses switches. 6. Scènes et noms. 7. Miroir web. 8. Noms de page.
 9. Son de chaque effet. 10. MFX Acoustic B32. 11. Tests, vérificateur, livraison.
+
+
+## B79 / B34 (23/12/2026, après la reconstruction de Voice)
+
+En lisant le B21 de Voice, qui partage ce code, un écart est apparu dans MFX B78 / B33 : avec
+« Show page name » coupé, le B77 n'affiche jamais l'étiquette de nom (ni quand le nom change, ni si on
+coupe pendant qu'elle est levée) ; le B78 l'affichait au changement de nom. Corrigé (`mfx-screen.h`),
+scénario `bench/pnoff.txt` ajouté : identique au B77 et au B32, ainsi que `pn1` à `pn3`.

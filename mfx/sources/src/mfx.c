@@ -98,9 +98,9 @@
 /* the exact form Rémy's tool greps for, BUILD_TAG=...; the grep in INSTALLER still matches inside */
 __attribute__((used)) static const volatile char BUILD_TAG[] =
 #ifdef MFX_ACOUSTIC
-    "BUILD_TAG=MFXA_BUILD33_AARCH64_20261223";
+    "BUILD_TAG=MFXA_BUILD34_AARCH64_20261223";
 #else
-    "BUILD_TAG=MFX_BUILD78_AARCH64_20261223";
+    "BUILD_TAG=MFX_BUILD79_AARCH64_20261223";
 #endif
 
 /* ------------------------------------------------------------------ ports */

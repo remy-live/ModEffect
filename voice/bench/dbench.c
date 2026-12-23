@@ -69,10 +69,11 @@ static float sung(void) { static const float nt[8] = {196, 220, 246.9f, 261.6f, 
   float v = 0; for (int hn = 1; hn <= 8; ++hn) v += (float)sin(2 * M_PI * hn * ph) / (hn * (hn == 3 ? 0.5f : 1.0f));
   float br = (u > 0.5 && u < 0.56) ? 0.02f * fr() : 0; float lv = 0.25f * (0.6f + 0.4f * (float)sin(2 * M_PI * 0.23 * t));
   return lv * e * v * 0.5f + br + 0.0004f * fr(); }
+static double tone_f, tone_a;   /* `tone hz amplitude`: a steady sine added to every input (a howl) */
 int main(int argc, char** argv)
 {
   void* lib = dlopen(argv[1], RTLD_NOW); if (!lib) { fprintf(stderr, "%s\n", dlerror()); return 1; }
-  const LV2_Descriptor* d = ((const LV2_Descriptor * (*)(uint32_t))dlsym(lib, "lv2_descriptor"))(0);
+  const LV2_Descriptor* d = ((const LV2_Descriptor * (*)(uint32_t))dlsym(lib, "lv2_descriptor"))(getenv("IDX") ? (uint32_t)atoi(getenv("IDX")) : 0);
   int lim = atoi(argv[3]); char path[300]; const int sing = getenv("SING") != NULL;
   FILE* pf = fopen(argv[2], "r"); int ix; char k, dd; float df;
   while (fscanf(pf, "%d %c %c %f %*s", &ix, &k, &dd, &df) == 4) if (ix < lim) { kind[ix] = k; dir[ix] = dd; ctl[ix] = df; if (ix + 1 > np) np = ix + 1; }
@@ -98,7 +99,8 @@ int main(int argc, char** argv)
   char line[300], cmd[40], a1[100];
   while (fgets(line, 300, stdin)) {
     if (sscanf(line, "%39s", cmd) != 1 || cmd[0] == '#') continue;
-    if (!strcmp(cmd, "set")) { int i; float v; sscanf(line, "%*s %d %f", &i, &v); if (i < np) ctl[i] = v; }
+    if (!strcmp(cmd, "tone")) { sscanf(line, "%*s %lf %lf", &tone_f, &tone_a); }
+    else if (!strcmp(cmd, "set")) { int i; float v; sscanf(line, "%*s %d %f", &i, &v); if (i < np) ctl[i] = v; }
     else if (!strcmp(cmd, "addr")) { int i; sscanf(line, "%*s %d", &i); static LV2_HMI_AddressingInfo inf; inf.caps = 7; inf.label = "X"; inf.max = 1; inf.steps = 201; if (pn && i < np) pn->addressed(h, i, (LV2_HMI_Addressing)(long)(1000 + i), &inf); }
     else if (!strcmp(cmd, "show")) { long id; int w, hh; sscanf(line, "%*s %99s %ld %d %d", a1, &id, &w, &hh); ALABS_HMI_WidgetArea ar; ar.size = sizeof ar; ar.width = w; ar.height = hh; ar.pixelFormat = 0; fbw[id] = w; fbh[id] = hh; memset(fb[id], 0, sizeof fb[id]); if (wn) wn->widget_shown(h, a1, (ALABS_HMI_Widget)id, &ar); }
     else if (!strcmp(cmd, "save")) { sscanf(line, "%*s %99s", a1); const LV2_State_Interface* si = d->extension_data(LV2_STATE__interface); st_out = fopen(a1, "w"); if (si && st_out) si->save(h, st_store, NULL, 3, NULL); if (st_out) fclose(st_out); }
@@ -110,7 +112,7 @@ int main(int argc, char** argv)
       if (hlog) fprintf(hlog, "--- snap %s @%ld\n", a1, ts); if (getenv("TRACE")) fprintf(stderr, "S %s\n", a1); }
     else if (!strcmp(cmd, "run")) { double s; sscanf(line, "%*s %lf", &s); long nb = (long)(s * SR / BL + 0.5);
       for (long b = 0; b < nb; ++b) {
-        for (int j = 0; j < BL; ++j) { float g = gtr(), v = vox(), sv = sing ? sung() : 0; int n = 0; for (int p = 0; p < np; ++p) if (kind[p] == 'a' && dir[p] == 'i') ab[p][j] = sing ? sv : (n++ == 0) ? g : v; ++ts; }
+        for (int j = 0; j < BL; ++j) { float g = gtr(), v = vox(), sv = sing ? sung() : 0; int n = 0; for (int p = 0; p < np; ++p) if (kind[p] == 'a' && dir[p] == 'i') ab[p][j] = (sing ? sv : (n++ == 0) ? g : v) + (float)(tone_a * sin(2 * M_PI * tone_f * ts / SR)); ++ts; }
         for (int p = 0; p < np; ++p) if (mb[p]) { LV2_Atom_Sequence* q = (LV2_Atom_Sequence*)mb[p]; if (dir[p] == 'i') { q->atom.type = seq; q->atom.size = sizeof(LV2_Atom_Sequence_Body); } else { q->atom.type = 0; q->atom.size = 16384 - sizeof(LV2_Atom); } }
         if (wi) { for (int i = 0; i < rqn; ++i) wi->work_response(h, rqs[i], rq_[i]); rqn = 0; }
         d->run(h, BL);

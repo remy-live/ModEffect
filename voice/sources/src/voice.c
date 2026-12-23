@@ -1,4 +1,5 @@
-/* voice.lv2 — vocal channel strip and effects rack for the MOD Dwarf.
+/* voice-screen.lv2 — vocal channel strip and effects rack for the MOD Dwarf,
+ * with its two drawn pages (voice-screen.h).
  *
  * Why it exists: a VoiceLive does two jobs at once. It follows the PITCH of
  * the voice to build harmonies, and around that it runs a channel strip and
@@ -87,25 +88,27 @@
 #include "voice-screen-types.h"   /* the drawn screen: two fullscreen aLabs widgets */
 #include "mc6-feedback.h"         /* the switches of a Morningstar controller follow the effects */
 
-/* The SCREEN edition: its own URI, bundle and binary, so it installs NEXT
-   TO the plain Voice instead of replacing it. Its favourites file is its
-   own too (it lives beside the bundle). */
+/* Its own URI, bundle and binary, so it installs NEXT TO the plain Voice
+   (the edition without a drawn screen, build 38, whose source this one
+   grew out of) instead of replacing it. Its favourites file is its own
+   too. */
 #define VOICE_URI        "http://remy-live.github.io/lv2/voice-screen"
 #define VOICE_SLOTS_URI  "http://remy-live.github.io/lv2/voice-screen#userSlots"
 #define VOICE_STEREO_URI "http://remy-live.github.io/lv2/voice-screen#stereo"
 
 #define MAX_CH 2
 
+/* the gate's top: up to 0 dB (a hot microphone pushed by IN GAIN can hiss
+   above -20 dB) */
+#define GATE_MAX_DB 0.0f
+
 /* Build stamp, readable on both ends with:
-     grep -ao 'VOICE_BUILD[A-Za-z0-9_]*' voice.so
+     grep -ao 'BUILD_TAG=[A-Za-z0-9_]*' voice-screen.so
    The ARCHITECTURE is part of it on purpose: a stamp that does not name
    the architecture once let a 32-bit binary pass a check meant to catch
-   exactly that. */
-/* the gate's top: the screen edition goes up to 0 dB (a hot microphone
-   pushed by IN GAIN can hiss above -20 dB) */
-#define GATE_MAX_DB 0.0f
+   exactly that. It is never shown on the Dwarf's screen. */
 __attribute__((used))
-static const volatile char build_tag[] = "VOICESCREEN_BUILD9_AARCH64_20261114";
+static const volatile char build_tag[] = "BUILD_TAG=VOICESCREEN_BUILD22_AARCH64_20261223";
 
 /* ------------------------------------------------------------------ */
 /* Maths without libm.                                                 */
@@ -1525,7 +1528,6 @@ typedef struct {
     int      tap_mode;         /* VALIDATE is the tap switch for now */
     uint32_t tap_mode_left;    /* samples before the tap mode lets go */
     uint32_t screen_hold;      /* samples a popup still owns the screen */
-    int      boot_popup;       /* the build number, shown once at start */
     SVFCoef  gr_coef;          /* the grille's bell */
     float    gr_bell_gain;     /* k * (A*A - 1) of that bell */
     int      page_param;       /* 0 = NAME, then the parameters in order */
@@ -2061,7 +2063,6 @@ instantiate(const LV2_Descriptor*     descriptor,
         }
     }
     self->scr.fx_seen    = FX_DOUBLE;
-    self->scr.slide_from = -1;
     self->scr.save_slot  = -1;
     /* Without a URID map there is no way to name a property, so the USER
        slots simply do not persist. Everything else still works. */
@@ -2773,7 +2774,6 @@ activate(LV2_Handle instance)
     self->tap_mode      = 0;
     self->tap_mode_left = 0u;
     self->screen_hold   = 0u;
-    self->boot_popup    = 1;
     for (int k = 0; k < (int)SW_COUNT; ++k) { self->sw_foot[k] = 0u; }
     svf_set(&self->gr_coef, param_read(self, CTL_GRILLE_TONE), 1.0f, self->rate);
     self->gr_bell_gain  = 0.0f;
@@ -3128,7 +3128,6 @@ paint(Voice* self, int force)
 
         case SLOT_MUTE: {
             int coupe = ctl_read(self, CTL_MUTE) > 0.5f;
-            coupe ^= self->scr.mute_foot ? 1 : 0;
             label = "MUTE";
             value = coupe ? "MUTED" : "OPEN";
             led   = coupe ? LV2_HMI_LED_Colour_Red : LV2_HMI_LED_Colour_Green;
@@ -3441,7 +3440,7 @@ paint(Voice* self, int force)
             unit  = "CUTS";
             bar   = (float)self->n_notch * (1.0f / (float)N_NOTCH);
             bar_h = (int)(bar * 100.0f + 0.5f);
-            led   = (self->n_notch > 0) ? LV2_HMI_LED_Colour_Yellow
+            led   = (self->n_notch > 0) ? LV2_HMI_LED_Colour_Red
                                         : LV2_HMI_LED_Colour_Green;
             break;
 
@@ -4544,7 +4543,6 @@ run(LV2_Handle instance, uint32_t n_samples)
     /* A/B: back to the one before, and again to come back. */
     {
         int ab = trigger_edge(self, CTL_AB, &self->ab_prev);
-        if (self->scr.ab_req) { ab = 1; self->scr.ab_req = 0; }
     if (ab && self->program_ab != self->program) {
         const int autre = self->program_ab;
         self->program_ab = self->program;
@@ -4951,7 +4949,7 @@ run(LV2_Handle instance, uint32_t n_samples)
         sm_step[k] = (n_samples > 0u) ? (target[k] - sm[k]) / (float)n_samples : 0.0f;
     }
 
-    const float mute_target = (((ctl_read(self, CTL_MUTE) > 0.5f) ? 1 : 0) ^ (self->scr.mute_foot ? 1 : 0)) ? 0.0f : 1.0f;
+    const float mute_target = (ctl_read(self, CTL_MUTE) > 0.5f) ? 0.0f : 1.0f;
     const float mute_step   = 1.0f / (0.020f * rate);
 
     const float fx_target = self->fx_state ? 1.0f : 0.0f;

@@ -6,7 +6,8 @@ Reconstruction des sources perdues, plugin par plugin, contre les binaires insta
 |---|---|
 | `installes-2026-12-23` | Les plugins tels qu'installés sur le Dwarf le 23/12/2026 : les références. |
 | `sources-existantes` | Les dernières sources retrouvées des autres plugins (plus anciennes que l'installé). |
-| `mfx` | MFX et MFX Acoustic (même code) : en cours de reconstruction, de B57 / B12 vers B77 / B32. |
+| `mfx` | MFX et MFX Acoustic (même code) : reconstruits de B57 / B12 vers B77 / B32 (livrés B79 / B34). |
+| `voice` | Voice Screen : reconstruit de B9 vers B21 (livré B22). |
 
 Le Stage Looper est dans `remy-live/moddwarf`.
 
@@ -31,3 +32,25 @@ Le Stage Looper est dans `remy-live/moddwarf`.
 | `mfx/bench` | Banc différentiel : `dbench.c` fait tourner un `.so` aarch64 sous qemu avec un scénario ; `scr.sh` / `scrA.sh` comparent au B77 / B32 le son, les deux écrans pixel par pixel, les messages au Dwarf, le MIDI, l'état enregistré, la liste envoyée à la page web. |
 | `mfx/re` | Outils de lecture du binaire de référence. |
 | `mfx/NOTES.md` | Le journal : ce qui est identique, ce qui ne l'est pas, ce qui est déduit sans être compris. |
+
+## voice — état au 23/12/2026
+
+`voice/sources` contient les sources reconstruites de **Voice Screen** (mono et stéréo, un seul bundle),
+écrites contre le binaire installé B21.
+
+    cd voice/sources
+    make            # le bundle (aarch64), vérifié : ports, en-têtes partagés, ABI, étiquette de build
+    make check      # descripteurs contre le code
+    make test       # tests unitaires (le cadre des pages)
+    make archive    # voice-screen.tar.gz
+
+| Dossier | Contenu |
+|---|---|
+| `voice/sources/src` | Le code. `voice.c` (le plugin : tranche, effets, programmes, favoris, gestes), `programs.h` (les sons), `voice-screen.h` (les deux pages et l'envoi de l'image), `stage-kit.h` (le cadre commun des pages), `remy-ui.h`, `stage-fonts.h`, `mc6-feedback.h` (les mêmes fichiers que MFX). |
+| `voice/sources/voice-screen.lv2` | Descripteurs, préréglages et interface web **du build installé** (ils font foi) ; le `.so` y est compilé. |
+| `voice/sources/tools` | `check_ports.py`, `check_shared.sh`, `check_abi.sh`. |
+| `voice/sources/test` | Tests unitaires. |
+| `voice/sources/ancien-b9` | Ce qui restait du B9 et ne sert plus (générateur de bundle, ancienne police, ancien banc, descripteurs de Voice sans écran). |
+| `voice/bench` | Banc différentiel contre le B21 : `one.sh` (un scénario), `all.sh` (tout), `disk.sh` (fichier des favoris), `state.sh` (état du pedalboard), `gen_*.py` (les scénarios), `gen_fz.py` (sessions aléatoires). |
+| `voice/re` | Outils de lecture du binaire de référence. |
+| `voice/NOTES.md` | Le journal : ce que le B21 avait de plus, ce qui est vérifié, ce qui est reproduit sans être compris. |

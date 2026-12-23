@@ -23,9 +23,11 @@
 #define VS_PERIOD_S   0.040     /* 25 frames a second at most */
 #define VS_RATE_BPS   6000.0    /* bitmap bytes per second, sustained (TRIO's figure) */
 #define VS_BUCKET     1100.0    /* one full frame and a little more */
-#define VS_ANIM_S     0.080     /* the drawings move at 12.5 steps a second */
-#define VS_SLIDE_S    0.30      /* one effect slides out, the next slides in */
-#define VS_MOVE_S     0.12      /* while something moves, a new picture at most this often */
+#define VS_ANIM_S     0.080     /* the clock of what blinks: 12.5 steps a second */
+#define VS_CALM_S     0.30      /* after NAV has moved: page 1 at the slower pace for this long (left over, see vs_calm) */
+#define VS_MOVE_S     0.12      /* ...a new picture at most this often */
+#define VS_NAME_N     16        /* characters of a page name */
+#define VS_NAME_S     1.0       /* a page name stays up this long */
 #define VS_MSG_S      1.5       /* a banner (popup drawn by us) */
 #define VS_LIST_S     1.6       /* the program list stays up this long after the last turn */
 
@@ -46,6 +48,9 @@ typedef struct {
     int     band0;                       /* the band to resume from */
     double  since, tokens, move_since;
     uint32_t frames, sends, bytes, skipped;
+    /* the name Remy gave the page on the web, shown on a tab for a moment */
+    char    name[VS_NAME_N + 1];
+    double  name_t;
 } VsPage;
 
 typedef struct {
@@ -62,12 +67,10 @@ typedef struct {
        per effect, so coming back finds it where it was */
     int     sel[7];
     int     fx_seen;                     /* the effect last drawn */
-    int     slide_from, slide_dir;
-    double  slide_t;
+    double  calm_t;                      /* see vs_calm */
 
     /* page 2 */
     double  list_t;                      /* the program list is up */
-    int     prog_seen;
 
     /* a banner, drawn instead of the firmware's popup */
     char    msg_title[12], msg_body[16];
@@ -78,10 +81,7 @@ typedef struct {
     float   clk_last[6];
     uint8_t clk_have[6];
 
-    /* what the clicks toggle without a port of their own */
-    int     mute_foot;                   /* XOR with the MUTE port */
-    int     ab_req;                      /* A/B asked by a click */
-    int     save_req;                    /* SAVE asked by USER > held */
+    int     save_req;                    /* SAVE asked from the feet (SAVE TO, or a named slot of the favourites) */
     /* Which screen the two footswitches of the page serve. The Dwarf's
        footswitches belong to the PAGE, the widgets to a SUB-page: put
        both widgets on one page and the same two switches are under both
@@ -95,9 +95,6 @@ typedef struct {
     int     save_mode;
     int     save_pick;
     int     save_slot;
-
-    /* measures, for the bench */
-    double  render_us_max;
 } VoiceScreen;
 
 static inline int vs_page_visible(const VoiceScreen* s, int p)

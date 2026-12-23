@@ -414,7 +414,9 @@ static void ms_watch(MfxScreen* s, const Mfx* m, double dt, int fresh)
             s->name_t = MS_NAME_S;
         }
         /* a page that appears: one picture more (measured on the B77, not read in it) */
-        if (fresh) s->name_t = *m->port[P_PN_SHOW] > 0.5f ? MS_NAME_S + MS_PERIOD_S : 0.0;
+        if (fresh) s->name_t = MS_NAME_S + MS_PERIOD_S;
+        /* and never when the names are not asked for: turned off, a tab that is up goes at once */
+        if (!(*m->port[P_PN_SHOW] > 0.5f)) s->name_t = 0.0;
     }
 }
 
