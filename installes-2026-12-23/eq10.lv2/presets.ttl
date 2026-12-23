@@ -1,0 +1,213 @@
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix pset: <http://lv2plug.in/ns/ext/presets#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Starting points, not gospel. Every one of these is a taste judgement and
+# meant to be turned: load it, move the two encoders, then save your own.
+<http://moddevices.com/plugins/remy/eq10#plat>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Plat" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 0.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#guitare-acoustique>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Guitare acoustique" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -6.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value -4.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -2.5 ] ,
+        [ lv2:symbol "gain_5" ; pset:value -1.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value -2.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 1.5 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 2.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 1.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 2.8 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#guitare-anti-larsen>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Guitare anti-larsen" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -12.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value -9.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value -6.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value -1.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 0.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 2.0 ] ,
+        [ lv2:symbol "q_4" ; pset:value 2.0 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#percussion-caisse>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Percussion caisse" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value 4.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value 3.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value -2.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 3.0 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 3.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 1.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 2.0 ] ,
+        [ lv2:symbol "q_3" ; pset:value 2.0 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#voix>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Voix" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -9.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value -6.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -2.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value 2.5 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 3.0 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 2.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 1.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#voix-grave>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Voix grave" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -9.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value -4.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -2.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value -1.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value 3.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 3.5 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 2.5 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 1.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#micro-dynamique>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Micro dynamique" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -6.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -1.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value 2.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 3.0 ] ,
+        [ lv2:symbol "gain_9" ; pset:value 4.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value 3.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .
+
+<http://moddevices.com/plugins/remy/eq10#micro-statique>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:label "Micro statique" ;
+    lv2:port
+        [ lv2:symbol "gain_1" ; pset:value -6.0 ] ,
+        [ lv2:symbol "gain_2" ; pset:value -3.0 ] ,
+        [ lv2:symbol "gain_3" ; pset:value -1.0 ] ,
+        [ lv2:symbol "gain_4" ; pset:value -1.0 ] ,
+        [ lv2:symbol "gain_5" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_6" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_7" ; pset:value 1.0 ] ,
+        [ lv2:symbol "gain_8" ; pset:value 0.0 ] ,
+        [ lv2:symbol "gain_9" ; pset:value -2.0 ] ,
+        [ lv2:symbol "gain_10" ; pset:value -3.0 ] ,
+        [ lv2:symbol "q_1" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_2" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_3" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_4" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_5" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_6" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_7" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_8" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_9" ; pset:value 1.4 ] ,
+        [ lv2:symbol "q_10" ; pset:value 1.4 ] .

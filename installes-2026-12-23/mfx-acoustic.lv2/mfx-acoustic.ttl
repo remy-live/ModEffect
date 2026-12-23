@@ -1,0 +1,694 @@
+@prefix state: <http://lv2plug.in/ns/ext/state#> .
+@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
+@prefix hmi:   <http://moddevices.com/ns/hmi#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
+
+<http://remy-live.github.io/lv2/mfx-acoustic>
+    a lv2:Plugin , lv2:SimulatorPlugin ;
+    doap:name "MFX Acoustic" ;
+    doap:license <http://opensource.org/licenses/isc> ;
+    doap:maintainer [ foaf:name "Remy" ; foaf:homepage <https://github.com/remy-live> ] ;
+    mod:brand "Remy" ;
+    mod:label "MFX" ;
+    lv2:minorVersion 3 ;
+    lv2:microVersion 0 ;
+    lv2:optionalFeature lv2:hardRTCapable , hmi:WidgetControl ,
+        <http://kx.studio/ns/lv2ext/control-input-port-change-request> , ahw:WidgetDraw ;
+    lv2:requiredFeature urid:map ;
+    lv2:extensionData state:interface , hmi:PluginNotification , ahw:WidgetNotification ;
+    ahw:widget [ a ahw:Widget ; lv2:symbol "screen" ; lv2:name "MFX ACOUSTIC" ;
+                 ahw:fullscreen true ; ahw:pixelFormat ahw:Mono1 ] ;
+    rdfs:comment "Preamp, compressor, drive, octave, chorus, tremolo, delay and reverb for acoustic guitar, in one pedal walked from two footswitches. The same engine as MFX, voiced and ordered for an acoustic." ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ; lv2:symbol "in" ; lv2:name "In"
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ; lv2:symbol "out" ; lv2:name "Out"
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 2 ; lv2:symbol "nav" ; lv2:name "Nav" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Footswitch: a short press advances, a press held past half a second goes back one. On Delay or Trem, holding past Hold ms arms tap tempo, which Validate then takes. In the two-effect mode it switches its own effect."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 3 ; lv2:symbol "select" ; lv2:name "Select" ;
+        lv2:default 1 ; lv2:minimum 1 ; lv2:maximum 10 ;
+        lv2:portProperty lv2:integer ;
+        rdfs:comment "Encoder: points a position (1 drive, 2 fuzz, 3 chorus, 4 delay, 5 solo, 6 trem, 7 octave, 8 amp, 9 reverb, 10 tuner)."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 4 ; lv2:symbol "drive_on" ; lv2:name "Drive On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 5 ; lv2:symbol "fuzz_on" ; lv2:name "Fuzz On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI , lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ; lv2:symbol "chorus_on" ; lv2:name "Chorus On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ; lv2:symbol "delay_on" ; lv2:name "Delay On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 8 ; lv2:symbol "xfade" ; lv2:name "Crossfade" ;
+        lv2:default 500 ; lv2:minimum 0 ; lv2:maximum 2000 ;
+        units:unit units:ms ;
+        rdfs:comment "Transition time when fuzz, drive or chorus switches on or off."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 9 ; lv2:symbol "hold" ; lv2:name "Hold" ;
+        lv2:default 2000 ; lv2:minimum 500 ; lv2:maximum 4000 ;
+        units:unit units:ms ;
+        rdfs:comment "On Delay or Trem: how long Nav must be held to arm or disarm tap tempo."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 10 ; lv2:symbol "drive" ; lv2:name "Drive" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 11 ; lv2:symbol "drive_tone" ; lv2:name "Drive Tone" ;
+        lv2:default 5000 ; lv2:minimum 1500 ; lv2:maximum 8000 ;
+        units:unit units:hz ; lv2:portProperty pprops:logarithmic
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 12 ; lv2:symbol "drive_level" ; lv2:name "Drive Level" ;
+        lv2:default 0 ; lv2:minimum -24 ; lv2:maximum 12 ;
+        units:unit units:db
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 13 ; lv2:symbol "drive_type" ; lv2:name "Drive Type" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "CRUNCH" ; rdf:value 0 ] ,
+                       [ rdfs:label "TUBE" ; rdf:value 1 ]
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 14 ; lv2:symbol "fuzz" ; lv2:name "Fuzz" ;
+        lv2:default 0.6 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 15 ; lv2:symbol "fuzz_tone" ; lv2:name "Fuzz Tone" ;
+        lv2:default 4500 ; lv2:minimum 1500 ; lv2:maximum 8000 ;
+        units:unit units:hz ; lv2:portProperty pprops:notOnGUI , pprops:logarithmic
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 16 ; lv2:symbol "fuzz_level" ; lv2:name "Fuzz Level" ;
+        lv2:default 0 ; lv2:minimum -24 ; lv2:maximum 12 ;
+        units:unit units:db ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 17 ; lv2:symbol "chorus_rate" ; lv2:name "Chorus Rate" ;
+        lv2:default 0.4 ; lv2:minimum 0.05 ; lv2:maximum 8 ;
+        units:unit units:hz ; lv2:portProperty pprops:logarithmic
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 18 ; lv2:symbol "chorus_depth" ; lv2:name "Chorus Depth" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 19 ; lv2:symbol "chorus_mix" ; lv2:name "Chorus Mix" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 20 ; lv2:symbol "delay_time" ; lv2:name "Delay Time" ;
+        lv2:default 400 ; lv2:minimum 20 ; lv2:maximum 2000 ;
+        units:unit units:ms ;
+        rdfs:comment "The beat of the pedal: the delay time is this times its subdivision, the tremolo pulses this many times per beat. Adopted only when moved; two taps on Validate, once armed, can hold their own value in between (see delay_time_out)."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 21 ; lv2:symbol "delay_feedback" ; lv2:name "Delay Feedback" ;
+        lv2:default 0.4 ; lv2:minimum 0 ; lv2:maximum 0.95
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 22 ; lv2:symbol "delay_mix" ; lv2:name "Delay Mix" ;
+        lv2:default 0.4 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 23 ; lv2:symbol "delay_tail" ; lv2:name "Delay Tail" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 5000 ;
+        units:unit units:ms ;
+        rdfs:comment "Fade-out of the repeats when the delay is switched off. 0 = let them die on their own."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 24 ; lv2:symbol "gate" ; lv2:name "Gate" ;
+        lv2:default -80 ; lv2:minimum -90 ; lv2:maximum -30 ;
+        units:unit units:db ;
+        rdfs:comment "Noise gate threshold at the input. -90 = off."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 25 ; lv2:symbol "validate" ; lv2:name "Validate" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Footswitch: toggles whichever effect Nav currently points at. While tap tempo is armed, it is the tap button instead (first click, second click = tempo)."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 26 ; lv2:symbol "delay_time_out" ; lv2:name "Delay Time Out" ;
+        lv2:default 400 ; lv2:minimum 20 ; lv2:maximum 2000 ;
+        units:unit units:ms ;
+        rdfs:comment "The real tempo (delay time), including taps. Read-only; assign to a knob to see it."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 27 ; lv2:symbol "solo_on" ; lv2:name "Comp On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 28 ; lv2:symbol "solo_body" ; lv2:name "Comp Body" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 12 ;
+        units:unit units:db ;
+        rdfs:comment "Wide mid bump around 900 Hz."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 29 ; lv2:symbol "solo_sustain" ; lv2:name "Comp Sustain" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Compression amount: 0 = none, 1 = 4:1 with automatic makeup."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 30 ; lv2:symbol "solo_level" ; lv2:name "Comp Level" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 12 ;
+        units:unit units:db ;
+        rdfs:comment "Lift when Solo is on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 31 ; lv2:symbol "trem_on" ; lv2:name "Trem On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 32 ; lv2:symbol "trem_depth" ; lv2:name "Trem Depth" ;
+        lv2:default 0.6 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 33 ; lv2:symbol "trem_shape" ; lv2:name "Trem Shape" ;
+        lv2:default 0.3 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "0 = sine (soft), 1 = square (chopped)."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 34 ; lv2:symbol "trem_div" ; lv2:name "Trem Div" ;
+        lv2:default 2 ; lv2:minimum 1 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "1 PER BEAT" ; rdf:value 1 ] ,
+                       [ rdfs:label "2 PER BEAT" ; rdf:value 2 ] ,
+                       [ rdfs:label "4 PER BEAT" ; rdf:value 4 ] ;
+        rdfs:comment "Tremolo pulses per beat."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 35 ; lv2:symbol "enc1" ; lv2:name "Encoder 1" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Virtual encoder: the pointed effect's first parameter, read in detents (a slow click = one step, a flick = five)."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 36 ; lv2:symbol "enc2" ; lv2:name "Encoder 2" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Virtual encoder: the pointed effect's second parameter, read in detents (a slow click = one step, a flick = five)."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 37 ; lv2:symbol "enc3" ; lv2:name "Encoder 3" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Virtual encoder: the pointed effect's third parameter, read in detents (a slow click = one step, a flick = five)."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 38 ; lv2:symbol "delay_div" ; lv2:name "Delay Div" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "QUARTER" ; rdf:value 0 ] ,
+                       [ rdfs:label "DOTTED EIGHTH" ; rdf:value 1 ] ,
+                       [ rdfs:label "EIGHTH" ; rdf:value 2 ] ,
+                       [ rdfs:label "TRIPLET" ; rdf:value 3 ] ,
+                       [ rdfs:label "SIXTEENTH" ; rdf:value 4 ] ;
+        rdfs:comment "Delay time as a subdivision of the beat."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 39 ; lv2:symbol "delay_tone" ; lv2:name "Delay Tone" ;
+        lv2:default 3500 ; lv2:minimum 800 ; lv2:maximum 12000 ;
+        units:unit units:hz ; lv2:portProperty pprops:logarithmic ;
+        rdfs:comment "Tone of the repeats: low is a dark tape echo, high a clean digital one."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 40 ; lv2:symbol "drive_menu" ; lv2:name "Drive Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 5 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "LIGHT CRUNCH" ; rdf:value 1 ] ,
+                       [ rdfs:label "BLUES" ; rdf:value 2 ] ,
+                       [ rdfs:label "PUSHED TUBE" ; rdf:value 3 ] ,
+                       [ rdfs:label "ROCK" ; rdf:value 4 ] ,
+                       [ rdfs:label "ALMOST CLEAN" ; rdf:value 5 ] ;
+        rdfs:comment "Sound list for drive: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 41 ; lv2:symbol "fuzz_menu" ; lv2:name "Fuzz Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty pprops:notOnGUI , lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "WOOLLY VINTAGE" ; rdf:value 1 ] ,
+                       [ rdfs:label "WALL" ; rdf:value 2 ] ,
+                       [ rdfs:label "VELCRO" ; rdf:value 3 ] ,
+                       [ rdfs:label "SOFT FUZZ" ; rdf:value 4 ] ;
+        rdfs:comment "Sound list for fuzz: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 42 ; lv2:symbol "chorus_menu" ; lv2:name "Chorus Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "SUBTLE DOUBLING" ; rdf:value 1 ] ,
+                       [ rdfs:label "80S CHORUS" ; rdf:value 2 ] ,
+                       [ rdfs:label "THICK" ; rdf:value 3 ] ,
+                       [ rdfs:label "GENTLE MOVEMENT" ; rdf:value 4 ] ;
+        rdfs:comment "Sound list for chorus: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 43 ; lv2:symbol "delay_menu" ; lv2:name "Delay Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 5 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "SLAPBACK" ; rdf:value 1 ] ,
+                       [ rdfs:label "RHYTHMIC EIGHTH" ; rdf:value 2 ] ,
+                       [ rdfs:label "DOTTED EIGHTH" ; rdf:value 3 ] ,
+                       [ rdfs:label "AMBIENT LONG" ; rdf:value 4 ] ,
+                       [ rdfs:label "DARK TAPE ECHO" ; rdf:value 5 ] ;
+        rdfs:comment "Sound list for delay: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 44 ; lv2:symbol "solo_menu" ; lv2:name "Comp Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "SUSTAINED LEAD" ; rdf:value 1 ] ,
+                       [ rdfs:label "CLEAN BOOST" ; rdf:value 2 ] ,
+                       [ rdfs:label "BIG BODY" ; rdf:value 3 ] ,
+                       [ rdfs:label "HEAVY COMPRESSION" ; rdf:value 4 ] ;
+        rdfs:comment "Sound list for solo: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 45 ; lv2:symbol "trem_menu" ; lv2:name "Trem Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "SLOW SINE" ; rdf:value 1 ] ,
+                       [ rdfs:label "SQUARE EIGHTHS" ; rdf:value 2 ] ,
+                       [ rdfs:label "CHOPPY RHYTHM" ; rdf:value 3 ] ,
+                       [ rdfs:label "FAST VIBRATO" ; rdf:value 4 ] ;
+        rdfs:comment "Sound list for trem: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 46 ; lv2:symbol "delay_wow" ; lv2:name "Delay Wow" ;
+        lv2:default 0.15 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Tape wow and flutter on the repeats. 0 = digital, steady."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 47 ; lv2:symbol "pair_mode" ; lv2:name "Pair Mode" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Contact, for an encoder or a spare footswitch: ANY change opens the two-effect mode (navigate, lay one down with Validate, then the second) or closes it."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 48 ; lv2:symbol "tuner_ref" ; lv2:name "Tuner Ref A" ;
+        lv2:default 440 ; lv2:minimum 415 ; lv2:maximum 466 ;
+        units:unit units:hz ;
+        rdfs:comment "Reference pitch of the tuner."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 49 ; lv2:symbol "octave_on" ; lv2:name "Octave On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 50 ; lv2:symbol "octave_mix" ; lv2:name "Octave Mix" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 51 ; lv2:symbol "octave_tone" ; lv2:name "Octave Tone" ;
+        lv2:default 1200 ; lv2:minimum 300 ; lv2:maximum 6000 ;
+        units:unit units:hz ; lv2:portProperty pprops:logarithmic ;
+        rdfs:comment "Tone of the octave voice."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 52 ; lv2:symbol "octave_split" ; lv2:name "Octave Split" ;
+        lv2:default 500 ; lv2:minimum 100 ; lv2:maximum 1200 ;
+        units:unit units:hz ; lv2:portProperty pprops:logarithmic ;
+        rdfs:comment "Only what is below this gets octaved; the exact complement passes untouched."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 53 ; lv2:symbol "octave_menu" ; lv2:name "Octave Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint
+                       [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "DOUBLED BASS" ; rdf:value 1 ] ,
+                       [ rdfs:label "BASS ONLY" ; rdf:value 2 ] ,
+                       [ rdfs:label "BIG DRUM" ; rdf:value 3 ] ,
+                       [ rdfs:label "SUBTLE SUB" ; rdf:value 4 ] ;
+        rdfs:comment "Sound list for octave: picking an entry sets its three parameters and nothing else. Turning a knob by hand returns it to MANUAL."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 54 ; lv2:symbol "cpu_us" ; lv2:name "CPU us" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 20000 ;
+        units:unit units:ms ;
+        rdfs:comment "Microseconds actually spent inside run() for one block, smoothed over about fifty blocks. Read-only. A control output cannot be shown by a modgui widget (mod-ui indexes only the control inputs), so use CPU Show to read it on the machine."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 55 ; lv2:symbol "cpu_show" ; lv2:name "CPU Show" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+        rdfs:comment "Puts the cost on the three encoders from anywhere. The tuner slot does it too, with no port to connect: point it and do not launch the tuner. Shows: microseconds, the share of one block in percent, and the block size. Turn it off to get the effect parameters back."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 56 ; lv2:symbol "amp_on" ; lv2:name "Preamp On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 57 ; lv2:symbol "amp_gain" ; lv2:name "Preamp Gain" ;
+        lv2:default 0.35 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 58 ; lv2:symbol "amp_mid" ; lv2:name "Preamp Mid" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "The control that changes an amp's character most, and what separates the two voicings."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 59 ; lv2:symbol "amp_level" ; lv2:name "Preamp Level" ;
+        lv2:default 0 ; lv2:minimum -24 ; lv2:maximum 12 ; units:unit units:db
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 60 ; lv2:symbol "amp_bass" ; lv2:name "Preamp Bass" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 61 ; lv2:symbol "amp_treble" ; lv2:name "Preamp Treble" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 62 ; lv2:symbol "amp_presence" ; lv2:name "Preamp Presence" ;
+        lv2:default 0.4 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 63 ; lv2:symbol "amp_voice" ; lv2:name "Preamp Voice" ;
+        lv2:default 13 ; lv2:minimum 13 ; lv2:maximum 15 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "PIEZO" ; rdf:value 13 ] ,
+                       [ rdfs:label "ANTIFB" ; rdf:value 14 ] ,
+                       [ rdfs:label "BODY" ; rdf:value 15 ] ;
+        rdfs:comment "Read-only in practice: the foot changes the amp (hold Validate on the amp slot, then click). Each amp keeps its own six settings."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 64 ; lv2:symbol "amp_cab" ; lv2:name "Preamp Cab" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty pprops:notOnGUI , lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "4X10" ; rdf:value 0 ] ,
+                       [ rdfs:label "4X12" ; rdf:value 1 ] ,
+                       [ rdfs:label "1X12" ; rdf:value 2 ] ,
+                       [ rdfs:label "2X12" ; rdf:value 3 ] ,
+                       [ rdfs:label "OFF" ; rdf:value 4 ]
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 65 ; lv2:symbol "amp_master" ; lv2:name "Preamp Master" ;
+        lv2:default 0.75 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "The output stage. Gain against master is what edge of breakup really is."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 66 ; lv2:symbol "amp_bright" ; lv2:name "Preamp Bright" ;
+        lv2:default 0.55 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "The bright cap: what makes a blackface sparkle at low volume." ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 67 ; lv2:symbol "enc4" ; lv2:name "Encoder 4" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Page 2: encoder 4 picks one of the pointed effect's extra settings, encoder 5 sets it, encoder 6 takes that effect in or out of the chain. Where a slot has no extra setting, 4 and 5 name an effect and show or hide it instead."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 68 ; lv2:symbol "enc5" ; lv2:name "Encoder 5" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Page 2 of the encoders."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 69 ; lv2:symbol "enc6" ; lv2:name "Encoder 6" ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Page 2 of the encoders."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 70 ; lv2:symbol "amp_gate" ; lv2:name "Preamp Gate" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by amp_gate_db in BUILD47 (0..1 showed no threshold). Kept so saved pedalboards load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 71 ; lv2:symbol "drive_gate" ; lv2:name "Drive Gate" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by drive_gate_db in BUILD47 (0..1 showed no threshold). Kept so saved pedalboards load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 72 ; lv2:symbol "fuzz_gate" ; lv2:name "Fuzz Gate" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by fuzz_gate_db in BUILD47 (0..1 showed no threshold). Kept so saved pedalboards load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 73 ; lv2:symbol "reverb_on" ; lv2:name "Reverb On" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 74 ; lv2:symbol "reverb_decay" ; lv2:name "Reverb Decay" ;
+        lv2:default 0.55 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 75 ; lv2:symbol "reverb_damping" ; lv2:name "Reverb Damping" ;
+        lv2:default 0.4 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 76 ; lv2:symbol "reverb_mix" ; lv2:name "Reverb Mix" ;
+        lv2:default 0.3 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 77 ; lv2:symbol "reverb_ratio" ; lv2:name "Reverb Ratio" ;
+        lv2:default 2 ; lv2:minimum 0.5 ; lv2:maximum 2 ;
+        rdfs:comment "Pitch ratio of the shimmer: 2 climbs an octave on each pass."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 78 ; lv2:symbol "reverb_tone" ; lv2:name "Reverb Tone" ;
+        lv2:default 0.6 ; lv2:minimum 0 ; lv2:maximum 1
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 79 ; lv2:symbol "reverb_shimmer" ; lv2:name "Reverb Shimmer" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "A pitched copy of the tail added to the output, never fed back, so it cannot hum. 0 = a plain reverb."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 80 ; lv2:symbol "reverb_menu" ; lv2:name "Reverb Menu" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 6 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "MANUAL" ; rdf:value 0 ] ,
+                       [ rdfs:label "ROOM" ; rdf:value 1 ] ,
+                       [ rdfs:label "HALL" ; rdf:value 2 ] ,
+                       [ rdfs:label "PLATE" ; rdf:value 3 ] ,
+                       [ rdfs:label "AMBIENT" ; rdf:value 4 ] ,
+                       [ rdfs:label "CATHEDRAL" ; rdf:value 5 ] ,
+                       [ rdfs:label "PAD" ; rdf:value 6 ] ;
+        rdfs:comment "The reverb's sound list: sets decay, damping, mix and tone. Never the shimmer."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 81 ; lv2:symbol "reverb_level" ; lv2:name "Reverb Level" ;
+        lv2:default 0 ; lv2:minimum -24 ; lv2:maximum 12 ; units:unit units:db ;
+        rdfs:comment "The reverb's own gain."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 82 ; lv2:symbol "chain_drive" ; lv2:name "Drive Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 83 ; lv2:symbol "chain_fuzz" ; lv2:name "Fuzz Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 84 ; lv2:symbol "chain_chorus" ; lv2:name "Chorus Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 85 ; lv2:symbol "chain_delay" ; lv2:name "Delay Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 86 ; lv2:symbol "chain_solo" ; lv2:name "Comp Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 87 ; lv2:symbol "chain_trem" ; lv2:name "Trem Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 88 ; lv2:symbol "chain_octave" ; lv2:name "Octave Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 89 ; lv2:symbol "chain_amp" ; lv2:name "Ampli Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 90 ; lv2:symbol "chain_reverb" ; lv2:name "Reverb Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ACTIVE" ; rdf:value 0 ] ,
+                       [ rdfs:label "HIDDEN" ; rdf:value 1 ] ,
+                       [ rdfs:label "REMOVED" ; rdf:value 2 ] ;
+        lv2:portProperty pprops:notOnGUI ;
+        rdfs:comment "Superseded by chain_on_* in BUILD38; kept so saved pedalboards still load. Not read."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 91 ; lv2:symbol "chain_on_drive" ; lv2:name "Drive In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 92 ; lv2:symbol "chain_on_fuzz" ; lv2:name "Fuzz In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty pprops:notOnGUI , lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 93 ; lv2:symbol "chain_on_chorus" ; lv2:name "Chorus In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 94 ; lv2:symbol "chain_on_delay" ; lv2:name "Delay In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 95 ; lv2:symbol "chain_on_solo" ; lv2:name "Comp In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 96 ; lv2:symbol "chain_on_trem" ; lv2:name "Trem In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 97 ; lv2:symbol "chain_on_octave" ; lv2:name "Octave In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 98 ; lv2:symbol "chain_on_amp" ; lv2:name "Ampli In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 99 ; lv2:symbol "chain_on_reverb" ; lv2:name "Reverb In Chain" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "A push button, like the ON buttons: each press takes the effect out of the chain (it costs nothing and the cursor skips it) or puts it back. The plugin holds the state."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 100 ; lv2:symbol "drive_gate_db" ; lv2:name "Drive Gate dB" ;
+        lv2:default -80 ; lv2:minimum -80 ; lv2:maximum -20 ; units:unit units:db ;
+        rdfs:comment "Noise gate threshold in dB. -80 is OFF. It listens before the gain and acts after it, so the hiss a pushed sound makes is never taken for playing."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 101 ; lv2:symbol "fuzz_gate_db" ; lv2:name "Fuzz Gate dB" ;
+        lv2:default -80 ; lv2:minimum -80 ; lv2:maximum -20 ; units:unit units:db ;
+        rdfs:comment "Noise gate threshold in dB. -80 is OFF. It listens before the gain and acts after it, so the hiss a pushed sound makes is never taken for playing." ;
+        lv2:portProperty pprops:notOnGUI
+    
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 102 ; lv2:symbol "amp_gate_db" ; lv2:name "Preamp Gate dB" ;
+        lv2:default -80 ; lv2:minimum -80 ; lv2:maximum -20 ; units:unit units:db ;
+        rdfs:comment "Noise gate threshold in dB. -80 is OFF. It listens before the gain and acts after it, so the hiss a pushed sound makes is never taken for playing."
+    ] .

@@ -1,0 +1,97 @@
+<div class="mod-pedal dwt-pedal {{{cns}}}-pedal">
+    <div mod-role="drag-handle" class="mod-drag-handle"></div>
+
+    <div class="dwt-face {{{cns}}}-face">
+
+        <div class="dwt-head {{{cns}}}-head">
+            <div class="dwt-brand {{{cns}}}-brand">REMY</div>
+            <div class="dwt-title {{{cns}}}-title">TUNER DUO B5</div>
+        </div>
+
+        <div class="dwt-display dwt-idle {{{cns}}}-display" mod-role="dwt-display">
+            <div class="dwt-mute-badge {{{cns}}}-mute-badge" mod-role="dwt-mute">MUTE</div>
+
+            <div class="dwt-note-row {{{cns}}}-note-row">
+                <span class="dwt-note {{{cns}}}-note" mod-role="dwt-note">--</span>
+                <span class="dwt-octave {{{cns}}}-octave" mod-role="dwt-octave"></span>
+            </div>
+
+            <div class="dwt-scale {{{cns}}}-scale">
+                <div class="dwt-zone {{{cns}}}-zone"></div>
+                <div class="dwt-tick dwt-tick-l3 {{{cns}}}-tick"></div>
+                <div class="dwt-tick dwt-tick-l2 {{{cns}}}-tick"></div>
+                <div class="dwt-tick dwt-tick-l1 {{{cns}}}-tick"></div>
+                <div class="dwt-tick dwt-tick-c {{{cns}}}-tick"></div>
+                <div class="dwt-tick dwt-tick-r1 {{{cns}}}-tick"></div>
+                <div class="dwt-tick dwt-tick-r2 {{{cns}}}-tick"></div>
+                <div class="dwt-tick dwt-tick-r3 {{{cns}}}-tick"></div>
+                <div class="dwt-needle {{{cns}}}-needle" mod-role="dwt-needle"></div>
+            </div>
+            <div class="dwt-scale-labels {{{cns}}}-scale-labels">
+                <span class="dwt-lbl-flat {{{cns}}}-lbl">-50</span>
+                <span class="dwt-lbl-mid {{{cns}}}-lbl">0</span>
+                <span class="dwt-lbl-sharp {{{cns}}}-lbl">+50</span>
+            </div>
+
+            <div class="dwt-readout {{{cns}}}-readout">
+                <span class="dwt-cents {{{cns}}}-cents" mod-role="dwt-cents">--</span>
+                <span class="dwt-freq {{{cns}}}-freq" mod-role="dwt-freq">-- Hz</span>
+            </div>
+        </div>
+
+        <div class="dwt-controls {{{cns}}}-controls">
+            <div class="dwt-ctl dwt-ctl-ref {{{cns}}}-ctl">
+                <div class="dwt-ctl-title {{{cns}}}-ctl-title">REF A</div>
+                <div class="dwt-knob {{{cns}}}-knob"
+                     mod-role="input-control-port" mod-port-symbol="ref_a"
+                     mod-widget-rotation="270">
+                    <div class="dwt-knob-pointer {{{cns}}}-knob-pointer"></div>
+                </div>
+                <div class="dwt-ctl-value {{{cns}}}-ctl-value"
+                     mod-role="input-control-value" mod-port-symbol="ref_a">440</div>
+            </div>
+
+            <div class="dwt-ctl dwt-ctl-look {{{cns}}}-ctl">
+                <div class="dwt-ctl-title {{{cns}}}-ctl-title">LOOK</div>
+                <select class="dwt-select {{{cns}}}-select"
+                        mod-role="input-control-port" mod-port-symbol="look"
+                        mod-widget="select">
+                    <option value="0">Arrows</option>
+                    <option value="1">Needle</option>
+                    <option value="2">Strobe</option>
+                    <option value="3">Numbers</option>
+                    <option value="4">Note only</option>
+                </select>
+            </div>
+
+            <div class="dwt-ctl dwt-ctl-cut {{{cns}}}-ctl">
+                <div class="dwt-ctl-title {{{cns}}}-ctl-title">CUT SOUND</div>
+                <div class="dwt-switch {{{cns}}}-switch"
+                     mod-role="input-control-port" mod-port-symbol="mute"
+                     mod-widget="switch">
+                    <div class="dwt-switch-knob {{{cns}}}-switch-knob"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="dwt-foot {{{cns}}}-foot">
+            <div class="dwt-light {{{cns}}}-light" mod-role="bypass-light"></div>
+            <div class="dwt-stomp {{{cns}}}-stomp" mod-role="bypass"></div>
+        </div>
+    </div>
+
+    <div class="mod-pedal-input">
+        {{#effect.ports.audio.input}}
+        <div class="mod-input mod-input-disconnected" title="{{name}}" mod-role="input-audio-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+        {{/effect.ports.audio.input}}
+    </div>
+    <div class="mod-pedal-output">
+        {{#effect.ports.audio.output}}
+        <div class="mod-output mod-output-disconnected" title="{{name}}" mod-role="output-audio-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+        {{/effect.ports.audio.output}}
+    </div>
+</div>

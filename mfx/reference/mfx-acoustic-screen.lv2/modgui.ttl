@@ -1,0 +1,16 @@
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+
+<http://remy-live.github.io/lv2/mfx-acoustic-screen>
+    modgui:gui [
+        modgui:resourcesDirectory <modgui> ;
+        modgui:iconTemplate <modgui/icon.html> ;
+        modgui:settingsTemplate <modgui/settings.html> ;
+        modgui:stylesheet <modgui/style.css> ;
+        modgui:javascript <modgui/script.js> ;
+        modgui:monitoredOutputs [ lv2:symbol "scr00" ] , [ lv2:symbol "scr01" ] , [ lv2:symbol "scr02" ] , [ lv2:symbol "scr03" ] , [ lv2:symbol "scr04" ] , [ lv2:symbol "scr05" ] , [ lv2:symbol "scr06" ] , [ lv2:symbol "scr07" ] , [ lv2:symbol "scr08" ] , [ lv2:symbol "scr09" ] , [ lv2:symbol "scr10" ] , [ lv2:symbol "scr11" ] , [ lv2:symbol "scr12" ] , [ lv2:symbol "scr13" ] , [ lv2:symbol "scr14" ] , [ lv2:symbol "scr15" ] , [ lv2:symbol "scr16" ] , [ lv2:symbol "scr17" ] , [ lv2:symbol "scr18" ] , [ lv2:symbol "scr19" ] , [ lv2:symbol "scr20" ] , [ lv2:symbol "scr21" ] , [ lv2:symbol "scr22" ] , [ lv2:symbol "scr23" ] , [ lv2:symbol "scr24" ] , [ lv2:symbol "scr25" ] , [ lv2:symbol "scr26" ] , [ lv2:symbol "scr27" ] , [ lv2:symbol "scr28" ] , [ lv2:symbol "scr29" ] , [ lv2:symbol "scr30" ] , [ lv2:symbol "scr31" ] , [ lv2:symbol "mc_diag" ] ;
+        modgui:screenshot <modgui/screenshot.png> ;
+        modgui:thumbnail <modgui/thumbnail.png> ;
+        modgui:brand "Remy" ;
+        modgui:label "MFXA SCR"
+    ] .

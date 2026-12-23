@@ -1,0 +1,20 @@
+@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+
+<http://moddevices.com/plugins/remy/finisher>
+    a lv2:Plugin ;
+    lv2:binary <finisher.so> ;
+    rdfs:seeAlso <finisher.ttl> ;
+    modgui:gui [
+        modgui:resourcesDirectory <modgui> ;
+        modgui:iconTemplate <modgui/icon-finisher.html> ;
+        modgui:settingsTemplate <modgui/settings-finisher.html> ;
+        modgui:stylesheet <modgui/stylesheet-finisher.css> ;
+        modgui:javascript <modgui/finisher.js> ;
+        modgui:screenshot <modgui/screenshot-finisher.png> ;
+        modgui:thumbnail <modgui/thumbnail-finisher.png> ;
+        modgui:brand "Remy" ;
+        modgui:label "FINISHER" ;
+        modgui:monitoredOutputs [ lv2:symbol "gr" ] , [ lv2:symbol "favstate" ] ;
+    ] .

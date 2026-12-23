@@ -1,0 +1,511 @@
+/* Voice — web UI.
+ *
+ * Drawn in the same family as FADE beside it: dark, narrow, real knobs
+ * with a coloured pointer, no images. Third shape of this pedal - the
+ * first was a 960-pixel mixing desk, the second a 720-pixel strip of
+ * toggle switches; both were dashboards. This one is 480 wide and
+ * answers two questions: what am I playing, and what is on.
+ *
+ * Every class carries {{{cns}}}, written plainly with no escaping, or
+ * mustache substitutes nothing and the whole sheet applies to no element.
+ *
+ * The height is only ever set from a measurement: make_screenshot.js
+ * refuses to write an image that overflows the pedal, says by how many
+ * pixels, and refuses one where two pieces of text sit on each other.
+ */
+
+.mod-pedal-voice{{{cns}}} {
+    position: relative;
+    width: 480px;
+    height: 372px;
+    box-sizing: border-box;
+    border-radius: 12px;
+    background:
+        radial-gradient(120% 80% at 50% -10%, rgba(90,190,220,.16) 0%, rgba(0,0,0,0) 60%),
+        linear-gradient(165deg, #33404e 0%, #1e252e 55%, #131920 100%);
+    border: 1px solid #0b0e12;
+    box-shadow:
+        inset 0 1px 0 rgba(255,255,255,.12),
+        inset 0 -18px 26px rgba(0,0,0,.35),
+        0 4px 12px rgba(0,0,0,.55);
+    font-family: Helvetica, Arial, sans-serif;
+    color: #d6e2ee;
+    /* NO overflow: hidden here, ever. The jacks are positioned OUTSIDE
+       the panel on purpose - that is where a cable goes - so clipping
+       the box deletes the sockets and with them any way of patching the
+       plugin in. */
+    overflow: visible;
+}
+
+.mod-pedal-voice{{{cns}}} .mod-drag-handle {
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 44px;
+    cursor: move;
+}
+
+/* ---------- header ---------- */
+
+.voice-head{{{cns}}} {
+    /* left and right rather than a width: absolute positioning measures
+       from the padding box, so a width equal to the pedal's own overflows
+       it by the border */
+    position: absolute; top: 9px; left: 0; right: 0;
+    text-align: center;
+}
+.voice-brand{{{cns}}} {
+    display: block;
+    font-size: 9px; letter-spacing: 4px; color: #62788c;
+}
+.voice-name{{{cns}}} {
+    display: block; margin-top: 1px;
+    font-size: 21px; font-weight: bold; letter-spacing: 3px; color: #eef5fb;
+    text-shadow: 0 1px 2px rgba(0,0,0,.6);
+}
+/* The build number of the INTERFACE, which the browser caches hard: a
+   version judged from a stale template is a version nobody was running. */
+.voice-build{{{cns}}} {
+    position: absolute; top: 12px; left: 14px;
+    font-size: 7.5px; letter-spacing: 1px; color: #4b5a68;
+}
+.voice-light{{{cns}}} {
+    position: absolute; top: 14px; right: 16px;
+    width: 8px; height: 8px; border-radius: 50%;
+    background: #2c3742;
+    box-shadow: inset 0 0 2px #000;
+}
+/* "on" arrives when the plugin is RUNNING, not when it is bypassed. */
+.voice-light{{{cns}}}.on {
+    background: #4ce3a0;
+    box-shadow: 0 0 8px #4ce3a0;
+}
+
+/* ---------- what am I playing: the display ---------- */
+
+.voice-prog{{{cns}}} {
+    position: absolute; top: 50px; left: 14px; width: 452px; height: 30px;
+    display: flex; align-items: center; gap: 6px;
+}
+.voice-prog-nav{{{cns}}} {
+    flex: 0 0 22px; height: 24px; line-height: 24px; text-align: center;
+    border-radius: 5px; cursor: pointer;
+    font-size: 10px; color: #c9d7e4;
+    background: linear-gradient(180deg, #4a5866 0%, #2a333d 100%);
+    border: 1px solid #0e131a;
+    box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14);
+    user-select: none;
+}
+.voice-prog-nav{{{cns}}}:hover { filter: brightness(1.2); }
+/* The display: the one thing on the pedal that is lit from behind. */
+.voice-prog-box{{{cns}}} {
+    flex: 1; min-width: 0; height: 28px;
+    display: flex; align-items: center;
+    padding: 0 10px; border-radius: 5px;
+    background: #0d1218;
+    border: 1px solid #0a0e13;
+    box-shadow: inset 0 1px 4px rgba(0,0,0,.9), 0 0 0 1px rgba(127,230,204,.08);
+}
+.voice-prog-value{{{cns}}} {
+    font-size: 15px; font-weight: bold; letter-spacing: 2.5px; color: #7fe6cc;
+    text-shadow: 0 0 6px rgba(127,230,204,.55);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    text-transform: uppercase;
+}
+
+/* ---------- the favourites ----------
+   The list mod-ui cannot draw: its PROGRAM menu reads the descriptor,
+   which says USER 1 to USER 6 and can say nothing else, because the
+   names are typed after the plugin was built. So the page keeps its own
+   list, and the plugin sends the six names back one per second. */
+
+.voice-fav-btn{{{cns}}} {
+    flex: 0 0 92px; height: 24px; line-height: 24px; text-align: center;
+    border-radius: 5px; cursor: pointer;
+    font-size: 9px; font-weight: bold; letter-spacing: 1.5px; color: #d7e2ee;
+    background: linear-gradient(180deg, #4a5866 0%, #2a333d 100%);
+    border: 1px solid #0e131a;
+    box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14);
+    white-space: nowrap; overflow: hidden;
+    user-select: none;
+}
+.voice-fav-btn{{{cns}}}:hover { filter: brightness(1.15); }
+
+/* The panel is opened by its checkbox and nothing else - no script, no
+   binding, so it works in the pedalboard where mod-ui copies the icon and
+   every handler the script attached goes with the copy. */
+.voice-fav-open{{{cns}}} { position: absolute; opacity: 0; pointer-events: none; }
+.voice-fav-open{{{cns}}}:checked ~ .voice-fav-panel{{{cns}}} { display: block; }
+
+.voice-fav-panel{{{cns}}} {
+    display: none;
+    position: absolute; z-index: 20; left: 28px; top: 32px;
+    width: 268px; padding: 8px 10px 6px;
+    border-radius: 8px;
+    background: #10151c;
+    border: 1px solid rgba(255,255,255,.18);
+    box-shadow: 0 8px 18px rgba(0,0,0,.65);
+}
+.voice-fav-head{{{cns}}} {
+    font-size: 9px; letter-spacing: 2px; color: #8fa6ba; margin-bottom: 5px;
+}
+.voice-fav-row{{{cns}}} {
+    display: flex; align-items: center; gap: 6px; margin-bottom: 4px;
+}
+/* The radio is the thing that is really clicked - a form control keeps
+   its own state - and the label beside it is what the eye sees. */
+.voice-fav-pick{{{cns}}} { position: absolute; opacity: 0; pointer-events: none; }
+.voice-fav-label{{{cns}}} {
+    flex: 1; min-width: 0;
+    padding: 3px 7px; border-radius: 4px; cursor: pointer;
+    font-size: 12px; font-weight: 600; letter-spacing: 1px; color: #7fe3c4;
+    background: #1d232c;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.7);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    user-select: none;
+}
+.voice-fav-label{{{cns}}}:hover { color: #10251c; background: #7fe3c4; }
+.voice-fav-label{{{cns}}}.vide { color: #6b7c8d; }
+.voice-fav-label{{{cns}}}.actif {
+    color: #10251c; background: linear-gradient(180deg, #7ff0b4 0%, #35b378 100%);
+}
+/* Throwing a favourite away. The checkbox is hidden and is the thing
+   actually clicked, and the cross beside it is what the eye sees. Ticked
+   means ARMED: it goes red and says SUR ?, and the click that unticks it
+   is the confirmation. Three seconds and the clock puts it back. */
+.voice-fav-del{{{cns}}} { position: absolute; opacity: 0; pointer-events: none; }
+.voice-fav-x{{{cns}}} {
+    flex: 0 0 auto; min-width: 18px; text-align: center;
+    padding: 3px 5px; border-radius: 4px; cursor: pointer;
+    font-size: 10px; font-weight: 700; letter-spacing: 1px;
+    color: #8d99a6; background: #1d232c;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.7);
+    user-select: none;
+}
+.voice-fav-x{{{cns}}}:hover { color: #fff; background: #b8434a; }
+.voice-fav-x{{{cns}}}.arme {
+    color: #fff; background: linear-gradient(180deg, #e2626a 0%, #a32b33 100%);
+    box-shadow: 0 0 0 1px rgba(255,120,130,.6);
+}
+/* The boxes a name is typed into. One per slot and no more: two boxes for
+   the same name would each read the other as a change and fight over it,
+   so they live in the settings panel and the pedal only shows the list. */
+.voice-fav-name{{{cns}}} {
+    width: 96px;
+    background: #2a333e; color: #e9f0f7;
+    border: 1px solid rgba(255,255,255,.16); border-radius: 4px;
+    padding: 2px 6px; font-size: 11px; letter-spacing: 1px;
+    font-family: inherit; text-transform: uppercase;
+}
+.voice-fav-name{{{cns}}}::placeholder { color: #6b7c8d; text-transform: none; }
+.voice-fav-note{{{cns}}} {
+    margin-top: 5px; font-size: 8px; line-height: 1.5; color: #7c8b9b;
+}
+/* The ports the names travel on carry no widget: they are written a
+   character at a time by the script, and there is nothing to turn. */
+.voice-wire{{{cns}}} { display: none; }
+
+/* ---------- two thin meters under the display ---------- */
+
+.voice-meters{{{cns}}} {
+    position: absolute; top: 86px; left: 14px; width: 452px; height: 10px;
+    display: flex; align-items: center; gap: 6px;
+}
+.voice-meter-cap{{{cns}}} {
+    flex: 0 0 24px; font-size: 7.5px; letter-spacing: 1px; color: #62788c;
+    text-align: right;
+}
+.voice-meter-bar{{{cns}}} {
+    flex: 1; height: 5px; border-radius: 3px;
+    background: #0d1218;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.85);
+    overflow: hidden;
+}
+.voice-meter-fill{{{cns}}} {
+    height: 5px; width: 0%;
+    background: linear-gradient(90deg, #2f7fbf 0%, #4cd0b4 100%);
+    box-shadow: 0 0 6px rgba(76,208,180,.45);
+    transition: width .08s linear;
+}
+
+/* ---------- what is on: thirteen lamps ----------
+   The lamp IS the switch - mod-ui's switchWidget sets .on and .off on
+   it and a click flips the port. Lit green is on. The cell round it
+   carries the states the switch alone cannot say. */
+
+.voice-chain{{{cns}}} {
+    position: absolute; top: 104px; left: 14px; width: 452px; height: 34px;
+    display: flex; justify-content: space-between; align-items: flex-start;
+}
+.voice-cell{{{cns}}} {
+    position: relative;
+    width: 33px; height: 32px; border-radius: 5px;
+    display: flex; flex-direction: column; align-items: center;
+    padding-top: 4px; box-sizing: border-box;
+    border: 1px solid transparent;
+    transition: opacity .12s ease;
+}
+.voice-cell-sw{{{cns}}} {
+    width: 11px; height: 11px; border-radius: 50%; cursor: pointer;
+    background: #2c3742;
+    box-shadow: inset 0 0 2px #000;
+    transition: background .12s ease, box-shadow .12s ease;
+}
+.voice-cell-sw{{{cns}}}.on {
+    background: #4ce3a0;
+    box-shadow: 0 0 7px rgba(76,227,160,.85);
+}
+.voice-cell-name{{{cns}}} {
+    margin-top: 4px;
+    font-size: 6.5px; letter-spacing: .3px; color: #6f8598;
+    white-space: nowrap;
+}
+.voice-cell{{{cns}}}.actif .voice-cell-name{{{cns}}} { color: #a9c3d4; }
+/* Not fitted: the block is not computed, so it is not greyed out as a
+   decoration - it is not there. The lamp stays clickable, because
+   finding it disabled with no reason given is how an hour goes. */
+.voice-cell{{{cns}}}.horsjeu { opacity: .33; }
+.voice-cell{{{cns}}}.horsjeu .voice-cell-name{{{cns}}} { text-decoration: line-through; }
+/* Locked: this block is not following the favourites. */
+.voice-cell{{{cns}}}.verrou::after {
+    content: ""; position: absolute; top: 2px; right: 3px;
+    width: 4px; height: 4px; border-radius: 50%;
+    background: #f2c94c;
+    box-shadow: 0 0 4px rgba(242,201,76,.8);
+}
+/* Starved: computed, switched on, lamp lit - and the FX master is not
+   sending it anything. Nothing else on this pedal looks like this,
+   because nothing else goes wrong this way. */
+.voice-cell{{{cns}}}.prive {
+    border-color: rgba(242,201,76,.6);
+    border-style: dashed;
+}
+.voice-cell{{{cns}}}.prive .voice-cell-name{{{cns}}} { color: #f2c94c; }
+
+/* ---------- the six knobs ---------- */
+
+.voice-knobs{{{cns}}} {
+    position: absolute; top: 146px; left: 0; right: 0; height: 84px;
+}
+.voice-knob{{{cns}}} {
+    position: absolute; top: 0; width: 64px; text-align: center;
+}
+.voice-knob{{{cns}}}:nth-child(1) { left: 24px; }
+.voice-knob{{{cns}}}:nth-child(2) { left: 98px; }
+.voice-knob{{{cns}}}:nth-child(3) { left: 172px; }
+.voice-knob{{{cns}}}:nth-child(4) { left: 246px; }
+.voice-knob{{{cns}}}:nth-child(5) { left: 320px; }
+.voice-knob{{{cns}}}:nth-child(6) { left: 394px; }
+
+/* mod-widget-rotation rotates THIS element: the pointer is drawn inside
+   it and turns with it. rotation = round(value * 270) - 135 degrees. */
+.voice-knob-body{{{cns}}} {
+    position: relative;
+    width: 42px; height: 42px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background:
+        radial-gradient(circle at 36% 28%, #5d6b78 0%, #38434f 55%, #1d242c 100%);
+    border: 1px solid #0e131a;
+    box-shadow: 0 2px 5px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.14);
+    cursor: ns-resize;
+}
+.voice-knob-body{{{cns}}}::after {
+    content: "";
+    position: absolute; top: 4px; left: 50%;
+    margin-left: -1.5px;
+    width: 3px; height: 13px; border-radius: 2px;
+    background: #7fe6cc;
+    box-shadow: 0 0 5px rgba(127,230,204,.8);
+}
+/* three colours, for three kinds of thing: the voices, the room, the gain */
+.voice-knob-voix{{{cns}}}::after  { background: #7fe6cc; box-shadow: 0 0 5px rgba(127,230,204,.8); }
+.voice-knob-salle{{{cns}}}::after { background: #8fb6ff; box-shadow: 0 0 5px rgba(143,182,255,.8); }
+.voice-knob-gain{{{cns}}}::after  { background: #f0c46a; box-shadow: 0 0 5px rgba(240,196,106,.8); }
+
+.voice-knob-title{{{cns}}} {
+    margin-top: 6px;
+    font-size: 8px; letter-spacing: 1px; color: #7b8fa1;
+}
+.voice-knob-value{{{cns}}} {
+    margin-top: 1px;
+    font-size: 9.5px; color: #dce7f1;
+}
+
+/* ---------- the six favourites, under the foot ---------- */
+
+.voice-go{{{cns}}} {
+    position: absolute; top: 240px; left: 14px; width: 452px; height: 50px;
+    display: flex; align-items: flex-start; gap: 7px;
+}
+.voice-go-btn{{{cns}}} {
+    flex: 0 0 38px; height: 38px; border-radius: 50%;
+    line-height: 36px; text-align: center; cursor: pointer;
+    font-size: 13px; font-weight: bold; color: #c9d7e4;
+    background:
+        radial-gradient(circle at 38% 28%, #71808e 0%, #3d4956 60%, #1f272f 100%);
+    border: 1px solid #0e131a;
+    box-sizing: border-box;
+    box-shadow: 0 3px 6px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.16);
+    user-select: none;
+    transition: box-shadow .1s ease, color .1s ease;
+}
+.voice-go-btn{{{cns}}}:hover { filter: brightness(1.15); }
+/* the one in force, and the one just pressed */
+.voice-go-btn{{{cns}}}.actif {
+    color: #10251c;
+    background: radial-gradient(circle at 38% 28%, #9ff5cf 0%, #4ce3a0 60%, #2a9a67 100%);
+    box-shadow: 0 0 9px rgba(76,227,160,.8), inset 0 1px 0 rgba(255,255,255,.3);
+}
+.voice-go-btn{{{cns}}}.flash { box-shadow: 0 0 12px rgba(255,209,102,.95); }
+
+/* MUTE and FX sit at the end of the same row, as switches with a word */
+.voice-cmd{{{cns}}} {
+    flex: 0 0 auto; margin-left: 6px; text-align: center;
+}
+.voice-cmd{{{cns}}}:first-of-type { margin-left: auto; }
+.voice-sw{{{cns}}} {
+    position: relative;
+    width: 46px; height: 22px;
+    margin: 0 auto;
+    border-radius: 11px;
+    background: #0d1218;
+    box-shadow: inset 0 1px 3px rgba(0,0,0,.85);
+    cursor: pointer;
+}
+.voice-sw{{{cns}}}::after {
+    content: "";
+    position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #8a98a5;
+    transition: left .13s ease, background .13s ease;
+}
+.voice-sw{{{cns}}}.on::after {
+    left: 27px;
+    background: #4cd0b4;
+    box-shadow: 0 0 7px rgba(76,208,180,.85);
+}
+/* MUTE stops the sound, so it is the one control on the panel allowed
+   to be red when it is on. */
+.voice-mute-sw.on::after {
+    background: #e2626a;
+    box-shadow: 0 0 7px rgba(226,98,106,.85);
+}
+.voice-cmd-title{{{cns}}} {
+    margin-top: 4px;
+    font-size: 8px; letter-spacing: 2px; color: #6f8598;
+}
+/* FX OFF is not a quiet state: it stops FEEDING four blocks whose own
+   lamps stay lit, so it has to shout rather than sit there grey. */
+.voice-state{{{cns}}} {
+    color: #f2c94c; text-shadow: 0 0 8px rgba(242,201,76,.55);
+}
+.voice-state{{{cns}}}.actif { color: #7fe6cc; text-shadow: 0 0 6px rgba(127,230,204,.5); }
+
+/* ---------- the rest of the foot: five pushes ---------- */
+
+.voice-foot{{{cns}}} {
+    position: absolute; top: 300px; left: 14px; width: 452px; height: 26px;
+    display: flex; align-items: center; gap: 6px;
+}
+.voice-btn{{{cns}}} {
+    flex: 0 0 auto; min-width: 48px; height: 24px; line-height: 24px;
+    padding: 0 10px; border-radius: 6px; text-align: center; cursor: pointer;
+    font-size: 9px; font-weight: bold; letter-spacing: 1.5px; color: #c9d7e4;
+    background: linear-gradient(180deg, #4a5866 0%, #2a333d 100%);
+    border: 1px solid #0e131a;
+    box-shadow: 0 2px 4px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14);
+    white-space: nowrap; user-select: none;
+    transition: box-shadow .1s ease;
+}
+.voice-btn{{{cns}}}:hover { filter: brightness(1.15); }
+.voice-btn{{{cns}}}.flash { box-shadow: 0 0 10px rgba(255,209,102,.95); }
+/* SAVE writes something, and is the one push that is coloured */
+.voice-save{{{cns}}} {
+    background: linear-gradient(180deg, #4ce3a0 0%, #2a9a67 100%); color: #08140e;
+}
+/* the two that walk the list, lit while the walk is on */
+.voice-cycle{{{cns}}}.actif, .voice-browse{{{cns}}}.actif {
+    color: #10251c; background: linear-gradient(180deg, #7ff0b4 0%, #35b378 100%);
+}
+.voice-ab{{{cns}}}.actif {
+    color: #10251c; background: linear-gradient(180deg, #ffd166 0%, #c99a2e 100%);
+}
+.voice-tap{{{cns}}}.flash { box-shadow: 0 0 12px rgba(255,209,102,.95); }
+
+/* ---------- what the plugin sees ----------
+   At the bottom, in the band beside the bypass footswitch, where a line
+   that grows has somewhere to grow. Two lines at most, then it is cut. */
+.voice-diag{{{cns}}} {
+    position: absolute; left: 14px; right: 78px; bottom: 11px;
+    font-size: 7.5px; line-height: 10px; letter-spacing: .4px;
+    color: #5d6b7c;
+    max-height: 20px; overflow: hidden;
+}
+.voice-diag{{{cns}}}.alerte { color: #ffb347; }
+
+/* ---------- bypass footswitch and jacks ----------
+   The jacks get ONLY their "top": their horizontal position comes from
+   pedals.css, and overriding it drags them into the middle of the pedal. */
+
+.mod-pedal-voice{{{cns}}} .mod-footswitch {
+    position: absolute; bottom: 10px; right: 16px;
+    width: 46px; height: 46px; border-radius: 50%;
+    background:
+        radial-gradient(circle at 38% 28%, #71808e 0%, #3d4956 60%, #1f272f 100%);
+    border: 1px solid #0e131a;
+    box-shadow: 0 3px 7px rgba(0,0,0,.65), inset 0 1px 0 rgba(255,255,255,.16);
+    cursor: pointer;
+}
+
+.mod-pedal-voice{{{cns}}} .mod-input  { top: 150px; }
+.mod-pedal-voice{{{cns}}} .mod-input:nth-of-type(2)  { top: 208px; }
+.mod-pedal-voice{{{cns}}} .mod-output { top: 150px; }
+.mod-pedal-voice{{{cns}}} .mod-output:nth-of-type(2) { top: 208px; }
+
+/* ---------- the settings panel ----------
+   mod-ui builds one of its own when a plugin ships no template, and that
+   one has nowhere to type a name. This one is the same panel with the six
+   boxes added; the classes below only dress those. */
+
+.voice-set-grid{{{cns}}} { display: block; }
+.voice-set-sec{{{cns}}} {
+    margin: 0 0 10px; padding: 6px 10px 8px;
+    border-radius: 8px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.10);
+}
+.voice-set-sec-head{{{cns}}} {
+    font-size: 10px; letter-spacing: 2px; color: #8fa6ba; margin-bottom: 4px;
+}
+.voice-set-row{{{cns}}} {
+    display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 10px;
+}
+.voice-set-cell{{{cns}}} { flex: 0 0 auto; }
+
+.voice-set-names{{{cns}}} {
+    flex: 0 0 auto; margin: 8px 0 0; padding: 8px 10px;
+    border-radius: 8px;
+    background: rgba(0,0,0,.25);
+    border: 1px solid rgba(255,255,255,.14);
+}
+.voice-set-names-head{{{cns}}} {
+    font-size: 10px; letter-spacing: 2px; color: #8fa6ba; margin-bottom: 6px;
+}
+.voice-set-name{{{cns}}} {
+    display: flex; align-items: center; gap: 8px; margin-bottom: 4px;
+}
+.voice-set-name-cap{{{cns}}} {
+    width: 52px; font-size: 10px; letter-spacing: 1px; color: #93a7ba;
+}
+.voice-set-names-note{{{cns}}} {
+    margin-top: 6px; max-width: 230px;
+    font-size: 9px; line-height: 1.5; color: #7c8b9b;
+}
+/* A line of explanation under a whole section. Twelve switches called
+   LOCK GATE to LOCK REVERB say what they are, and nothing at all about
+   what happens when you throw one - which is the only thing worth
+   knowing about them. */
+.voice-set-note{{{cns}}} {
+    margin-top: 8px; max-width: 760px;
+    font-size: 10px; line-height: 1.6; color: #8b9bab;
+}
+.voice-set-note{{{cns}}} b { color: #cfe0ee; font-weight: 600; }

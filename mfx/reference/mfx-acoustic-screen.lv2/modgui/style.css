@@ -1,0 +1,194 @@
+/* MFX modgui — a pedalboard. FIXED classes only; jacks are direct children of
+   .mod-pedal above the face; the face lets the mouse through, controls catch it. */
+.mod-pedal.mfxas-pedal { position:absolute; width:1210px; height:250px; border-radius:14px;
+  background:repeating-linear-gradient(92deg,#6b4a2b 0 7px,#5e4024 7px 13px,#74512f 13px 19px);
+  box-shadow:inset 0 0 0 2px #0b0c0e, 0 14px 30px rgba(0,0,0,.6);
+  font-family:"Ek Mukta",Helvetica,Arial,sans-serif; color:#ddd; }
+.mfxas-face { position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; z-index:2; }
+/* mod-ui lays its invisible drag handle over the WHOLE pedal at z-index 20:
+   left there, it eats every click. Under the face, it still catches the
+   clicks that fall between controls, so the pedal can still be dragged. */
+.mod-pedal.mfxas-pedal .mod-drag-handle { z-index:1; }
+.mfxas-face .mfxas-knob, .mfxas-face .mfxas-sw, .mfxas-face .mfxas-sel, .mfxas-face .mfxas-fs { pointer-events:auto; }
+.mfxas-rail { position:absolute; left:18px; right:18px; top:10px; height:22px; border-radius:4px;
+  background:linear-gradient(#5a5e66,#2b2d32); display:flex; align-items:center; gap:14px; padding:0 12px; }
+.mfxas-logo { font-size:14px; font-weight:800; letter-spacing:6px; color:#f5f5f5; }
+.mfxas-motto { font-size:8px; letter-spacing:3px; color:#c9ccd2; }
+.mfxas-light { position:relative; margin-left:auto; width:16px; height:16px; }
+.mfxas-build { font-size:8px; letter-spacing:1px; color:#9aa0aa; }
+.mfxas-board { position:absolute; left:26px; right:26px; top:44px; height:186px; display:flex; align-items:flex-end; gap:14px; }
+.mfxas-ped { position:relative; flex:0 0 112px; height:180px; border-radius:12px; color:#f2f2f2;
+  background:linear-gradient(180deg,var(--x-col),var(--x-col) 45%,rgba(0,0,0,.25)), var(--x-col);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.35), 0 8px 14px rgba(0,0,0,.6); }
+.mfxas-ped.mfxas-ink { color:#17181b; }
+.mfxas-pknobs { display:flex; justify-content:space-around; padding:8px 4px 0; }
+.mfxas-pextra { height:20px; display:flex; justify-content:center; }
+.mfxas-pchain { position:absolute; right:7px; top:88px; display:flex; align-items:center; gap:4px; }
+.mfxas-chlab { font-size:6.5px; letter-spacing:1px; opacity:.75; }
+.mfxas-pname { position:absolute; left:0; right:0; top:106px; text-align:center; font-size:12px; font-weight:800; letter-spacing:2px; }
+.mfxas-pfoot { position:absolute; left:50%; bottom:12px; margin-left:-20px; width:40px; height:40px; }
+.mfxas-ctl { width:34px; text-align:center; }
+.mfxas-lab { font-size:7px; letter-spacing:1px; height:9px; line-height:9px; text-align:center; opacity:.85; }
+.mfxas-ring { position:relative; width:30px; height:30px; margin:1px auto 0; }
+.mfxas-knob { position:absolute; left:2px; top:2px; width:26px; height:26px; border-radius:50%; cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#6d727c,#26292f 65%,#121316);
+  box-shadow:0 2px 4px rgba(0,0,0,.75), 0 0 0 1.5px #0d0e10; }
+.mfxas-cap { position:absolute; left:7px; top:7px; width:12px; height:12px; border-radius:50%; background:#1a1c20; }
+.mfxas-ptr { position:absolute; left:50%; top:2px; width:2.5px; height:8px; margin-left:-1.25px; border-radius:2px; background:#fff; }
+.mfxas-val { font-size:7.5px; height:10px; line-height:10px; text-align:center; opacity:.9; }
+.mfxas-ctl-sel { width:auto; }
+.mfxas-sel { width:72px; font-size:8px; background:rgba(0,0,0,.55); color:#f0f0f0; border:1px solid rgba(0,0,0,.6); border-radius:3px; padding:1px 0; }
+.mfxas-sw { position:relative; width:18px; height:10px; border-radius:5px; cursor:pointer; background:rgba(0,0,0,.4); }
+.mfxas-led { position:absolute; right:1px; top:1px; width:8px; height:8px; border-radius:50%; background:#8c8f96; }
+.mfxas-sw.on .mfxas-led { background:#f2f2f2; box-shadow:0 0 6px #fff; }
+.mfxas-pfoot .mfxas-sw, .mfxas-aon .mfxas-sw { width:40px; height:40px; border-radius:0;
+  background-color:transparent; background-image:url(/resources/pedals/footswitch.png); background-repeat:no-repeat;
+  background-position:bottom center; background-size:auto 80px; filter:drop-shadow(0 3px 4px rgba(0,0,0,.7)); }
+.mfxas-pfoot .mfxas-sw.on, .mfxas-aon .mfxas-sw.on { background-position:top center; }
+.mfxas-pfoot .mfxas-led, .mfxas-aon .mfxas-led { left:15px; right:auto; top:-28px; width:10px; height:10px; background:#3a0a0a; box-shadow:inset 0 0 0 1px #000; }
+.mfxas-pfoot .mfxas-sw.on .mfxas-led, .mfxas-aon .mfxas-sw.on .mfxas-led { background:#ff3b30; box-shadow:0 0 10px #ff3b30; }
+.mfxas-head { position:relative; flex:0 0 190px; height:180px; border-radius:10px; padding:8px; box-sizing:border-box; color:#2a2119;
+  background:repeating-linear-gradient(45deg,#1d1a17 0 2px,#15120f 2px 4px); box-shadow:inset 0 0 0 3px #3a2c1f, 0 8px 14px rgba(0,0,0,.6); }
+.mfxas-grille { height:46px; border-radius:5px; background:repeating-linear-gradient(135deg,#6b5a45 0 2px,#4a3f31 2px 4px); box-shadow:inset 0 0 0 2px #2a2119; }
+.mfxas-plate { margin-top:6px; height:112px; border-radius:5px; background:linear-gradient(#e7d3b0,#c9ae82); padding:4px 6px; box-sizing:border-box; }
+.mfxas-prow { position:relative; display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:26px; }
+.mfxas-alogo { font-size:11px; font-weight:800; letter-spacing:2px; }
+.mfxas-plate .mfxas-pchain { position:static; }
+.mfxas-plate .mfxas-sel { width:70px; background:#2a2119; color:#f3d9b5; }
+.mfxas-aon { position:relative; width:40px; height:40px; margin-top:10px; }
+.mfxas-aon .mfxas-led { top:-12px; left:-12px; }
+.mfxas-byp { flex:0 0 60px; height:180px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+.mfxas-bylab { font-size:7px; letter-spacing:2px; color:#9aa0aa; margin-bottom:6px; }
+.mfxas-fs { position:relative; width:48px; height:48px; margin-bottom:10px; cursor:pointer;
+  background-image:url(/resources/pedals/footswitch.png); background-position:bottom center; background-repeat:no-repeat; background-size:auto 96px;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.7)); }
+.mfxas-fs.on { background-position-y:top !important; }
+.mod-pedal.mfxas-pedal .mod-pedal-input { top:95px; z-index:5; }
+.mod-pedal.mfxas-pedal .mod-pedal-output { top:95px; z-index:5; }
+/* ===== rmy ===== */
+.mod-pedal .rmy-edge { position:absolute; left:0; top:22px; bottom:22px; width:6px; border-radius:0 4px 4px 0; z-index:3; pointer-events:none; }
+.mod-pedal .rmy-mark { position:absolute; left:22px; right:16px; bottom:5px; height:18px; display:flex; align-items:center; gap:6px; z-index:3; pointer-events:none;
+  font-family: "Space Grotesk", "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif; font-size:10px; letter-spacing:2px; color:#8b8d92; }
+.mod-pedal .rmy-name { font-weight:700; }
+.mod-pedal .rmy-for { margin-left:auto; letter-spacing:1.2px; }
+.mod-pedal .rmy-build { margin-left:8px; padding:1px 7px; border-radius:6px; color:#17181b; font-weight:700; letter-spacing:.5px; font-size:11px; line-height:16px;
+  font-family: "JetBrains Mono", "Menlo", "Consolas", monospace; }
+/* ===== /rmy ===== */
+
+/* ===== mw-face ===== */
+/* MFX ACOUSTIC B25 -- generated by tools/gen_web_face.py. Fixed classes only. */
+.mod-pedal.mfxas-pedal { width:300px; height:528px; position:relative; background:transparent; }
+/* the face must not make its own stacking context: mod-ui's drag handle (z 20)
+   covers the whole pedal, the controls (z 30) must sit above it in the pedal's
+   own stack. !important because older copies of the kit share this page. */
+.mod-pedal.mfxas-pedal .rk-face { z-index:auto !important; }
+.mod-pedal.mfxas-pedal .mod-pedal-input, .mod-pedal.mfxas-pedal .mod-pedal-output { top:108px; z-index:5; }
+.mw-face .mw-power { position:absolute; right:16px; top:14px; width:40px; height:40px; }
+.mw-face .mw-light { position:absolute; right:44px; top:4px; width:12px; height:12px; }
+.rk-face.mw-face .mw-byp { position:absolute; right:0; top:0; width:32px; height:32px; border-radius:50%; background-image:none !important;
+  background: radial-gradient(circle at 35% 30%, #e4e5e7 0%, #9a9ca0 40%, #4b4d52 78%, #2a2b2e 100%) !important;
+  box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #34363b; }
+.rk-face.mw-face .mw-byp.on { box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #3fcf6a, 0 0 12px #3fcf6a; }
+.mw-face .mw-bezel { position:absolute; left:14px; top:68px; width:272px; height:144px; padding:8px; }
+.mw-face .mw-oled { width:256px; height:128px; box-sizing:border-box; padding:0; overflow:hidden; background:#04070a; }
+.mw-face .mw-scr { display:block; width:256px; height:128px; filter: drop-shadow(0 0 1.5px rgba(150,220,255,.55)); }
+.mw-face .mw-scr .mw-wait { fill:rgba(216,243,255,.35); font:8px monospace; }
+.mw-face .mw-enc { position:absolute; top:222px; width:60px; }
+.mw-face .mw-chips { position:absolute; left:14px; top:294px; width:272px; display:flex; flex-wrap:wrap; gap:6px; }
+.mw-face .mw-chip { min-width:0; flex:1 0 auto; }
+.mw-face .mw-sels { position:absolute; left:14px; top:364px; width:272px; height:44px; }
+.mw-face .mw-feet { position:absolute; left:14px; top:418px; width:272px; display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.mw-face .mw-stomp { width:34px; height:34px; flex-shrink:0; border-radius:50%;
+  background: radial-gradient(circle at 35% 30%, #e4e5e7 0%, #9a9ca0 40%, #4b4d52 78%, #2a2b2e 100%); transition: transform .05s; }
+.mw-face .mw-nav { box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #4d8dff, 0 0 12px rgba(77,141,255,.5); }
+.mw-face .mw-val { box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #3fcf6a, 0 0 12px rgba(63,207,106,.5); }
+.mw-face .mw-stomp:active { transform: translateY(1px) scale(.97); }
+
+/* ===== rmy-kit ===== */
+/* Charte commune des pédales de Rémy (maquette « pedalboard de scène »).
+   Les règles sont identiques dans chaque plugin : la page MOD les charge
+   toutes, elles ne se contredisent donc jamais. La couleur propre au
+   plugin passe par --rk-acc, posée sur la racine de la pédale.
+   Empilement, comme le Finisher qui marche sur la machine : façade (SANS
+   z-index, sinon elle enferme ses commandes sous la poignée) < poignée
+   mod-ui (20, toute la pédale) < commandes (30). */
+.rk-face { position:absolute; left:0; top:0; right:0; bottom:0; box-sizing:border-box; border-radius:18px;
+  background: radial-gradient(110% 32% at 50% 0%, color-mix(in srgb, var(--rk-acc) 16%, transparent) 0%, transparent 100%),
+              linear-gradient(180deg, #2c2d31 0%, #232427 40%, #1c1d20 100%);
+  border:1px solid #3c3e43; box-shadow: 0 18px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif; color:#e9e7e2;
+  pointer-events:none; -webkit-user-select:none; user-select:none; }
+.rk-face .rk-ctl, .rk-face .mod-footswitch, .rk-face .mod-light { pointer-events:auto; position:relative; z-index:30; cursor:pointer; }
+.rk-face .rk-ctl.rk-abs { position:absolute; }
+
+/* tête : losange, nom, sous-titre */
+.rk-head { position:absolute; left:22px; right:16px; top:14px; height:44px; }
+.rk-title { display:flex; align-items:center; gap:9px; font-weight:800; font-size:21px; letter-spacing:1px; line-height:24px;
+  font-family: "Space Grotesk", "Bahnschrift", "DIN Alternate", "Helvetica Neue", Arial, sans-serif; }
+.rk-dia { width:9px; height:9px; border-radius:2px; background:var(--rk-acc); transform:rotate(45deg); box-shadow:0 0 8px var(--rk-acc); }
+.rk-sub { font-size:10px; letter-spacing:1.4px; color:#a9a7a1; margin-top:2px; text-transform:uppercase; }
+.rk-lab { font-size:9px; font-weight:700; letter-spacing:1.4px; color:#a9a7a1; text-transform:uppercase; }
+.rk-val { font-family:"JetBrains Mono", Menlo, Consolas, monospace; font-size:10px; color:#e9e7e2; text-align:center; white-space:nowrap; }
+.rk-panel { position:absolute; box-sizing:border-box; background:#1c1d20; border:1px solid #34363b; border-radius:10px; }
+
+/* bouton rotatif : la bague ne tourne pas, le capuchon (le widget MOD) tourne */
+.rk-knob { position:relative; width:46px; height:46px; border-radius:50%; margin:0 auto;
+  background: conic-gradient(from 225deg, color-mix(in srgb, var(--rk-acc) 70%, #3a3c41) 0 75%, transparent 75% 100%); }
+.rk-knob::before { content:""; position:absolute; inset:4px; border-radius:50%; background:#1b1c1f; }
+.rk-knob .rk-cap { position:absolute; left:5px; top:5px; width:36px; height:36px; border-radius:50%; box-sizing:border-box;
+  background: radial-gradient(circle at 35% 30%, #5a5d63, #26282b 72%); border:1px solid #111214; box-shadow:0 2px 4px rgba(0,0,0,.6); }
+.rk-knob .rk-cap::after { content:""; position:absolute; left:50%; top:3px; width:3px; height:11px; margin-left:-1.5px; border-radius:2px; background:#f2f0ea; }
+.rk-knob-s { width:32px; height:32px; }
+.rk-knob-s::before { inset:3px; }
+.rk-knob-s .rk-cap { left:4px; top:4px; width:24px; height:24px; }
+.rk-knob-s .rk-cap::after { top:2px; height:8px; width:2px; margin-left:-1px; }
+.rk-knob-l { width:58px; height:58px; }
+.rk-knob-l .rk-cap { left:7px; top:7px; width:44px; height:44px; }
+.rk-knob-l .rk-cap::after { height:14px; }
+.rk-k { display:flex; flex-direction:column; align-items:center; gap:3px; }
+
+/* interrupteur en pastille (widget switch : MOD pose .on) */
+.rk-chip { display:inline-block; box-sizing:border-box; min-width:44px; height:24px; line-height:22px; padding:0 8px; text-align:center;
+  font-size:10px; font-weight:700; letter-spacing:.8px; border-radius:6px; background:#1c1d20; color:#a9a7a1; border:1px solid #3a3c41; white-space:nowrap; }
+.rk-chip.on { background:#2f5e3c; color:#e9e7e2; border-color:#3fcf6a; box-shadow:0 0 8px rgba(63,207,106,.25); }
+.rk-chip.rk-red.on { background:#5e2f2f; border-color:#ff4d4d; box-shadow:0 0 8px rgba(255,77,77,.3); }
+.rk-chip.rk-acc.on { background:var(--rk-acc); color:#17181b; border-color:var(--rk-acc); box-shadow:0 0 10px color-mix(in srgb, var(--rk-acc) 40%, transparent); }
+
+/* liste MOD (custom-select) */
+.rk-sel { display:block; box-sizing:border-box; height:26px; line-height:24px; padding:0 22px 0 9px; border-radius:6px;
+  background:#1c1d20; border:1px solid #45474c; color:#e9e7e2; font-size:11px; font-weight:600; letter-spacing:.6px; white-space:nowrap; overflow:visible; }
+.rk-sel::after { content:""; position:absolute; right:9px; top:9px; width:5px; height:5px; border-right:1.5px solid #e9e7e2; border-bottom:1.5px solid #e9e7e2; transform:rotate(45deg); }
+.rk-sel .rk-list { display:none; position:absolute; left:-1px; top:26px; min-width:100%; max-height:190px; overflow-y:auto; z-index:60;
+  background:#17181b; border:1px solid #45474c; border-radius:6px; box-shadow:0 10px 22px rgba(0,0,0,.65); padding:3px 0; }
+.rk-sel .rk-list > div { padding:4px 11px; font-size:11px; letter-spacing:.5px; color:#c9c7c1; white-space:nowrap; }
+.rk-sel .rk-list > div:hover { background:#26282c; color:#fff; }
+.rk-sel .rk-list > div.selected { color:var(--rk-acc); }
+
+/* l'écran du Dwarf, façon OLED */
+.rk-screen { box-sizing:border-box; background:#0b0c0e; border-radius:9px; padding:4px; box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.05); }
+.rk-oled { border-radius:6px; background: radial-gradient(140% 120% at 50% 0%, #0a1014 0%, #040506 70%); color:#d8f3ff;
+  font-family:"JetBrains Mono", Menlo, Consolas, monospace; text-shadow:0 0 5px rgba(150,220,255,.45); }
+
+/* footswitch : métal, anneau de la couleur de sa LED */
+.rk-foot { display:flex; align-items:center; gap:10px; box-sizing:border-box; padding:7px 12px 7px 9px; border-radius:12px;
+  background:linear-gradient(180deg,#202125,#19191c); border:1px solid #34363b; }
+.rk-foot .rk-flab { font-size:11px; font-weight:700; letter-spacing:.8px; }
+.rk-face .rk-foot .mod-footswitch { position:relative; width:34px; height:34px; flex-shrink:0; border-radius:50%; background-image:none !important;
+  background: radial-gradient(circle at 35% 30%, #e4e5e7 0%, #9a9ca0 40%, #4b4d52 78%, #2a2b2e 100%) !important;
+  box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #2d4a36; transition: box-shadow .12s; }
+.rk-face .rk-foot .mod-footswitch.on { box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #3fcf6a, 0 0 14px #3fcf6a; }
+.rk-face .rk-foot .mod-footswitch:active { transform:translateY(1px); }
+
+/* bas de pédale : RÉMY ● … FOR MOD DWARF */
+.rk-mark { position:absolute; left:22px; right:16px; bottom:8px; height:18px; display:flex; align-items:center; gap:6px; padding-top:5px;
+  border-top:1px solid #34363b; font-size:10px; letter-spacing:2px; color:#8b8d92; pointer-events:none;
+  font-family:"Space Grotesk", "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif; }
+.rk-mark b { font-weight:700; }
+.rk-mark i { font-style:normal; color:var(--rk-acc); }
+.rk-mark .rk-for { margin-left:auto; letter-spacing:1.2px; }
+.rk-mark .rk-build { margin-left:8px; padding:0 7px; border-radius:6px; color:#17181b; background:var(--rk-acc); font-weight:700; letter-spacing:.5px;
+  font-size:11px; line-height:16px; font-family:"JetBrains Mono", Menlo, Consolas, monospace; }
+.rk-edge { position:absolute; left:0; top:22px; bottom:22px; width:5px; border-radius:0 4px 4px 0; background:var(--rk-acc); pointer-events:none; z-index:3; }
+/* ===== /rmy-kit ===== */
+
+/* ===== /mw-face ===== */

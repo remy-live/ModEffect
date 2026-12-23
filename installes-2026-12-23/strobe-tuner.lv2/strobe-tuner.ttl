@@ -1,0 +1,101 @@
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
+@prefix hmi:   <http://moddevices.com/ns/hmi#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
+
+<http://moddevices.com/plugins/remy/strobe-tuner>
+    a lv2:Plugin , lv2:AnalyserPlugin ;
+    doap:name "Strobe Tuner" ;
+    mod:label "STROBE" ;
+    mod:brand "Remy" ;
+    doap:license "ISC" ;
+    doap:maintainer [ foaf:name "Rémy DEVODDERE" ] ;
+    lv2:minorVersion 1 ;
+    lv2:microVersion 0 ;
+    rdfs:comment """A strobe tuner drawn on the whole screen of the MOD Dwarf (aLabs images, full screen widget).
+
+Three looks: DISC (a spinning strobe disc, like the mechanical tuners), BANDS (strobe bands, coarse to fine) and NEEDLE (an analog meter). The strobe drifts slowly when you are close, races when you are far, and turns the direction of the error. When the note is in tune the note box turns white.
+
+Display > choose the full screen widget "Strobe" for a page. Then assign:
+Switch 1 = mute / unmute (momentary). Its LED is lit only while muted: yellow too low, green in tune, red too high, white nothing heard.
+Switch 2 = next look.
+Encoder 1 = reference A (430-450 Hz). Encoder 2 = look. Encoder 3 = in-tune window (1-5 cents).
+Cut sound off = muting keeps the sound, to tune while the last chord still rings.""" ;
+
+    lv2:optionalFeature lv2:hardRTCapable , hmi:WidgetControl , ahw:WidgetDraw ;
+    lv2:extensionData hmi:PluginNotification , ahw:WidgetNotification ;
+
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "strobe" ;
+        lv2:name "Strobe" ;
+        ahw:fullscreen true ;
+        ahw:pixelFormat ahw:Mono1 ;
+    ] ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ; lv2:symbol "in" ; lv2:name "In" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ; lv2:symbol "out" ; lv2:name "Out" ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 2 ; lv2:symbol "sw1" ; lv2:name "Switch 1" ;
+        rdfs:comment "Mute / unmute" ;
+        lv2:portProperty lv2:toggled , lv2:integer , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 3 ; lv2:symbol "sw2" ; lv2:name "Switch 2" ;
+        rdfs:comment "Next look" ;
+        lv2:portProperty lv2:toggled , lv2:integer , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 4 ; lv2:symbol "enc1" ; lv2:name "Encoder 1" ;
+        rdfs:comment "Reference A" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 440 ; lv2:minimum 430 ; lv2:maximum 450 ;
+        units:unit units:hz ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 5 ; lv2:symbol "enc2" ; lv2:name "Encoder 2" ;
+        rdfs:comment "Look" ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2 ;
+        lv2:scalePoint [ rdfs:label "Disc" ; rdf:value 0 ] ,
+                       [ rdfs:label "Bands" ; rdf:value 1 ] ,
+                       [ rdfs:label "Needle" ; rdf:value 2 ] ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 6 ; lv2:symbol "enc3" ; lv2:name "Encoder 3" ;
+        rdfs:comment "In-tune window, cents" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 2 ; lv2:minimum 1 ; lv2:maximum 5 ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 7 ; lv2:symbol "cut" ; lv2:name "Cut sound" ;
+        rdfs:comment "Muting cuts the sound; off = tune silently while the sound goes on" ;
+        lv2:portProperty lv2:toggled , lv2:integer ;
+        lv2:default 1 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    ] , [
+        a lv2:OutputPort , lv2:ControlPort ;
+        lv2:index 8 ; lv2:symbol "cents" ; lv2:name "Cents" ;
+        lv2:default 0 ; lv2:minimum -50 ; lv2:maximum 50 ;
+    ] , [
+        a lv2:OutputPort , lv2:ControlPort ;
+        lv2:index 9 ; lv2:symbol "freq" ; lv2:name "Frequency" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 2000 ;
+        units:unit units:hz ;
+    ] , [
+        a lv2:OutputPort , lv2:ControlPort ;
+        lv2:index 10 ; lv2:symbol "muted" ; lv2:name "Muted" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+    ] .

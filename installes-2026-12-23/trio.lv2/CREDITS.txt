@@ -1,0 +1,21 @@
+TRIO - credits des sons (BUILD34, kit choisi dans l'atelier)
+
+KICK, SIDESTK, TAMBOUR, MARACA, HAT, COWBELL, CLAP
+  AVL Drumkits - Glen MacArthur
+  Licence Creative Commons Attribution-ShareAlike 3.0 Unported (CC BY-SA 3.0)
+  https://github.com/studiorack/avl-drumkits
+  Modifications : passe-haut, decoupe a l'attaque, fondu de fin,
+  normalisation du volume percu, conversion 48 kHz mono 16 bits.
+  Ces sons modifies restent sous licence CC BY-SA 3.0.
+
+RIM, SLAP, TAMB 2, CRASH
+  VCSL - Versilian Community Sample Library (Versilian Studios)
+  Licence Creative Commons Zero (CC0)
+  https://github.com/sgossner/VCSL
+
+DOIGTS, KICK AC, HATLOFI
+  Fournis par Remy DEVODDERE (fichiers soundreality et lo-fi hat).
+  DOIGTS : reverbe retiree apres 25 ms. KICK AC : passe-haut 70 Hz.
+  Verifier la licence de chaque fichier source avant toute publication.
+
+STOMP, SNARE : footperc2 (Remy DEVODDERE).

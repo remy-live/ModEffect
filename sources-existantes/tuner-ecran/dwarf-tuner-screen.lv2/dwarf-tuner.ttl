@@ -1,0 +1,257 @@
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix foaf: <http://xmlns.com/foaf/0.1/> .
+@prefix hmi:  <http://moddevices.com/ns/hmi#> .
+@prefix ahw:  <https://github.com/sejerpz/alabs-hmi-widgets#> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:  <http://moddevices.com/ns/mod#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+
+<http://moddevices.com/plugins/remy/dwarf-tuner-screen>
+    a lv2:Plugin, lv2:UtilityPlugin ;
+
+    doap:name "Tuner Ecran" ;
+    doap:license <http://opensource.org/licenses/isc> ;
+    doap:maintainer [ foaf:name "Remy" ] ;
+
+    rdfs:comment """Chromatic and string-by-string tuner for the MOD Dwarf, with a full
+screen view on Starless images (aLabs widget "screen"): the six strings
+on top, the note in the middle, a strobe band below that stands still
+and inverts the whole screen when the note is right. Elsewhere it
+behaves exactly like Dwarf Tuner.
+
+Assign Tuner to a footswitch. The note letter is a needle sliding across
+the label, with a fixed tick marking the target; brackets close on the
+note when it is in tune.
+
+One switch. While your foot is down the label says what letting go will
+do, so there is no window to aim for - you read and you release.
+
+A SHORT press mutes and un-mutes, in BOTH modes, so the sound always
+comes back the same way. Over one second changes mode, chromatic or
+string by string. In string mode a MIDDLE press walks to the next
+string. Held past two and a half seconds, letting go does nothing.
+
+Assign Tuner in MOMENTARY mode if you can. If you cannot, do not worry:
+after one press held longer than any real press, the plugin notices it
+was assigned as a toggle and switches to treating every change as one
+press, so it keeps working either way.
+
+The LED lights only while muted, which is exactly while tuning: white
+when nothing is heard, YELLOW when the note is flat, RED when it is
+sharp, GREEN when it is right, and it blinks while you are still far
+away. You can tune without reading a single character.
+
+Assign Tuning knob to an encoder for the full readout: note and octave,
+needle, cents, and a bar whose middle means in tune. Assign Input to pick
+which of the two inputs is listened to.
+
+Press split ms and Firmware probe are advanced settings; leave them
+alone.""" ;
+
+    mod:brand "Remy" ;
+    mod:label "TUNER ECRAN" ;
+
+    lv2:optionalFeature lv2:hardRTCapable, hmi:WidgetControl , ahw:WidgetDraw ;
+    lv2:extensionData hmi:PluginNotification , ahw:WidgetNotification ;
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "screen" ;
+        lv2:name "TUNER ECRAN" ;
+        ahw:fullscreen true ;
+        ahw:pixelFormat ahw:Mono1
+    ] , [
+        a ahw:Widget ;
+        lv2:symbol "strip" ;
+        lv2:name "TUNER HAUT" ;
+        ahw:columns 3 ;
+        ahw:pixelFormat ahw:Mono1
+    ] ;
+
+    lv2:port [
+        a lv2:InputPort, lv2:AudioPort ;
+        lv2:index 0 ;
+        lv2:symbol "in" ;
+        lv2:name "In" ;
+    ] , [
+        a lv2:OutputPort, lv2:AudioPort ;
+        lv2:index 1 ;
+        lv2:symbol "out" ;
+        lv2:name "Out" ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 2 ;
+        lv2:symbol "step" ;
+        lv2:name "Tuner" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled, mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Assign this to a footswitch. No scale points on purpose: a port with scale points is taken over by the firmware, which then imposes its own label format." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 3 ;
+        lv2:symbol "ref_a" ;
+        lv2:name "Ref A" ;
+        lv2:default 440.0 ;
+        lv2:minimum 415.0 ;
+        lv2:maximum 466.0 ;
+        units:unit units:hz ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 4 ;
+        lv2:symbol "long_ms" ;
+        lv2:name "Press split ms" ;
+        lv2:default 400.0 ;
+        lv2:minimum 150.0 ;
+        lv2:maximum 900.0 ;
+        lv2:portProperty lv2:integer ;
+        units:unit units:ms ;
+        rdfs:comment "ADVANCED. Boundary between a short press and a middle press, in milliseconds. The mode press is fixed at one second. Leave at 400 unless the foot gestures feel wrong; probe 3 measures your own press durations." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 5 ;
+        lv2:symbol "probe" ;
+        lv2:name "Firmware probe" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 3.0 ;
+        lv2:portProperty lv2:integer ;
+        rdfs:comment "ADVANCED, development tool. Leave at 0 to use the tuner. 1 shows the firmware character set, 2 measures how fast labels can be redrawn, 3 times your presses." ;
+    ] , [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 6 ;
+        lv2:symbol "cents" ;
+        lv2:name "Cents" ;
+        lv2:default 0.0 ;
+        lv2:minimum -100.0 ;
+        lv2:maximum 100.0 ;
+    ] , [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 7 ;
+        lv2:symbol "freq" ;
+        lv2:name "Freq" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1200.0 ;
+        units:unit units:hz ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 8 ;
+        lv2:symbol "style" ;
+        lv2:name "Style" ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        rdfs:comment "LEGACY, ignored. Superseded by Look, which offers the same two drawings and three more." ;
+    ] , [
+        a lv2:InputPort, lv2:AudioPort ;
+        lv2:index 9 ;
+        lv2:symbol "in2" ;
+        lv2:name "Second in" ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 10 ;
+        lv2:symbol "source" ;
+        lv2:name "Input" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled, mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Contact. Every change walks the listened input: IN 1, IN 2, BOTH. Starts on IN 1. No scale points on purpose, so the plugin owns the label." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 11 ;
+        lv2:symbol "sel" ;
+        lv2:name "Tuning" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled, mod:preferMomentaryOnByDefault ;
+        rdfs:comment "DISPLAY ONLY. Assign it to a widget to get a second copy of the reading. It changes nothing." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 12 ;
+        lv2:symbol "wheel" ;
+        lv2:name "Tuning knob" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 24.0 ;
+        lv2:portProperty lv2:integer ;
+        rdfs:comment "DISPLAY ONLY, for an ENCODER. Turning it changes nothing; it is there to carry the full readout - note and octave as the title, the needle as the value, the cents as the unit, and a bar whose middle means in tune." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 13 ;
+        lv2:symbol "mute_on" ;
+        lv2:name "Cut sound" ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        rdfs:comment "On: the switch cuts the sound while you tune, which is the usual thing to want. Off: the switch still marks that you are tuning, and still lights the LED, but the sound carries on - for tuning quietly between songs while the last chord is still ringing." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 14 ;
+        lv2:symbol "look" ;
+        lv2:name "Look" ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 4.0 ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Arrows" ; rdf:value 0.0 ] ;
+        lv2:scalePoint [ rdfs:label "Needle" ; rdf:value 1.0 ] ;
+        lv2:scalePoint [ rdfs:label "Strobe" ; rdf:value 2.0 ] ;
+        lv2:scalePoint [ rdfs:label "Numbers" ; rdf:value 3.0 ] ;
+        lv2:scalePoint [ rdfs:label "Note only" ; rdf:value 4.0 ] ;
+        rdfs:comment "How the reading is drawn, on the footswitch label and in the TUNER HAUT widget. Arrows: the note stays centred and markers grow on the side of the error. Needle: the note letter slides across a field with a fixed target tick. Strobe: a pattern that scrolls fast when you are far, slows as you close in and stands still when you are right. Numbers: the note and the cents. Note only: just the note, nothing else." ;
+    ] , [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 15 ;
+        lv2:symbol "muted" ;
+        lv2:name "Muted" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        rdfs:comment "1 while the switch holds the tuner engaged. For the web interface." ;
+    ] , [
+        a lv2:OutputPort, lv2:ControlPort ;
+        lv2:index 16 ;
+        lv2:symbol "note" ;
+        lv2:name "Note" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 127.0 ;
+        lv2:portProperty lv2:integer ;
+        rdfs:comment "MIDI number of the note being named, 0 when nothing is heard. For the web interface." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 17 ;
+        lv2:symbol "mode" ;
+        lv2:name "Mode" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 7.0 ;
+        lv2:portProperty lv2:integer, lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "Auto" ; rdf:value 0.0 ] ;
+        lv2:scalePoint [ rdfs:label "6 strings" ; rdf:value 1.0 ] ;
+        lv2:scalePoint [ rdfs:label "E low" ; rdf:value 2.0 ] ;
+        lv2:scalePoint [ rdfs:label "A" ; rdf:value 3.0 ] ;
+        lv2:scalePoint [ rdfs:label "D" ; rdf:value 4.0 ] ;
+        lv2:scalePoint [ rdfs:label "G" ; rdf:value 5.0 ] ;
+        lv2:scalePoint [ rdfs:label "B" ; rdf:value 6.0 ] ;
+        lv2:scalePoint [ rdfs:label "E high" ; rdf:value 7.0 ] ;
+        rdfs:comment "For a knob: the tuning mode. Auto (chromatic, a strum brings the six bars), the six strings at once, or one string as the target. Acts when it changes; the footswitch can still change the mode too." ;
+    ] , [
+        a lv2:InputPort, lv2:ControlPort ;
+        lv2:index 18 ;
+        lv2:symbol "cut" ;
+        lv2:name "Cut" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        lv2:portProperty lv2:toggled ;
+        rdfs:comment "For a knob or a switch: on cuts the sound while you tune, off lets it pass. Acts when it changes; the footswitch can still mute too." ;
+    ] .

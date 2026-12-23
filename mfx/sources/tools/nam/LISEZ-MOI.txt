@@ -1,0 +1,24 @@
+Caler un ampli MFX sur une capture NAM
+======================================
+
+nam_np.py   le reseau NAM (format 0.7 / A2) en numpy, porte depuis le code
+            officiel neural-amp-modeler 0.13.0. Verifie par deux controles :
+            chaque poids est consomme exactement, et le petit et le grand
+            reseau d'une meme capture — entraines separement — sortent le
+            meme son a 0,1-1,8 % pres.
+measure.py  les mesures : reponse a bas niveau (14 frequences), distorsion,
+            gain et harmoniques 2 et 3 selon le niveau (110 et 440 Hz).
+amp_proc.c  l'ampli MFX en ligne de commande, pour le mesurer pareil.
+fit.py      le calage : structure de gain sur la courbe de distorsion, puis
+            sept bandes de correction par moindres carres sur la reponse.
+targets.json / fit.json   les mesures des captures et le resultat du calage.
+
+Pour une nouvelle capture : ajouter sa voix dans amp_block.h et mfx.c,
+mesurer la capture avec nam_np + measure, lancer fit.py, recopier gain,
+master et les sept bandes, puis caler le niveau au banc.
+
+BUILD44 — calage fin (fit_fine.py) : grille de 60 frequences de 45 Hz a
+12 kHz, 25 bandes au tiers d'octave (moindres carres regularises, 5 passes
+a travers le vrai ampli), puis jusqu'a 6 bandes libres placees la ou l'ecart
+reste le plus grand (frequence, largeur et gain ajustes). La variante douce
+d'un ampli cale partage sa correction.

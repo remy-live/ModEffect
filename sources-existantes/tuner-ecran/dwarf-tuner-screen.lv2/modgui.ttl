@@ -1,0 +1,15 @@
+@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+
+<http://moddevices.com/plugins/remy/dwarf-tuner-screen>
+    modgui:gui [
+        modgui:screenshot <modgui/screenshot-tuner.png> ;
+        modgui:thumbnail <modgui/thumbnail-tuner.png> ;
+        modgui:resourcesDirectory <modgui> ;
+        modgui:iconTemplate <modgui/icon-dwarf-tuner.html> ;
+        modgui:stylesheet <modgui/style-dwarf-tuner.css> ;
+        modgui:javascript <modgui/script-dwarf-tuner.js> ;
+        modgui:monitoredOutputs [ lv2:symbol "cents" ] , [ lv2:symbol "freq" ] , [ lv2:symbol "note" ] , [ lv2:symbol "muted" ] ;
+        modgui:brand "Remy" ;
+        modgui:label "Tuner Ecran" ;
+    ] .

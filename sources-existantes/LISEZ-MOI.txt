@@ -1,0 +1,14 @@
+Sources des plugins de Rémy : les DERNIÈRES sources qui existent encore (15/12/2026).
+Les versions installées sur le Dwarf sont plus récentes : leur code a été perdu.
+
+plugin         sources ici     installé sur le Dwarf
+stage-looper   B13             B34
+mfx            B57             B77
+mfx acoustic   B12             B32
+voice          B9 (écran)      B21
+trio           B38             B48
+finisher       B10             B15
+eq10s          B27             B34
+tuner écran    B7              B17
+whammy         B13             B20b
+tuner duo      aucune          B6

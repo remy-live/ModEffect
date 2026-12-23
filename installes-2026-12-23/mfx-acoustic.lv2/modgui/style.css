@@ -1,0 +1,66 @@
+/* MFX modgui — a pedalboard. FIXED classes only; jacks are direct children of
+   .mod-pedal above the face; the face lets the mouse through, controls catch it. */
+.mod-pedal.mfxa-pedal { position:absolute; width:1210px; height:250px; border-radius:14px;
+  background:repeating-linear-gradient(92deg,#6b4a2b 0 7px,#5e4024 7px 13px,#74512f 13px 19px);
+  box-shadow:inset 0 0 0 2px #0b0c0e, 0 14px 30px rgba(0,0,0,.6);
+  font-family:"Ek Mukta",Helvetica,Arial,sans-serif; color:#ddd; }
+.mfxa-face { position:absolute; left:0; top:0; right:0; bottom:0; pointer-events:none; z-index:2; }
+/* mod-ui lays its invisible drag handle over the WHOLE pedal at z-index 20:
+   left there, it eats every click. Under the face, it still catches the
+   clicks that fall between controls, so the pedal can still be dragged. */
+.mod-pedal.mfxa-pedal .mod-drag-handle { z-index:1; }
+.mfxa-face .mfxa-knob, .mfxa-face .mfxa-sw, .mfxa-face .mfxa-sel, .mfxa-face .mfxa-fs { pointer-events:auto; }
+.mfxa-rail { position:absolute; left:18px; right:18px; top:10px; height:22px; border-radius:4px;
+  background:linear-gradient(#5a5e66,#2b2d32); display:flex; align-items:center; gap:14px; padding:0 12px; }
+.mfxa-logo { font-size:14px; font-weight:800; letter-spacing:6px; color:#f5f5f5; }
+.mfxa-motto { font-size:8px; letter-spacing:3px; color:#c9ccd2; }
+.mfxa-light { position:relative; margin-left:auto; width:16px; height:16px; }
+.mfxa-build { font-size:8px; letter-spacing:1px; color:#9aa0aa; }
+.mfxa-board { position:absolute; left:26px; right:26px; top:44px; height:186px; display:flex; align-items:flex-end; gap:14px; }
+.mfxa-ped { position:relative; flex:0 0 112px; height:180px; border-radius:12px; color:#f2f2f2;
+  background:linear-gradient(180deg,var(--x-col),var(--x-col) 45%,rgba(0,0,0,.25)), var(--x-col);
+  box-shadow:inset 0 2px 0 rgba(255,255,255,.35), inset 0 -4px 0 rgba(0,0,0,.35), 0 8px 14px rgba(0,0,0,.6); }
+.mfxa-ped.mfxa-ink { color:#17181b; }
+.mfxa-pknobs { display:flex; justify-content:space-around; padding:8px 4px 0; }
+.mfxa-pextra { height:20px; display:flex; justify-content:center; }
+.mfxa-pchain { position:absolute; right:7px; top:88px; display:flex; align-items:center; gap:4px; }
+.mfxa-chlab { font-size:6.5px; letter-spacing:1px; opacity:.75; }
+.mfxa-pname { position:absolute; left:0; right:0; top:106px; text-align:center; font-size:12px; font-weight:800; letter-spacing:2px; }
+.mfxa-pfoot { position:absolute; left:50%; bottom:12px; margin-left:-20px; width:40px; height:40px; }
+.mfxa-ctl { width:34px; text-align:center; }
+.mfxa-lab { font-size:7px; letter-spacing:1px; height:9px; line-height:9px; text-align:center; opacity:.85; }
+.mfxa-ring { position:relative; width:30px; height:30px; margin:1px auto 0; }
+.mfxa-knob { position:absolute; left:2px; top:2px; width:26px; height:26px; border-radius:50%; cursor:pointer;
+  background:radial-gradient(circle at 35% 30%,#6d727c,#26292f 65%,#121316);
+  box-shadow:0 2px 4px rgba(0,0,0,.75), 0 0 0 1.5px #0d0e10; }
+.mfxa-cap { position:absolute; left:7px; top:7px; width:12px; height:12px; border-radius:50%; background:#1a1c20; }
+.mfxa-ptr { position:absolute; left:50%; top:2px; width:2.5px; height:8px; margin-left:-1.25px; border-radius:2px; background:#fff; }
+.mfxa-val { font-size:7.5px; height:10px; line-height:10px; text-align:center; opacity:.9; }
+.mfxa-ctl-sel { width:auto; }
+.mfxa-sel { width:72px; font-size:8px; background:rgba(0,0,0,.55); color:#f0f0f0; border:1px solid rgba(0,0,0,.6); border-radius:3px; padding:1px 0; }
+.mfxa-sw { position:relative; width:18px; height:10px; border-radius:5px; cursor:pointer; background:rgba(0,0,0,.4); }
+.mfxa-led { position:absolute; right:1px; top:1px; width:8px; height:8px; border-radius:50%; background:#8c8f96; }
+.mfxa-sw.on .mfxa-led { background:#f2f2f2; box-shadow:0 0 6px #fff; }
+.mfxa-pfoot .mfxa-sw, .mfxa-aon .mfxa-sw { width:40px; height:40px; border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#eef0f3,#8b9099 55%,#3a3d44);
+  box-shadow:0 3px 6px rgba(0,0,0,.6), inset 0 2px 0 rgba(255,255,255,.5); }
+.mfxa-pfoot .mfxa-led, .mfxa-aon .mfxa-led { left:15px; right:auto; top:-28px; width:10px; height:10px; background:#3a0a0a; box-shadow:inset 0 0 0 1px #000; }
+.mfxa-pfoot .mfxa-sw.on .mfxa-led, .mfxa-aon .mfxa-sw.on .mfxa-led { background:#ff3b30; box-shadow:0 0 10px #ff3b30; }
+.mfxa-head { position:relative; flex:0 0 190px; height:180px; border-radius:10px; padding:8px; box-sizing:border-box; color:#2a2119;
+  background:repeating-linear-gradient(45deg,#1d1a17 0 2px,#15120f 2px 4px); box-shadow:inset 0 0 0 3px #3a2c1f, 0 8px 14px rgba(0,0,0,.6); }
+.mfxa-grille { height:46px; border-radius:5px; background:repeating-linear-gradient(135deg,#6b5a45 0 2px,#4a3f31 2px 4px); box-shadow:inset 0 0 0 2px #2a2119; }
+.mfxa-plate { margin-top:6px; height:112px; border-radius:5px; background:linear-gradient(#e7d3b0,#c9ae82); padding:4px 6px; box-sizing:border-box; }
+.mfxa-prow { position:relative; display:flex; align-items:center; justify-content:space-between; gap:4px; min-height:26px; }
+.mfxa-alogo { font-size:11px; font-weight:800; letter-spacing:2px; }
+.mfxa-plate .mfxa-pchain { position:static; }
+.mfxa-plate .mfxa-sel { width:70px; background:#2a2119; color:#f3d9b5; }
+.mfxa-aon { position:relative; width:40px; height:40px; margin-top:10px; }
+.mfxa-aon .mfxa-led { top:-12px; left:-12px; }
+.mfxa-byp { flex:0 0 60px; height:180px; position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+.mfxa-bylab { font-size:7px; letter-spacing:2px; color:#9aa0aa; margin-bottom:6px; }
+.mfxa-fs { position:relative; width:48px; height:48px; margin-bottom:10px; cursor:pointer;
+  background-image:url(/resources/pedals/footswitch.png); background-position:bottom center; background-repeat:no-repeat; background-size:auto 96px;
+  filter:drop-shadow(0 3px 4px rgba(0,0,0,.7)); }
+.mfxa-fs.on { background-position-y:top !important; }
+.mod-pedal.mfxa-pedal .mod-pedal-input { top:95px; z-index:5; }
+.mod-pedal.mfxa-pedal .mod-pedal-output { top:95px; z-index:5; }

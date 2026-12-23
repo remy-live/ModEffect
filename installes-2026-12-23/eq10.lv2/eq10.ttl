@@ -1,0 +1,633 @@
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
+@prefix hmi:   <http://moddevices.com/ns/hmi#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix state: <http://lv2plug.in/ns/ext/state#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix work:  <http://lv2plug.in/ns/ext/worker#> .
+@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .
+
+<http://moddevices.com/plugins/remy/eq10>
+    a lv2:Plugin , lv2:EQPlugin ;
+    doap:name "EQ10" ;
+    doap:license "ISC" ;
+    mod:brand "Remy" ;
+    mod:label "EQ10" ;
+    lv2:optionalFeature lv2:hardRTCapable , hmi:WidgetControl , ahw:WidgetDraw ,
+        <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
+    lv2:requiredFeature urid:map , work:schedule ;
+    lv2:extensionData state:interface , work:interface , hmi:PluginNotification ,
+        ahw:WidgetNotification ;
+
+    # The response curve, drawn on the whole content band. A third of a curve
+    # is unreadable, so the widget asks for three columns and nothing less;
+    # the three encoders keep working underneath it -- band, gain, width.
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "curve" ;
+        lv2:name "Curve" ;
+        ahw:columns 3 ;
+        ahw:pixelFormat ahw:Mono1 ;
+    ] ;
+    rdfs:comment "Ten band equaliser driven from the encoders. One knob walks the bands, the other sets gain or width; a click swaps between them. Eight memories, written by the STORE switch." ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ;
+        lv2:symbol "in" ;
+        lv2:name "In" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ;
+        lv2:symbol "out" ;
+        lv2:name "Out" ;
+    ] , [
+        # No scalePoints on purpose: the firmware takes over any port that has
+        # them and imposes its own format, which would wipe the band name.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 2 ;
+        lv2:symbol "band" ;
+        lv2:name "Band" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 14 ;   # ten bands, then Input, Volume, Preset, Memory, Copy
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 3 ;
+        lv2:symbol "adjust" ;
+        lv2:name "Adjust" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 4 ;
+        lv2:symbol "target" ;
+        lv2:name "Target" ;
+        # preferMomentaryOnByDefault must sit INSIDE the portProperty list, and
+        # it only affects assignments created AFTER it is declared: remove the
+        # old assignment and make it again, or the host ignores it in silence.
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 5 ;
+        lv2:symbol "preset" ;
+        lv2:name "Memory" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 7 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ;
+        lv2:symbol "store" ;
+        lv2:name "Store" ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ;
+        lv2:symbol "bypass" ;
+        lv2:name "Bypass" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 8 ;
+        lv2:symbol "cur_band" ;
+        lv2:name "Current Band" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 14 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 9 ;
+        lv2:symbol "cur_gain" ;
+        lv2:name "Current Gain" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        lv2:designation lv2:parameter ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 10 ;
+        lv2:symbol "cur_q" ;
+        lv2:name "Current Width" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 11 ;
+        lv2:symbol "gain_1" ;
+        lv2:name "Gain 31" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 12 ;
+        lv2:symbol "gain_2" ;
+        lv2:name "Gain 63" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 13 ;
+        lv2:symbol "gain_3" ;
+        lv2:name "Gain 125" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 14 ;
+        lv2:symbol "gain_4" ;
+        lv2:name "Gain 250" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 15 ;
+        lv2:symbol "gain_5" ;
+        lv2:name "Gain 500" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 16 ;
+        lv2:symbol "gain_6" ;
+        lv2:name "Gain 1k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 17 ;
+        lv2:symbol "gain_7" ;
+        lv2:name "Gain 2k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 18 ;
+        lv2:symbol "gain_8" ;
+        lv2:name "Gain 4k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 19 ;
+        lv2:symbol "gain_9" ;
+        lv2:name "Gain 8k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 20 ;
+        lv2:symbol "gain_10" ;
+        lv2:name "Gain 16k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 21 ;
+        lv2:symbol "q_1" ;
+        lv2:name "Width 31" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 22 ;
+        lv2:symbol "q_2" ;
+        lv2:name "Width 63" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 23 ;
+        lv2:symbol "q_3" ;
+        lv2:name "Width 125" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 24 ;
+        lv2:symbol "q_4" ;
+        lv2:name "Width 250" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 25 ;
+        lv2:symbol "q_5" ;
+        lv2:name "Width 500" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 26 ;
+        lv2:symbol "q_6" ;
+        lv2:name "Width 1k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 27 ;
+        lv2:symbol "q_7" ;
+        lv2:name "Width 2k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 28 ;
+        lv2:symbol "q_8" ;
+        lv2:name "Width 4k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 29 ;
+        lv2:symbol "q_9" ;
+        lv2:name "Width 8k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 30 ;
+        lv2:symbol "q_10" ;
+        lv2:name "Width 16k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 31 ;
+        lv2:symbol "enc_delta" ;
+        lv2:name "Enc Delta" ;
+        lv2:default 0.0 ;
+        lv2:minimum -1.0 ;
+        lv2:maximum 1.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 32 ;
+        lv2:symbol "enc_events" ;
+        lv2:name "Enc Events" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1000000 ;
+    ] , [
+        # DOOR 1 -- plain toggled, the exact shape of the probe's STEP port,
+        # which is proven to catch an encoder click on this machine.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 33 ;
+        lv2:symbol "t_toggle" ;
+        lv2:name "Test 1 Toggle" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        # DOOR 2 -- toggled plus the momentary hint.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 34 ;
+        lv2:symbol "t_moment" ;
+        lv2:name "Test 2 Moment" ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        # DOOR 3 -- a small integer with no scale points, so the firmware
+        # cannot confiscate the line the way it does with scalePoints.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 35 ;
+        lv2:symbol "t_int" ;
+        lv2:name "Test 3 Steps" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 2 ;
+    ] , [
+        # DOOR 4 -- plain continuous. This one also fires on rotation, so a
+        # racing counter here means the click is indistinguishable from a turn.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 36 ;
+        lv2:symbol "t_cont" ;
+        lv2:name "Test 4 Cont" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 37 ;
+        lv2:symbol "test_id" ;
+        lv2:name "Test Door" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 4 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 38 ;
+        lv2:symbol "test_count" ;
+        lv2:name "Test Count" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1000000 ;
+    ] , [
+        # The width gets its own knob. Three encoders on the machine, four
+        # addressings: this one goes on page 2.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 39 ;
+        lv2:symbol "width" ;
+        lv2:name "Width" ;
+        lv2:default 0.35 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] , [
+        # The selector. Integer, three positions, no scalePoints -- the
+        # firmware confiscates the value line of any port that has them, and
+        # this one has to write BANDE / GAIN / LARGEUR itself.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 40 ;
+        lv2:symbol "select" ;
+        lv2:name "Select" ;
+        # Continuous, and read in detents like Adjust. As a three-step integer
+        # it only had two detents of travel, which is useless for editing.
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] , [
+        # Test switch, added alongside rather than replacing anything.
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 41 ;
+        lv2:symbol "no_bar" ;
+        lv2:name "No Bar" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 42 ;
+        lv2:symbol "in2" ;
+        lv2:name "In 2" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 43 ;
+        lv2:symbol "out2" ;
+        lv2:name "Out 2" ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 44 ;
+        lv2:symbol "gain2_1" ;
+        lv2:name "In2 Gain 31" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 45 ;
+        lv2:symbol "gain2_2" ;
+        lv2:name "In2 Gain 63" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 46 ;
+        lv2:symbol "gain2_3" ;
+        lv2:name "In2 Gain 125" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 47 ;
+        lv2:symbol "gain2_4" ;
+        lv2:name "In2 Gain 250" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 48 ;
+        lv2:symbol "gain2_5" ;
+        lv2:name "In2 Gain 500" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 49 ;
+        lv2:symbol "gain2_6" ;
+        lv2:name "In2 Gain 1k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 50 ;
+        lv2:symbol "gain2_7" ;
+        lv2:name "In2 Gain 2k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 51 ;
+        lv2:symbol "gain2_8" ;
+        lv2:name "In2 Gain 4k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 52 ;
+        lv2:symbol "gain2_9" ;
+        lv2:name "In2 Gain 8k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 53 ;
+        lv2:symbol "gain2_10" ;
+        lv2:name "In2 Gain 16k" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 54 ;
+        lv2:symbol "q2_1" ;
+        lv2:name "In2 Width 31" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 55 ;
+        lv2:symbol "q2_2" ;
+        lv2:name "In2 Width 63" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 56 ;
+        lv2:symbol "q2_3" ;
+        lv2:name "In2 Width 125" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 57 ;
+        lv2:symbol "q2_4" ;
+        lv2:name "In2 Width 250" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 58 ;
+        lv2:symbol "q2_5" ;
+        lv2:name "In2 Width 500" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 59 ;
+        lv2:symbol "q2_6" ;
+        lv2:name "In2 Width 1k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 60 ;
+        lv2:symbol "q2_7" ;
+        lv2:name "In2 Width 2k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 61 ;
+        lv2:symbol "q2_8" ;
+        lv2:name "In2 Width 4k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 62 ;
+        lv2:symbol "q2_9" ;
+        lv2:name "In2 Width 8k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 63 ;
+        lv2:symbol "q2_10" ;
+        lv2:name "In2 Width 16k" ;
+        lv2:default 1.4 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 8.0 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 64 ;
+        lv2:symbol "volume" ;
+        lv2:name "Volume" ;
+        lv2:default 0.0 ;
+        lv2:minimum -24.0 ;
+        lv2:maximum 6.0 ;
+        units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 65 ;
+        lv2:symbol "input" ;
+        lv2:name "Input" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 66 ;
+        lv2:symbol "link" ;
+        lv2:name "Link Inputs" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+    ] , [
+        # BUILD23. Where the widget drawing stopped, since a blank area looks
+        # the same whether the feature was never granted, the widget was never
+        # shown, or every bitmap was refused for want of budget.
+        # 0 nothing, 1 draw feature granted, 2 widget shown, 3 pixels sent.
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 67 ;
+        lv2:symbol "w_state" ;
+        lv2:name "W State" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 3 ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 68 ;
+        lv2:symbol "w_sends" ;
+        lv2:name "W Sends" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1000000 ;
+    ] .

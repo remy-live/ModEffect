@@ -1,0 +1,59 @@
+@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+
+<http://moddevices.com/plugins/remy/trio>
+    modgui:gui [
+        modgui:resourcesDirectory <modgui> ;
+        modgui:iconTemplate <modgui/icon-trio.html> ;
+        modgui:stylesheet <modgui/style-trio.css> ;
+        modgui:javascript <modgui/script-trio.js> ;
+        modgui:settingsTemplate <modgui/settings-trio.html> ;
+        modgui:screenshot <modgui/screenshot.png> ;
+        modgui:thumbnail <modgui/thumbnail.png> ;
+        modgui:brand "Remy" ;
+        modgui:label "TRIO" ;
+        modgui:model "Trio Perc" ;
+        modgui:panel "trio" ;
+        modgui:color "#ffb547" ;
+        modgui:knob "trio" ;
+        modgui:monitoredOutputs
+            [ lv2:symbol "g_mode" ] ,
+            [ lv2:symbol "g_state" ] ,
+            [ lv2:symbol "g_step" ] ,
+            [ lv2:symbol "g_bar" ] ,
+            [ lv2:symbol "g_geom" ] ,
+            [ lv2:symbol "g_inst" ] ,
+            [ lv2:symbol "g_inst_r" ] ,
+            [ lv2:symbol "g_sel" ] ,
+            [ lv2:symbol "g_bpm" ] ,
+            [ lv2:symbol "g_chord" ] ,
+            [ lv2:symbol "g_hits" ] ,
+            [ lv2:symbol "g_lane0" ] ,
+            [ lv2:symbol "g_lane0a" ] ,
+            [ lv2:symbol "g_lane0b" ] ,
+            [ lv2:symbol "g_lane1" ] ,
+            [ lv2:symbol "g_lane1a" ] ,
+            [ lv2:symbol "g_lane1b" ] ,
+            [ lv2:symbol "g_lane2" ] ,
+            [ lv2:symbol "g_lane2a" ] ,
+            [ lv2:symbol "g_lane2b" ] ,
+            [ lv2:symbol "g_lane3" ] ,
+            [ lv2:symbol "g_lane3a" ] ,
+            [ lv2:symbol "g_lane3b" ] ,
+            [ lv2:symbol "g_lane4" ] ,
+            [ lv2:symbol "g_lane4a" ] ,
+            [ lv2:symbol "g_lane4b" ] ,
+            [ lv2:symbol "g_lane5" ] ,
+            [ lv2:symbol "g_lane5a" ] ,
+            [ lv2:symbol "g_lane5b" ] ,
+            [ lv2:symbol "g_style" ] ,
+            [ lv2:symbol "g_style_a" ] ,
+            [ lv2:symbol "g_style_b" ] ,
+            [ lv2:symbol "g_fav" ] ,
+            [ lv2:symbol "g_fav_sel" ] ,
+            [ lv2:symbol "g_fav_used" ] ,
+            [ lv2:symbol "g_fav_a" ] ,
+            [ lv2:symbol "g_fav_b" ] ,
+            [ lv2:symbol "g_fav_geom" ] ,
+            [ lv2:symbol "g_sync" ]
+    ] .

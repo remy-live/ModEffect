@@ -1,0 +1,378 @@
+<!-- VOICE - the pedal.
+
+     Third shape. The first was the mixing desk: thirteen boxes and
+     thirty-five knobs, nine hundred and sixty pixels, and the player
+     called it heavy and unreadable. The second was a 720-pixel strip of
+     thirteen toggle switches and a row of grey buttons - clearer, and
+     still a dashboard rather than a pedal. This one is drawn in the same
+     family as FADE beside it: dark, narrow, real knobs with a coloured
+     pointer for the six things a hand reaches for while singing, the
+     chain as a row of lamps, the six favourites as footswitch-sized
+     buttons, and the name of the sound in a display.
+
+     Still two questions and no others. WHAT AM I PLAYING - the display,
+     the arrows, the favourites behind FAVORIS. WHAT IS ON - the thirteen
+     lamps, each a click to turn its block off and on, dim and struck
+     through when the block is not fitted, dotted when it is locked,
+     dashed amber when the FX master is starving it. Everything else
+     lives in the settings panel, which is generated from the port list
+     and carries every control there is.
+
+     The three ports a name travels on stay here, hidden. They work. -->
+<div class="mod-pedal mod-pedal-voice{{{cns}}}">
+
+    <div mod-role="drag-handle" class="mod-drag-handle"></div>
+
+    <div class="voice-head{{{cns}}}">
+        <span class="voice-brand{{{cns}}}">{{brand}}</span>
+        <span class="voice-name{{{cns}}}">{{label}}</span>
+    </div>
+    <span class="voice-build{{{cns}}}">GUI 38</span>
+    <div class="voice-light{{{cns}}}" mod-role="bypass-light"></div>
+
+    <!-- ---------------- what am I playing ---------------- -->
+    <div class="voice-prog{{{cns}}}">
+        <div class="voice-prog-nav{{{cns}}} voice-prev" title="Previous sound">&#9664;</div>
+        <div class="voice-prog-box{{{cns}}}">
+            <div class="voice-prog-value{{{cns}}} voice-prog-value"
+                 mod-role="input-control-value"
+                 mod-port-symbol="program"></div>
+        </div>
+        <div class="voice-prog-nav{{{cns}}} voice-next" title="Next sound">&#9654;</div>
+        <label class="voice-fav-btn{{{cns}}} voice-fav-btn"
+               for="voice-fav-open{{{cns}}}"
+               title="The six favourites, by name. Tick one to go to it, &#10005; twice to throw it away.">FAVORIS &#9662;</label>
+        <input type="checkbox" id="voice-fav-open{{{cns}}}"
+               class="voice-fav-open{{{cns}}}">
+<div class="voice-fav-panel{{{cns}}} voice-fav-panel">
+            <div class="voice-fav-head{{{cns}}}">FAVORIS</div>
+            <div class="voice-fav-row{{{cns}}}">
+                <input type="radio" name="voice-fav-pick{{{cns}}}" data-slot="1"
+                       id="voice-fav-1{{{cns}}}"
+                       class="voice-fav-pick{{{cns}}} voice-fav-pick">
+                <label class="voice-fav-label{{{cns}}} voice-fav-label" data-slot="1"
+                       for="voice-fav-1{{{cns}}}">USER 1</label>
+                <input type="checkbox" name="voice-fav-del{{{cns}}}" data-slot="1"
+                       id="voice-fav-del-1{{{cns}}}"
+                       class="voice-fav-del{{{cns}}} voice-fav-del">
+                <label class="voice-fav-x{{{cns}}} voice-fav-x" data-slot="1"
+                       for="voice-fav-del-1{{{cns}}}"
+                       title="Throw this favourite away. Click once to arm it, again within three seconds to confirm.">&#10005;</label>
+            </div>
+            <div class="voice-fav-row{{{cns}}}">
+                <input type="radio" name="voice-fav-pick{{{cns}}}" data-slot="2"
+                       id="voice-fav-2{{{cns}}}"
+                       class="voice-fav-pick{{{cns}}} voice-fav-pick">
+                <label class="voice-fav-label{{{cns}}} voice-fav-label" data-slot="2"
+                       for="voice-fav-2{{{cns}}}">USER 2</label>
+                <input type="checkbox" name="voice-fav-del{{{cns}}}" data-slot="2"
+                       id="voice-fav-del-2{{{cns}}}"
+                       class="voice-fav-del{{{cns}}} voice-fav-del">
+                <label class="voice-fav-x{{{cns}}} voice-fav-x" data-slot="2"
+                       for="voice-fav-del-2{{{cns}}}"
+                       title="Throw this favourite away. Click once to arm it, again within three seconds to confirm.">&#10005;</label>
+            </div>
+            <div class="voice-fav-row{{{cns}}}">
+                <input type="radio" name="voice-fav-pick{{{cns}}}" data-slot="3"
+                       id="voice-fav-3{{{cns}}}"
+                       class="voice-fav-pick{{{cns}}} voice-fav-pick">
+                <label class="voice-fav-label{{{cns}}} voice-fav-label" data-slot="3"
+                       for="voice-fav-3{{{cns}}}">USER 3</label>
+                <input type="checkbox" name="voice-fav-del{{{cns}}}" data-slot="3"
+                       id="voice-fav-del-3{{{cns}}}"
+                       class="voice-fav-del{{{cns}}} voice-fav-del">
+                <label class="voice-fav-x{{{cns}}} voice-fav-x" data-slot="3"
+                       for="voice-fav-del-3{{{cns}}}"
+                       title="Throw this favourite away. Click once to arm it, again within three seconds to confirm.">&#10005;</label>
+            </div>
+            <div class="voice-fav-row{{{cns}}}">
+                <input type="radio" name="voice-fav-pick{{{cns}}}" data-slot="4"
+                       id="voice-fav-4{{{cns}}}"
+                       class="voice-fav-pick{{{cns}}} voice-fav-pick">
+                <label class="voice-fav-label{{{cns}}} voice-fav-label" data-slot="4"
+                       for="voice-fav-4{{{cns}}}">USER 4</label>
+                <input type="checkbox" name="voice-fav-del{{{cns}}}" data-slot="4"
+                       id="voice-fav-del-4{{{cns}}}"
+                       class="voice-fav-del{{{cns}}} voice-fav-del">
+                <label class="voice-fav-x{{{cns}}} voice-fav-x" data-slot="4"
+                       for="voice-fav-del-4{{{cns}}}"
+                       title="Throw this favourite away. Click once to arm it, again within three seconds to confirm.">&#10005;</label>
+            </div>
+            <div class="voice-fav-row{{{cns}}}">
+                <input type="radio" name="voice-fav-pick{{{cns}}}" data-slot="5"
+                       id="voice-fav-5{{{cns}}}"
+                       class="voice-fav-pick{{{cns}}} voice-fav-pick">
+                <label class="voice-fav-label{{{cns}}} voice-fav-label" data-slot="5"
+                       for="voice-fav-5{{{cns}}}">USER 5</label>
+                <input type="checkbox" name="voice-fav-del{{{cns}}}" data-slot="5"
+                       id="voice-fav-del-5{{{cns}}}"
+                       class="voice-fav-del{{{cns}}} voice-fav-del">
+                <label class="voice-fav-x{{{cns}}} voice-fav-x" data-slot="5"
+                       for="voice-fav-del-5{{{cns}}}"
+                       title="Throw this favourite away. Click once to arm it, again within three seconds to confirm.">&#10005;</label>
+            </div>
+            <div class="voice-fav-row{{{cns}}}">
+                <input type="radio" name="voice-fav-pick{{{cns}}}" data-slot="6"
+                       id="voice-fav-6{{{cns}}}"
+                       class="voice-fav-pick{{{cns}}} voice-fav-pick">
+                <label class="voice-fav-label{{{cns}}} voice-fav-label" data-slot="6"
+                       for="voice-fav-6{{{cns}}}">USER 6</label>
+                <input type="checkbox" name="voice-fav-del{{{cns}}}" data-slot="6"
+                       id="voice-fav-del-6{{{cns}}}"
+                       class="voice-fav-del{{{cns}}} voice-fav-del">
+                <label class="voice-fav-x{{{cns}}} voice-fav-x" data-slot="6"
+                       for="voice-fav-del-6{{{cns}}}"
+                       title="Throw this favourite away. Click once to arm it, again within three seconds to confirm.">&#10005;</label>
+            </div>
+            <div class="voice-fav-note{{{cns}}}">Click one to go to it, or
+                &#10005; twice to throw it away. To RENAME them, open the
+                plugin's settings: six boxes, seven letters each, and the
+                name is in the slot as you type.</div>
+        </div>
+        <!-- The three ports a name travels on: one character per change
+             of the strobe. Written by the script only - there is nothing
+             here to turn by hand, but every control input has to be
+             reachable. -->
+        <div class="voice-wire{{{cns}}}" mod-port-symbol="web_char"></div>
+        <div class="voice-wire{{{cns}}}" mod-port-symbol="web_strobe"></div>
+        <div class="voice-wire{{{cns}}}" mod-port-symbol="web_slot"></div>
+    </div>
+
+    <!-- two thin meters under the display -->
+    <div class="voice-meters{{{cns}}}">
+        <span class="voice-meter-cap{{{cns}}}">GR</span>
+        <div class="voice-meter-bar{{{cns}}}" title="Compressor gain reduction">
+            <div class="voice-meter-fill{{{cns}}} voice-gr-fill"></div>
+        </div>
+        <span class="voice-meter-cap{{{cns}}}">OUT</span>
+        <div class="voice-meter-bar{{{cns}}}" title="Peak level leaving the plugin">
+            <div class="voice-meter-fill{{{cns}}} voice-level-fill"></div>
+        </div>
+    </div>
+
+    <!-- ---------------- what is on ----------------
+         One lamp per block, in the order the sound goes through them. The
+         lamp IS the switch: a click turns the block off and on. Lit means
+         on. Dim and struck through means not FITTED - not computed at
+         all. A dot means a lock. A dashed amber frame means the FX master
+         is not feeding it. -->
+    <div class="voice-chain{{{cns}}}">
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="gate">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="gate_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">GATE</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="comp">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="comp_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">COMP</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="de_ess">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="de_ess_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">DE-ESS</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="eq">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="eq_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">EQ</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="grille">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="grille_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">GRILLE</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="drive">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="drive_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">DRIVE</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="pitch">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="pitch_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">PITCH</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="harm">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="harm_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">HARM</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="doubler">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="doubler_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">DOUBLE</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="mod">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="mod_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">MOD</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="feedback">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="feedback_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">HOWL</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="delay">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="delay_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">DELAY</span>
+        </div>
+        <div class="voice-cell{{{cns}}} voice-cell" data-bloc="reverb">
+            <div class="voice-cell-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="reverb_on" mod-widget="switch"></div>
+            <span class="voice-cell-name{{{cns}}}">REVERB</span>
+        </div>
+    </div>
+
+    <!-- ---------------- the six knobs a hand reaches for ----------------
+         mod-widget-rotation turns the element itself; the pointer is drawn
+         inside it and turns with it. Everything else is in the settings. -->
+    <div class="voice-knobs{{{cns}}}">
+        <div class="voice-knob{{{cns}}}">
+            <div class="voice-knob-body{{{cns}}} voice-knob-voix{{{cns}}}"
+                 mod-role="input-control-port" mod-port-symbol="doubler"
+                 mod-widget-rotation="270"
+                 title="How much of the doubled voices is heard"></div>
+            <div class="voice-knob-title{{{cns}}}">DOUBLE</div>
+            <div class="voice-knob-value{{{cns}}}"
+                 mod-role="input-control-value" mod-port-symbol="doubler"></div>
+        </div>
+        <div class="voice-knob{{{cns}}}">
+            <div class="voice-knob-body{{{cns}}} voice-knob-voix{{{cns}}}"
+                 mod-role="input-control-port" mod-port-symbol="harm_mix"
+                 mod-widget-rotation="270"
+                 title="How much of the harmony voices is heard"></div>
+            <div class="voice-knob-title{{{cns}}}">HARMONY</div>
+            <div class="voice-knob-value{{{cns}}}"
+                 mod-role="input-control-value" mod-port-symbol="harm_mix"></div>
+        </div>
+        <div class="voice-knob{{{cns}}}">
+            <div class="voice-knob-body{{{cns}}} voice-knob-salle{{{cns}}}"
+                 mod-role="input-control-port" mod-port-symbol="delay_mix"
+                 mod-widget-rotation="270"
+                 title="How much of the delay is heard"></div>
+            <div class="voice-knob-title{{{cns}}}">DELAY</div>
+            <div class="voice-knob-value{{{cns}}}"
+                 mod-role="input-control-value" mod-port-symbol="delay_mix"></div>
+        </div>
+        <div class="voice-knob{{{cns}}}">
+            <div class="voice-knob-body{{{cns}}} voice-knob-salle{{{cns}}}"
+                 mod-role="input-control-port" mod-port-symbol="reverb_mix"
+                 mod-widget-rotation="270"
+                 title="How much of the reverb is heard"></div>
+            <div class="voice-knob-title{{{cns}}}">REVERB</div>
+            <div class="voice-knob-value{{{cns}}}"
+                 mod-role="input-control-value" mod-port-symbol="reverb_mix"></div>
+        </div>
+        <div class="voice-knob{{{cns}}}">
+            <div class="voice-knob-body{{{cns}}} voice-knob-gain{{{cns}}}"
+                 mod-role="input-control-port" mod-port-symbol="drive"
+                 mod-widget-rotation="270"
+                 title="Soft saturation. The colour changes, the level does not."></div>
+            <div class="voice-knob-title{{{cns}}}">DRIVE</div>
+            <div class="voice-knob-value{{{cns}}}"
+                 mod-role="input-control-value" mod-port-symbol="drive"></div>
+        </div>
+        <div class="voice-knob{{{cns}}}">
+            <div class="voice-knob-body{{{cns}}} voice-knob-gain{{{cns}}}"
+                 mod-role="input-control-port" mod-port-symbol="output"
+                 mod-widget-rotation="270"
+                 title="Output level"></div>
+            <div class="voice-knob-title{{{cns}}}">OUT</div>
+            <div class="voice-knob-value{{{cns}}}"
+                 mod-role="input-control-value" mod-port-symbol="output"></div>
+        </div>
+    </div>
+
+    <!-- ---------------- the six favourites, under the foot ---------------- -->
+    <div class="voice-go{{{cns}}}">
+        <div class="voice-go-btn{{{cns}}} voice-go-btn" data-slot="1"
+             mod-port-symbol="fav_1" title="Go to USER 1">1</div>
+        <div class="voice-go-btn{{{cns}}} voice-go-btn" data-slot="2"
+             mod-port-symbol="fav_2" title="Go to USER 2">2</div>
+        <div class="voice-go-btn{{{cns}}} voice-go-btn" data-slot="3"
+             mod-port-symbol="fav_3" title="Go to USER 3">3</div>
+        <div class="voice-go-btn{{{cns}}} voice-go-btn" data-slot="4"
+             mod-port-symbol="fav_4" title="Go to USER 4">4</div>
+        <div class="voice-go-btn{{{cns}}} voice-go-btn" data-slot="5"
+             mod-port-symbol="fav_5" title="Go to USER 5">5</div>
+        <div class="voice-go-btn{{{cns}}} voice-go-btn" data-slot="6"
+             mod-port-symbol="fav_6" title="Go to USER 6">6</div>
+        <div class="voice-cmd{{{cns}}}">
+            <div class="voice-sw{{{cns}}} voice-mute-sw" mod-role="input-control-port"
+                 mod-port-symbol="mute" mod-widget="switch"
+                 title="Cuts the sound between two songs. The tails go on decaying behind it."></div>
+            <div class="voice-cmd-title{{{cns}}}">MUTE</div>
+        </div>
+        <div class="voice-cmd{{{cns}}}">
+            <div class="voice-sw{{{cns}}}" mod-role="input-control-port"
+                 mod-port-symbol="fx" mod-widget="switch"
+                 title="Feeds the doubler, the chorus, the delay and the reverb. OFF stops feeding them - their switches stay lit and nothing comes out - and lets their tails ring out."></div>
+            <div class="voice-cmd-title{{{cns}}} voice-state">FX</div>
+        </div>
+    </div>
+
+    <!-- ---------------- and the rest of the foot ---------------- -->
+    <div class="voice-foot{{{cns}}}">
+        <div class="voice-btn{{{cns}}} voice-save" mod-port-symbol="save"
+             title="Store what you are hearing into the USER slot chosen in the settings. The sound only - it never renames the slot.">SAVE</div>
+        <div class="voice-btn{{{cns}}} voice-ab" mod-port-symbol="ab"
+             title="Back to the sound you were on before this one">A/B</div>
+        <div class="voice-btn{{{cns}}} voice-cycle" mod-port-symbol="next_user"
+             title="The next favourite that has something in it, inside the CYCLE">USER &#9654;</div>
+        <div class="voice-btn{{{cns}}} voice-browse" mod-port-symbol="fav_browse"
+             title="Walk the favourites WITHOUT hearing them. On the pedal, HOLD it half a second to go there.">GO TO &#9655;</div>
+        <div class="voice-btn{{{cns}}} voice-tap" mod-port-symbol="tap"
+             title="Two presses set the delay time">TAP</div>
+    </div>
+
+    <!-- What the plugin SEES. A footswitch is a black box from inside a
+         plugin, so it says so here in words rather than being guessed at. -->
+    <div class="voice-diag{{{cns}}} voice-diag"
+         title="What the plugin sees. Read it when something does not do what you expect."></div>
+
+    <div class="mod-footswitch" mod-role="bypass"></div>
+
+    <div class="mod-pedal-input">
+        {{#effect.ports.audio.input}}
+        <div class="mod-input mod-input-disconnected" title="{{name}}"
+             mod-role="input-audio-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+        {{/effect.ports.audio.input}}
+        {{#effect.ports.midi.input}}
+        <div class="mod-input mod-input-disconnected" title="{{name}}"
+             mod-role="input-midi-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+        {{/effect.ports.midi.input}}
+        {{#effect.ports.cv.input}}
+        <div class="mod-input mod-input-disconnected" title="{{name}}"
+             mod-role="input-cv-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+        {{/effect.ports.cv.input}}
+    </div>
+
+    <div class="mod-pedal-output">
+        {{#effect.ports.audio.output}}
+        <div class="mod-output mod-output-disconnected" title="{{name}}"
+             mod-role="output-audio-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+        {{/effect.ports.audio.output}}
+        {{#effect.ports.midi.output}}
+        <div class="mod-output mod-output-disconnected" title="{{name}}"
+             mod-role="output-midi-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+        {{/effect.ports.midi.output}}
+        {{#effect.ports.cv.output}}
+        <div class="mod-output mod-output-disconnected" title="{{name}}"
+             mod-role="output-cv-port" mod-port-symbol="{{symbol}}">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+        {{/effect.ports.cv.output}}
+    </div>
+
+</div>

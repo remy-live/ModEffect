@@ -1,0 +1,2026 @@
+@prefix atom:  <http://lv2plug.in/ns/ext/atom#> .
+@prefix midi:  <http://lv2plug.in/ns/ext/midi#> .
+@prefix urid:  <http://lv2plug.in/ns/ext/urid#> .
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix hmi:   <http://moddevices.com/ns/hmi#> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix state: <http://lv2plug.in/ns/ext/state#> .
+@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
+@prefix pg:    <http://lv2plug.in/ns/ext/port-groups#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+
+<http://moddevices.com/plugins/remy/trio>
+    a lv2:Plugin , lv2:InstrumentPlugin ;
+    doap:name "Trio Perc" ;
+    doap:license <http://opensource.org/licenses/isc> ;
+    doap:maintainer [ foaf:name "Remy" ] ;
+    lv2:minorVersion 2 ; lv2:microVersion 0 ;
+    mod:brand "Remy" ; mod:label "TRIO" ;
+    lv2:optionalFeature hmi:WidgetControl , urid:map , <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
+    lv2:extensionData hmi:PluginNotification , state:interface ;
+    rdfs:comment "Trois facons de faire de la percussion sur deux switches : frappe libre, sequenceur au pied, lecteur de rythmes. Kit de 16 sons choisi dans l atelier. KICK, SIDESTK, TAMBOUR, MARACA, HAT, COWBELL, CLAP : AVL Drumkits par Glen MacArthur, licence CC BY-SA 3.0. RIM, SLAP, TAMB 2, CRASH : VCSL, CC0. Voir CREDITS.txt." ;
+    lv2:port
+    [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ; lv2:symbol "in" ; lv2:name "In"
+    ] ,
+    [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ; lv2:symbol "out" ; lv2:name "Out"
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 2 ;
+        lv2:symbol "master" ;
+        lv2:name "Master" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 0.9 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 3 ;
+        lv2:symbol "hit_l" ;
+        lv2:name "Switch gauche" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 4 ;
+        lv2:symbol "hit_r" ;
+        lv2:name "Switch droit" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 5 ;
+        lv2:symbol "mode" ;
+        lv2:name "Mode" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 3 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "PERCU" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "SEQUENCEUR" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "RYTHMES" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "FAVORIS" ; rdf:value 3 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ;
+        lv2:symbol "tempo" ;
+        lv2:name "Tempo" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_temps> ;
+        lv2:default 100 ;
+        lv2:minimum 40 ;
+        lv2:maximum 200 ;
+        lv2:portProperty lv2:integer ;
+        units:unit units:bpm ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ;
+        lv2:symbol "snd_l" ;
+        lv2:name "Son gauche" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 15 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "KICK" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "KICK AC" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "STOMP" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "SNARE" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "RIM" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "SIDESTK" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "SLAP" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "TAMBOUR" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "TAMB 2" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "MARACA" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "HAT" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "HATLOFI" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "COWBELL" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "CRASH" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "CLAP" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "DOIGTS" ; rdf:value 15 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 8 ;
+        lv2:symbol "snd_r" ;
+        lv2:name "Son droit" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 3 ;
+        lv2:minimum 0 ;
+        lv2:maximum 15 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "KICK" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "KICK AC" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "STOMP" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "SNARE" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "RIM" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "SIDESTK" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "SLAP" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "TAMBOUR" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "TAMB 2" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "MARACA" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "HAT" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "HATLOFI" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "COWBELL" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "CRASH" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "CLAP" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "DOIGTS" ; rdf:value 15 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 9 ;
+        lv2:symbol "style" ;
+        lv2:name "Style" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 23 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "ROCK" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "BALLADE" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "BOSSA" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "FUNK" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "VALSE" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "CAJON" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "POP" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "HARD ROCK" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "SLOW ROCK" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "SHUFFLE" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "DISCO" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "REGGAE" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "SAMBA" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "MARCHE" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "COUNTRY" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "FOLK" ; rdf:value 15 ] ;
+        lv2:scalePoint [ rdfs:label "SKA" ; rdf:value 16 ] ;
+        lv2:scalePoint [ rdfs:label "TWIST" ; rdf:value 17 ] ;
+        lv2:scalePoint [ rdfs:label "BOLERO" ; rdf:value 18 ] ;
+        lv2:scalePoint [ rdfs:label "RUMBA" ; rdf:value 19 ] ;
+        lv2:scalePoint [ rdfs:label "CHA CHA" ; rdf:value 20 ] ;
+        lv2:scalePoint [ rdfs:label "TANGO" ; rdf:value 21 ] ;
+        lv2:scalePoint [ rdfs:label "BLUES SHUFFLE" ; rdf:value 22 ] ;
+        lv2:scalePoint [ rdfs:label "BOOM BAP" ; rdf:value 23 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 10 ;
+        lv2:symbol "bars" ;
+        lv2:name "Mesures" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_temps> ;
+        lv2:default 2 ;
+        lv2:minimum 1 ;
+        lv2:maximum 8 ;
+        lv2:portProperty lv2:integer ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 11 ;
+        lv2:symbol "metro_level" ;
+        lv2:name "Metronome" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_temps> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 12 ;
+        lv2:symbol "sig_num" ;
+        lv2:name "Signature : temps" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_temps> ;
+        lv2:default 4 ;
+        lv2:minimum 2 ;
+        lv2:maximum 12 ;
+        lv2:portProperty lv2:integer ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 13 ;
+        lv2:symbol "sig_den" ;
+        lv2:name "Signature : unite" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_temps> ;
+        lv2:default 4 ;
+        lv2:minimum 4 ;
+        lv2:maximum 8 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "4" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "8" ; rdf:value 8 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 14 ;
+        lv2:symbol "fav_slot" ;
+        lv2:name "Favori" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_jeu> ;
+        lv2:default 1 ;
+        lv2:minimum 1 ;
+        lv2:maximum 8 ;
+        lv2:portProperty lv2:integer ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 15 ;
+        lv2:symbol "sel_inst" ;
+        lv2:name "Kit : percussion" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kit> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 15 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "KICK" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "KICK AC" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "STOMP" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "SNARE" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "RIM" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "SIDESTK" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "SLAP" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "TAMBOUR" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "TAMB 2" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "MARACA" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "HAT" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "HATLOFI" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "COWBELL" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "CRASH" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "CLAP" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "DOIGTS" ; rdf:value 15 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 16 ;
+        lv2:symbol "sel_on" ;
+        lv2:name "Kit : incluse" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kit> ;
+        lv2:default 1 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 17 ;
+        lv2:symbol "sel_vol" ;
+        lv2:name "Kit : volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kit> ;
+        lv2:default 0.85 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 18 ;
+        lv2:symbol "perc_midi" ;
+        lv2:name "Percussion en MIDI" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kit> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 19 ;
+        lv2:symbol "acc_on" ;
+        lv2:name "Accords : marche" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_acc> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 20 ;
+        lv2:symbol "key" ;
+        lv2:name "Accords : tonalite" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_acc> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 23 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "DO maj" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "DO# maj" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "RE maj" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "MIB maj" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "MI maj" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "FA maj" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "FA# maj" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "SOL maj" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "LAB maj" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "LA maj" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "SIB maj" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "SI maj" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "DO min" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "DO# min" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "RE min" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "MIB min" ; rdf:value 15 ] ;
+        lv2:scalePoint [ rdfs:label "MI min" ; rdf:value 16 ] ;
+        lv2:scalePoint [ rdfs:label "FA min" ; rdf:value 17 ] ;
+        lv2:scalePoint [ rdfs:label "FA# min" ; rdf:value 18 ] ;
+        lv2:scalePoint [ rdfs:label "SOL min" ; rdf:value 19 ] ;
+        lv2:scalePoint [ rdfs:label "LAB min" ; rdf:value 20 ] ;
+        lv2:scalePoint [ rdfs:label "LA min" ; rdf:value 21 ] ;
+        lv2:scalePoint [ rdfs:label "SIB min" ; rdf:value 22 ] ;
+        lv2:scalePoint [ rdfs:label "SI min" ; rdf:value 23 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 21 ;
+        lv2:symbol "acc_style" ;
+        lv2:name "Accords : grille" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_acc> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 17 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "POP" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "DOOWOP" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "BOSSA" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "ROCK" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "BALLADE" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "ANDALOU" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "AXE 2" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "AXE 3" ; rdf:value 7 ] ;
+        lv2:scalePoint [ rdfs:label "AXE 4" ; rdf:value 8 ] ;
+        lv2:scalePoint [ rdfs:label "DORIEN" ; rdf:value 9 ] ;
+        lv2:scalePoint [ rdfs:label "MIXO" ; rdf:value 10 ] ;
+        lv2:scalePoint [ rdfs:label "ANATOLE" ; rdf:value 11 ] ;
+        lv2:scalePoint [ rdfs:label "PACHELBEL" ; rdf:value 12 ] ;
+        lv2:scalePoint [ rdfs:label "AUTUMN LEAVES" ; rdf:value 13 ] ;
+        lv2:scalePoint [ rdfs:label "BLUES" ; rdf:value 14 ] ;
+        lv2:scalePoint [ rdfs:label "BLUES RAPIDE" ; rdf:value 15 ] ;
+        lv2:scalePoint [ rdfs:label "BLUES JAZZ" ; rdf:value 16 ] ;
+        lv2:scalePoint [ rdfs:label "BLUES MINEUR" ; rdf:value 17 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 22 ;
+        lv2:symbol "acc_voicing" ;
+        lv2:name "Accords : jeu" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_acc> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 7 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "PLAQUE" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "ARPEGE" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "POMPE" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "BASSE-ACCORD" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "CHARLESTON" ; rdf:value 4 ] ;
+        lv2:scalePoint [ rdfs:label "BALLADE" ; rdf:value 5 ] ;
+        lv2:scalePoint [ rdfs:label "TRAVIS" ; rdf:value 6 ] ;
+        lv2:scalePoint [ rdfs:label "VALSE" ; rdf:value 7 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 23 ;
+        lv2:symbol "acc_color" ;
+        lv2:name "Accords : couleur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_acc> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 3 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "TRIADE" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "SEPTIEME" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "NEUVIEME" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "SUS4" ; rdf:value 3 ] ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 24 ;
+        lv2:symbol "acc_hold" ;
+        lv2:name "Accords : mesures par accord" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_acc> ;
+        lv2:default 1 ;
+        lv2:minimum 1 ;
+        lv2:maximum 4 ;
+        lv2:portProperty lv2:integer ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 25 ;
+        lv2:symbol "sync" ;
+        lv2:name "Synchro looper" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_temps> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "AUTO" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "x1/2" ; rdf:value 1 ] ;
+        lv2:scalePoint [ rdfs:label "x1" ; rdf:value 2 ] ;
+        lv2:scalePoint [ rdfs:label "x2" ; rdf:value 3 ] ;
+        lv2:scalePoint [ rdfs:label "OFF" ; rdf:value 4 ] ;
+    ] ,
+    [
+        a atom:AtomPort , lv2:OutputPort ;
+        atom:bufferType atom:Sequence ;
+        atom:supports midi:MidiEvent ;
+        lv2:index 26 ;
+        lv2:symbol "midi_perc" ;
+        lv2:name "MIDI percussion"
+    ] ,
+    [
+        a atom:AtomPort , lv2:OutputPort ;
+        atom:bufferType atom:Sequence ;
+        atom:supports midi:MidiEvent ;
+        lv2:index 27 ;
+        lv2:symbol "midi_chord" ;
+        lv2:name "MIDI accords"
+    ] ,
+    [
+        a atom:AtomPort , lv2:InputPort ;
+        atom:bufferType atom:Sequence ;
+        atom:supports midi:MidiEvent ;
+        lv2:index 28 ;
+        lv2:symbol "clk_midi" ;
+        lv2:name "MIDI clock" ;
+        rdfs:comment "Horloge MIDI (Start, 24 ticks par noire, Stop) : TRIO cale son tempo et son temps 1 dessus. Sans horloge, il joue seul."
+    ] ,
+    [
+        a lv2:CVPort , mod:CVPort , lv2:InputPort ;
+        lv2:index 29 ;
+        lv2:symbol "clk_cv" ;
+        lv2:name "Clock CV" ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 10.0 ;
+        rdfs:comment "Rampe du Looper FX : 0 V a l'arret, de 0,05 a 10 V sur chaque tour de boucle. Prioritaire sur l'horloge MIDI, precise a l'echantillon."
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 30 ;
+        lv2:symbol "pad_kick" ;
+        lv2:name "01 KICK : frappe" ;
+        lv2:shortName "KICK frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 31 ;
+        lv2:symbol "vol_kick" ;
+        lv2:name "01 KICK : volume" ;
+        lv2:shortName "KICK volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 32 ;
+        lv2:symbol "pitch_kick" ;
+        lv2:name "01 KICK : hauteur" ;
+        lv2:shortName "KICK hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 33 ;
+        lv2:symbol "decay_kick" ;
+        lv2:name "01 KICK : duree" ;
+        lv2:shortName "KICK duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 34 ;
+        lv2:symbol "tone_kick" ;
+        lv2:name "01 KICK : timbre" ;
+        lv2:shortName "KICK timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 35 ;
+        lv2:symbol "mute_kick" ;
+        lv2:name "01 KICK : muet" ;
+        lv2:shortName "KICK muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 36 ;
+        lv2:symbol "pad_kick_ac" ;
+        lv2:name "02 KICK AC : frappe" ;
+        lv2:shortName "KICK AC frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick_ac> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 37 ;
+        lv2:symbol "vol_kick_ac" ;
+        lv2:name "02 KICK AC : volume" ;
+        lv2:shortName "KICK AC volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick_ac> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 38 ;
+        lv2:symbol "pitch_kick_ac" ;
+        lv2:name "02 KICK AC : hauteur" ;
+        lv2:shortName "KICK AC hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick_ac> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 39 ;
+        lv2:symbol "decay_kick_ac" ;
+        lv2:name "02 KICK AC : duree" ;
+        lv2:shortName "KICK AC duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick_ac> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 40 ;
+        lv2:symbol "tone_kick_ac" ;
+        lv2:name "02 KICK AC : timbre" ;
+        lv2:shortName "KICK AC timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick_ac> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 41 ;
+        lv2:symbol "mute_kick_ac" ;
+        lv2:name "02 KICK AC : muet" ;
+        lv2:shortName "KICK AC muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_kick_ac> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 42 ;
+        lv2:symbol "pad_stomp" ;
+        lv2:name "03 STOMP : frappe" ;
+        lv2:shortName "STOMP frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_stomp> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 43 ;
+        lv2:symbol "vol_stomp" ;
+        lv2:name "03 STOMP : volume" ;
+        lv2:shortName "STOMP volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_stomp> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 44 ;
+        lv2:symbol "pitch_stomp" ;
+        lv2:name "03 STOMP : hauteur" ;
+        lv2:shortName "STOMP hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_stomp> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 45 ;
+        lv2:symbol "decay_stomp" ;
+        lv2:name "03 STOMP : duree" ;
+        lv2:shortName "STOMP duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_stomp> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 46 ;
+        lv2:symbol "tone_stomp" ;
+        lv2:name "03 STOMP : timbre" ;
+        lv2:shortName "STOMP timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_stomp> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 47 ;
+        lv2:symbol "mute_stomp" ;
+        lv2:name "03 STOMP : muet" ;
+        lv2:shortName "STOMP muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_stomp> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 48 ;
+        lv2:symbol "pad_snare" ;
+        lv2:name "04 SNARE : frappe" ;
+        lv2:shortName "SNARE frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_snare> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 49 ;
+        lv2:symbol "vol_snare" ;
+        lv2:name "04 SNARE : volume" ;
+        lv2:shortName "SNARE volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_snare> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 50 ;
+        lv2:symbol "pitch_snare" ;
+        lv2:name "04 SNARE : hauteur" ;
+        lv2:shortName "SNARE hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_snare> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 51 ;
+        lv2:symbol "decay_snare" ;
+        lv2:name "04 SNARE : duree" ;
+        lv2:shortName "SNARE duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_snare> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 52 ;
+        lv2:symbol "tone_snare" ;
+        lv2:name "04 SNARE : timbre" ;
+        lv2:shortName "SNARE timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_snare> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 53 ;
+        lv2:symbol "mute_snare" ;
+        lv2:name "04 SNARE : muet" ;
+        lv2:shortName "SNARE muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_snare> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 54 ;
+        lv2:symbol "pad_rim" ;
+        lv2:name "05 RIM : frappe" ;
+        lv2:shortName "RIM frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_rim> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 55 ;
+        lv2:symbol "vol_rim" ;
+        lv2:name "05 RIM : volume" ;
+        lv2:shortName "RIM volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_rim> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 56 ;
+        lv2:symbol "pitch_rim" ;
+        lv2:name "05 RIM : hauteur" ;
+        lv2:shortName "RIM hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_rim> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 57 ;
+        lv2:symbol "decay_rim" ;
+        lv2:name "05 RIM : duree" ;
+        lv2:shortName "RIM duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_rim> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 58 ;
+        lv2:symbol "tone_rim" ;
+        lv2:name "05 RIM : timbre" ;
+        lv2:shortName "RIM timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_rim> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 59 ;
+        lv2:symbol "mute_rim" ;
+        lv2:name "05 RIM : muet" ;
+        lv2:shortName "RIM muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_rim> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 60 ;
+        lv2:symbol "pad_sidestick" ;
+        lv2:name "06 SIDESTK : frappe" ;
+        lv2:shortName "SIDESTK frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_sidestick> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 61 ;
+        lv2:symbol "vol_sidestick" ;
+        lv2:name "06 SIDESTK : volume" ;
+        lv2:shortName "SIDESTK volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_sidestick> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 62 ;
+        lv2:symbol "pitch_sidestick" ;
+        lv2:name "06 SIDESTK : hauteur" ;
+        lv2:shortName "SIDESTK hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_sidestick> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 63 ;
+        lv2:symbol "decay_sidestick" ;
+        lv2:name "06 SIDESTK : duree" ;
+        lv2:shortName "SIDESTK duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_sidestick> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 64 ;
+        lv2:symbol "tone_sidestick" ;
+        lv2:name "06 SIDESTK : timbre" ;
+        lv2:shortName "SIDESTK timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_sidestick> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 65 ;
+        lv2:symbol "mute_sidestick" ;
+        lv2:name "06 SIDESTK : muet" ;
+        lv2:shortName "SIDESTK muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_sidestick> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 66 ;
+        lv2:symbol "pad_cajon_slap" ;
+        lv2:name "07 SLAP : frappe" ;
+        lv2:shortName "SLAP frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cajon_slap> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 67 ;
+        lv2:symbol "vol_cajon_slap" ;
+        lv2:name "07 SLAP : volume" ;
+        lv2:shortName "SLAP volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cajon_slap> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 68 ;
+        lv2:symbol "pitch_cajon_slap" ;
+        lv2:name "07 SLAP : hauteur" ;
+        lv2:shortName "SLAP hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cajon_slap> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 69 ;
+        lv2:symbol "decay_cajon_slap" ;
+        lv2:name "07 SLAP : duree" ;
+        lv2:shortName "SLAP duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cajon_slap> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 70 ;
+        lv2:symbol "tone_cajon_slap" ;
+        lv2:name "07 SLAP : timbre" ;
+        lv2:shortName "SLAP timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cajon_slap> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 71 ;
+        lv2:symbol "mute_cajon_slap" ;
+        lv2:name "07 SLAP : muet" ;
+        lv2:shortName "SLAP muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cajon_slap> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 72 ;
+        lv2:symbol "pad_tambour" ;
+        lv2:name "08 TAMBOUR : frappe" ;
+        lv2:shortName "TAMBOUR frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 73 ;
+        lv2:symbol "vol_tambour" ;
+        lv2:name "08 TAMBOUR : volume" ;
+        lv2:shortName "TAMBOUR volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 74 ;
+        lv2:symbol "pitch_tambour" ;
+        lv2:name "08 TAMBOUR : hauteur" ;
+        lv2:shortName "TAMBOUR hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 75 ;
+        lv2:symbol "decay_tambour" ;
+        lv2:name "08 TAMBOUR : duree" ;
+        lv2:shortName "TAMBOUR duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 76 ;
+        lv2:symbol "tone_tambour" ;
+        lv2:name "08 TAMBOUR : timbre" ;
+        lv2:shortName "TAMBOUR timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 77 ;
+        lv2:symbol "mute_tambour" ;
+        lv2:name "08 TAMBOUR : muet" ;
+        lv2:shortName "TAMBOUR muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 78 ;
+        lv2:symbol "pad_tambour2" ;
+        lv2:name "09 TAMB 2 : frappe" ;
+        lv2:shortName "TAMB 2 frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour2> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 79 ;
+        lv2:symbol "vol_tambour2" ;
+        lv2:name "09 TAMB 2 : volume" ;
+        lv2:shortName "TAMB 2 volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour2> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 80 ;
+        lv2:symbol "pitch_tambour2" ;
+        lv2:name "09 TAMB 2 : hauteur" ;
+        lv2:shortName "TAMB 2 hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour2> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 81 ;
+        lv2:symbol "decay_tambour2" ;
+        lv2:name "09 TAMB 2 : duree" ;
+        lv2:shortName "TAMB 2 duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour2> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 82 ;
+        lv2:symbol "tone_tambour2" ;
+        lv2:name "09 TAMB 2 : timbre" ;
+        lv2:shortName "TAMB 2 timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour2> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 83 ;
+        lv2:symbol "mute_tambour2" ;
+        lv2:name "09 TAMB 2 : muet" ;
+        lv2:shortName "TAMB 2 muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_tambour2> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 84 ;
+        lv2:symbol "pad_maraca" ;
+        lv2:name "10 MARACA : frappe" ;
+        lv2:shortName "MARACA frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_maraca> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 85 ;
+        lv2:symbol "vol_maraca" ;
+        lv2:name "10 MARACA : volume" ;
+        lv2:shortName "MARACA volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_maraca> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 86 ;
+        lv2:symbol "pitch_maraca" ;
+        lv2:name "10 MARACA : hauteur" ;
+        lv2:shortName "MARACA hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_maraca> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 87 ;
+        lv2:symbol "decay_maraca" ;
+        lv2:name "10 MARACA : duree" ;
+        lv2:shortName "MARACA duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_maraca> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 88 ;
+        lv2:symbol "tone_maraca" ;
+        lv2:name "10 MARACA : timbre" ;
+        lv2:shortName "MARACA timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_maraca> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 89 ;
+        lv2:symbol "mute_maraca" ;
+        lv2:name "10 MARACA : muet" ;
+        lv2:shortName "MARACA muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_maraca> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 90 ;
+        lv2:symbol "pad_hat" ;
+        lv2:name "11 HAT : frappe" ;
+        lv2:shortName "HAT frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 91 ;
+        lv2:symbol "vol_hat" ;
+        lv2:name "11 HAT : volume" ;
+        lv2:shortName "HAT volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 92 ;
+        lv2:symbol "pitch_hat" ;
+        lv2:name "11 HAT : hauteur" ;
+        lv2:shortName "HAT hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 93 ;
+        lv2:symbol "decay_hat" ;
+        lv2:name "11 HAT : duree" ;
+        lv2:shortName "HAT duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 94 ;
+        lv2:symbol "tone_hat" ;
+        lv2:name "11 HAT : timbre" ;
+        lv2:shortName "HAT timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 95 ;
+        lv2:symbol "mute_hat" ;
+        lv2:name "11 HAT : muet" ;
+        lv2:shortName "HAT muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 96 ;
+        lv2:symbol "pad_hat_lofi" ;
+        lv2:name "12 HATLOFI : frappe" ;
+        lv2:shortName "HATLOFI frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat_lofi> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 97 ;
+        lv2:symbol "vol_hat_lofi" ;
+        lv2:name "12 HATLOFI : volume" ;
+        lv2:shortName "HATLOFI volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat_lofi> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 98 ;
+        lv2:symbol "pitch_hat_lofi" ;
+        lv2:name "12 HATLOFI : hauteur" ;
+        lv2:shortName "HATLOFI hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat_lofi> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 99 ;
+        lv2:symbol "decay_hat_lofi" ;
+        lv2:name "12 HATLOFI : duree" ;
+        lv2:shortName "HATLOFI duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat_lofi> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 100 ;
+        lv2:symbol "tone_hat_lofi" ;
+        lv2:name "12 HATLOFI : timbre" ;
+        lv2:shortName "HATLOFI timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat_lofi> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 101 ;
+        lv2:symbol "mute_hat_lofi" ;
+        lv2:name "12 HATLOFI : muet" ;
+        lv2:shortName "HATLOFI muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_hat_lofi> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 102 ;
+        lv2:symbol "pad_cowbell" ;
+        lv2:name "13 COWBELL : frappe" ;
+        lv2:shortName "COWBELL frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cowbell> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 103 ;
+        lv2:symbol "vol_cowbell" ;
+        lv2:name "13 COWBELL : volume" ;
+        lv2:shortName "COWBELL volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cowbell> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 104 ;
+        lv2:symbol "pitch_cowbell" ;
+        lv2:name "13 COWBELL : hauteur" ;
+        lv2:shortName "COWBELL hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cowbell> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 105 ;
+        lv2:symbol "decay_cowbell" ;
+        lv2:name "13 COWBELL : duree" ;
+        lv2:shortName "COWBELL duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cowbell> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 106 ;
+        lv2:symbol "tone_cowbell" ;
+        lv2:name "13 COWBELL : timbre" ;
+        lv2:shortName "COWBELL timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cowbell> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 107 ;
+        lv2:symbol "mute_cowbell" ;
+        lv2:name "13 COWBELL : muet" ;
+        lv2:shortName "COWBELL muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_cowbell> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 108 ;
+        lv2:symbol "pad_crash" ;
+        lv2:name "14 CRASH : frappe" ;
+        lv2:shortName "CRASH frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_crash> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 109 ;
+        lv2:symbol "vol_crash" ;
+        lv2:name "14 CRASH : volume" ;
+        lv2:shortName "CRASH volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_crash> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 110 ;
+        lv2:symbol "pitch_crash" ;
+        lv2:name "14 CRASH : hauteur" ;
+        lv2:shortName "CRASH hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_crash> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 111 ;
+        lv2:symbol "decay_crash" ;
+        lv2:name "14 CRASH : duree" ;
+        lv2:shortName "CRASH duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_crash> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 112 ;
+        lv2:symbol "tone_crash" ;
+        lv2:name "14 CRASH : timbre" ;
+        lv2:shortName "CRASH timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_crash> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 113 ;
+        lv2:symbol "mute_crash" ;
+        lv2:name "14 CRASH : muet" ;
+        lv2:shortName "CRASH muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_crash> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 114 ;
+        lv2:symbol "pad_clap" ;
+        lv2:name "15 CLAP : frappe" ;
+        lv2:shortName "CLAP frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_clap> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 115 ;
+        lv2:symbol "vol_clap" ;
+        lv2:name "15 CLAP : volume" ;
+        lv2:shortName "CLAP volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_clap> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 116 ;
+        lv2:symbol "pitch_clap" ;
+        lv2:name "15 CLAP : hauteur" ;
+        lv2:shortName "CLAP hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_clap> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 117 ;
+        lv2:symbol "decay_clap" ;
+        lv2:name "15 CLAP : duree" ;
+        lv2:shortName "CLAP duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_clap> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 118 ;
+        lv2:symbol "tone_clap" ;
+        lv2:name "15 CLAP : timbre" ;
+        lv2:shortName "CLAP timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_clap> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 119 ;
+        lv2:symbol "mute_clap" ;
+        lv2:name "15 CLAP : muet" ;
+        lv2:shortName "CLAP muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_clap> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 120 ;
+        lv2:symbol "pad_doigts" ;
+        lv2:name "16 DOIGTS : frappe" ;
+        lv2:shortName "DOIGTS frappe" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_doigts> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 121 ;
+        lv2:symbol "vol_doigts" ;
+        lv2:name "16 DOIGTS : volume" ;
+        lv2:shortName "DOIGTS volume" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_doigts> ;
+        lv2:default 0.8 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 122 ;
+        lv2:symbol "pitch_doigts" ;
+        lv2:name "16 DOIGTS : hauteur" ;
+        lv2:shortName "DOIGTS hauteur" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_doigts> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.5 ;
+        lv2:maximum 2.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 123 ;
+        lv2:symbol "decay_doigts" ;
+        lv2:name "16 DOIGTS : duree" ;
+        lv2:shortName "DOIGTS duree" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_doigts> ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 124 ;
+        lv2:symbol "tone_doigts" ;
+        lv2:name "16 DOIGTS : timbre" ;
+        lv2:shortName "DOIGTS timbre" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_doigts> ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 125 ;
+        lv2:symbol "mute_doigts" ;
+        lv2:name "16 DOIGTS : muet" ;
+        lv2:shortName "DOIGTS muet" ;
+        pg:group <http://moddevices.com/plugins/remy/trio#grp_doigts> ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 126 ;
+        lv2:symbol "g_mode" ;
+        lv2:name "Ecran : mode" ;
+        lv2:default 0 ;
+        lv2:minimum 0 ;
+        lv2:maximum 3
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 127 ;
+        lv2:symbol "g_state" ;
+        lv2:name "Ecran : etat" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 1023
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 128 ;
+        lv2:symbol "g_step" ;
+        lv2:name "Ecran : pas" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 47
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 129 ;
+        lv2:symbol "g_bar" ;
+        lv2:name "Ecran : mesure" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 7
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 130 ;
+        lv2:symbol "g_geom" ;
+        lv2:name "Ecran : geometrie" ;
+        lv2:default 16 ;
+        lv2:minimum -2 ;
+        lv2:maximum 8191
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 131 ;
+        lv2:symbol "g_inst" ;
+        lv2:name "Ecran : son" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 132 ;
+        lv2:symbol "g_inst_r" ;
+        lv2:name "Ecran : son droit" ;
+        lv2:default 3 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 133 ;
+        lv2:symbol "g_sel" ;
+        lv2:name "Ecran : choix" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 134 ;
+        lv2:symbol "g_bpm" ;
+        lv2:name "Ecran : tempo" ;
+        lv2:default 100 ;
+        lv2:minimum -2 ;
+        lv2:maximum 200
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 135 ;
+        lv2:symbol "g_chord" ;
+        lv2:name "Ecran : accord" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 191
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 136 ;
+        lv2:symbol "g_hits" ;
+        lv2:name "Ecran : appuis" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 65535
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 137 ;
+        lv2:symbol "g_lane0" ;
+        lv2:name "Ecran : piste 1 son" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 138 ;
+        lv2:symbol "g_lane0a" ;
+        lv2:name "Ecran : piste 1 pas 1-24" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 139 ;
+        lv2:symbol "g_lane0b" ;
+        lv2:name "Ecran : piste 1 pas 25-48" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 140 ;
+        lv2:symbol "g_lane1" ;
+        lv2:name "Ecran : piste 2 son" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 141 ;
+        lv2:symbol "g_lane1a" ;
+        lv2:name "Ecran : piste 2 pas 1-24" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 142 ;
+        lv2:symbol "g_lane1b" ;
+        lv2:name "Ecran : piste 2 pas 25-48" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 143 ;
+        lv2:symbol "g_lane2" ;
+        lv2:name "Ecran : piste 3 son" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 144 ;
+        lv2:symbol "g_lane2a" ;
+        lv2:name "Ecran : piste 3 pas 1-24" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 145 ;
+        lv2:symbol "g_lane2b" ;
+        lv2:name "Ecran : piste 3 pas 25-48" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 146 ;
+        lv2:symbol "g_lane3" ;
+        lv2:name "Ecran : piste 4 son" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 147 ;
+        lv2:symbol "g_lane3a" ;
+        lv2:name "Ecran : piste 4 pas 1-24" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 148 ;
+        lv2:symbol "g_lane3b" ;
+        lv2:name "Ecran : piste 4 pas 25-48" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 149 ;
+        lv2:symbol "g_lane4" ;
+        lv2:name "Ecran : piste 5 son" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 150 ;
+        lv2:symbol "g_lane4a" ;
+        lv2:name "Ecran : piste 5 pas 1-24" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 151 ;
+        lv2:symbol "g_lane4b" ;
+        lv2:name "Ecran : piste 5 pas 25-48" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 152 ;
+        lv2:symbol "g_lane5" ;
+        lv2:name "Ecran : piste 6 son" ;
+        lv2:default -1 ;
+        lv2:minimum -2 ;
+        lv2:maximum 15
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 153 ;
+        lv2:symbol "g_lane5a" ;
+        lv2:name "Ecran : piste 6 pas 1-24" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 154 ;
+        lv2:symbol "g_lane5b" ;
+        lv2:name "Ecran : piste 6 pas 25-48" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 16777215
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 155 ;
+        lv2:symbol "g_style" ;
+        lv2:name "Ecran : style joue" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 23
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 156 ;
+        lv2:symbol "g_style_a" ;
+        lv2:name "Ecran : style A" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 23
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 157 ;
+        lv2:symbol "g_style_b" ;
+        lv2:name "Ecran : style B" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 23
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 158 ;
+        lv2:symbol "g_fav" ;
+        lv2:name "Ecran : favori joue" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 7
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 159 ;
+        lv2:symbol "g_fav_sel" ;
+        lv2:name "Ecran : favori choisi" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 7
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 160 ;
+        lv2:symbol "g_fav_used" ;
+        lv2:name "Ecran : favoris pleins" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 255
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 161 ;
+        lv2:symbol "g_fav_a" ;
+        lv2:name "Ecran : favori A" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 7
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 162 ;
+        lv2:symbol "g_fav_b" ;
+        lv2:name "Ecran : favori B" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 7
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 163 ;
+        lv2:symbol "g_fav_geom" ;
+        lv2:name "Ecran : signature du favori" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 4095
+    ] ,
+    [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 164 ;
+        lv2:symbol "g_sync" ;
+        lv2:name "Ecran : synchro" ;
+        lv2:default 0 ;
+        lv2:minimum -2 ;
+        lv2:maximum 2
+    ] .
+
+<http://moddevices.com/plugins/remy/trio#grp_jeu>
+    a pg:Group ;
+    lv2:index 0 ;
+    lv2:symbol "grp_jeu" ;
+    lv2:name "JEU" .
+
+<http://moddevices.com/plugins/remy/trio#grp_temps>
+    a pg:Group ;
+    lv2:index 1 ;
+    lv2:symbol "grp_temps" ;
+    lv2:name "TEMPS ET SYNCHRO" .
+
+<http://moddevices.com/plugins/remy/trio#grp_kit>
+    a pg:Group ;
+    lv2:index 2 ;
+    lv2:symbol "grp_kit" ;
+    lv2:name "KIT" .
+
+<http://moddevices.com/plugins/remy/trio#grp_acc>
+    a pg:Group ;
+    lv2:index 3 ;
+    lv2:symbol "grp_acc" ;
+    lv2:name "ACCORDS" .
+
+<http://moddevices.com/plugins/remy/trio#grp_kick>
+    a pg:Group ;
+    lv2:index 4 ;
+    lv2:symbol "grp_kick" ;
+    lv2:name "01 KICK" .
+
+<http://moddevices.com/plugins/remy/trio#grp_kick_ac>
+    a pg:Group ;
+    lv2:index 5 ;
+    lv2:symbol "grp_kick_ac" ;
+    lv2:name "02 KICK AC" .
+
+<http://moddevices.com/plugins/remy/trio#grp_stomp>
+    a pg:Group ;
+    lv2:index 6 ;
+    lv2:symbol "grp_stomp" ;
+    lv2:name "03 STOMP" .
+
+<http://moddevices.com/plugins/remy/trio#grp_snare>
+    a pg:Group ;
+    lv2:index 7 ;
+    lv2:symbol "grp_snare" ;
+    lv2:name "04 SNARE" .
+
+<http://moddevices.com/plugins/remy/trio#grp_rim>
+    a pg:Group ;
+    lv2:index 8 ;
+    lv2:symbol "grp_rim" ;
+    lv2:name "05 RIM" .
+
+<http://moddevices.com/plugins/remy/trio#grp_sidestick>
+    a pg:Group ;
+    lv2:index 9 ;
+    lv2:symbol "grp_sidestick" ;
+    lv2:name "06 SIDESTK" .
+
+<http://moddevices.com/plugins/remy/trio#grp_cajon_slap>
+    a pg:Group ;
+    lv2:index 10 ;
+    lv2:symbol "grp_cajon_slap" ;
+    lv2:name "07 SLAP" .
+
+<http://moddevices.com/plugins/remy/trio#grp_tambour>
+    a pg:Group ;
+    lv2:index 11 ;
+    lv2:symbol "grp_tambour" ;
+    lv2:name "08 TAMBOUR" .
+
+<http://moddevices.com/plugins/remy/trio#grp_tambour2>
+    a pg:Group ;
+    lv2:index 12 ;
+    lv2:symbol "grp_tambour2" ;
+    lv2:name "09 TAMB 2" .
+
+<http://moddevices.com/plugins/remy/trio#grp_maraca>
+    a pg:Group ;
+    lv2:index 13 ;
+    lv2:symbol "grp_maraca" ;
+    lv2:name "10 MARACA" .
+
+<http://moddevices.com/plugins/remy/trio#grp_hat>
+    a pg:Group ;
+    lv2:index 14 ;
+    lv2:symbol "grp_hat" ;
+    lv2:name "11 HAT" .
+
+<http://moddevices.com/plugins/remy/trio#grp_hat_lofi>
+    a pg:Group ;
+    lv2:index 15 ;
+    lv2:symbol "grp_hat_lofi" ;
+    lv2:name "12 HATLOFI" .
+
+<http://moddevices.com/plugins/remy/trio#grp_cowbell>
+    a pg:Group ;
+    lv2:index 16 ;
+    lv2:symbol "grp_cowbell" ;
+    lv2:name "13 COWBELL" .
+
+<http://moddevices.com/plugins/remy/trio#grp_crash>
+    a pg:Group ;
+    lv2:index 17 ;
+    lv2:symbol "grp_crash" ;
+    lv2:name "14 CRASH" .
+
+<http://moddevices.com/plugins/remy/trio#grp_clap>
+    a pg:Group ;
+    lv2:index 18 ;
+    lv2:symbol "grp_clap" ;
+    lv2:name "15 CLAP" .
+
+<http://moddevices.com/plugins/remy/trio#grp_doigts>
+    a pg:Group ;
+    lv2:index 19 ;
+    lv2:symbol "grp_doigts" ;
+    lv2:name "16 DOIGTS" .

@@ -1,0 +1,106 @@
+<div class="mod-pedal fin-pedal {{{cns}}}-pedal"><!--rmy--><div class="rmy-edge" style="background:#e9d8a6"></div><div class="rmy-mark"><span class="rmy-name">RÉMY</span><span class="rmy-dot" style="color:#e9d8a6">&#9679;</span><span class="rmy-for">FOR MOD DWARF</span><span class="rmy-build" style="background:#e9d8a6">B13</span></div><!--/rmy-->
+  <div class="fin-face"></div>
+  <div mod-role="drag-handle" class="mod-drag-handle"></div>
+
+  <div class="fin-head">
+    <div class="fin-brand">REMY</div>
+    <div class="fin-title">FINISHER</div>
+    <div class="fin-build"></div>
+    <div class="fin-led mod-light on" mod-role="bypass-light"></div>
+  </div>
+
+  <!-- LIGNE 1 : GUITARE -->
+  <div class="fin-line fin-line-1">
+    <div class="fin-line-title"><span class="fin-dot"></span>IN 1 · GUITAR</div>
+    <div class="fin-knobrow">
+        <div class="fin-k"><div class="fin-knob fin-knob-1" mod-role="input-control-port" mod-port-symbol="bass" mod-widget-rotation="270"></div><div class="fin-k-name">BASS</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="bass"></div></div>
+        <div class="fin-k"><div class="fin-knob fin-knob-1" mod-role="input-control-port" mod-port-symbol="mid" mod-widget-rotation="270"></div><div class="fin-k-name">MID</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="mid"></div></div>
+        <div class="fin-k"><div class="fin-knob fin-knob-1" mod-role="input-control-port" mod-port-symbol="treble" mod-widget-rotation="270"></div><div class="fin-k-name">TREBLE</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="treble"></div></div>
+        <div class="fin-k"><div class="fin-knob fin-knob-1" mod-role="input-control-port" mod-port-symbol="warmth" mod-widget-rotation="270"></div><div class="fin-k-name">WARMTH</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="warmth"></div></div>
+        <div class="fin-k fin-k-magic"><div class="fin-knob fin-knob-1 fin-knob-big" mod-role="input-control-port" mod-port-symbol="magic" mod-widget-rotation="270"></div><div class="fin-k-name">MAGIC</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="magic"></div></div>
+    </div>
+  </div>
+
+  <!-- LIGNE 2 : VOIX -->
+  <div class="fin-line fin-line-2">
+    <div class="fin-line-title"><span class="fin-dot"></span>IN 2 · VOICE</div>
+    <div class="fin-knobrow">
+        <div class="fin-k"><div class="fin-knob fin-knob-2" mod-role="input-control-port" mod-port-symbol="bass2" mod-widget-rotation="270"></div><div class="fin-k-name">BASS</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="bass2"></div></div>
+        <div class="fin-k"><div class="fin-knob fin-knob-2" mod-role="input-control-port" mod-port-symbol="mid2" mod-widget-rotation="270"></div><div class="fin-k-name">MID</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="mid2"></div></div>
+        <div class="fin-k"><div class="fin-knob fin-knob-2" mod-role="input-control-port" mod-port-symbol="treble2" mod-widget-rotation="270"></div><div class="fin-k-name">TREBLE</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="treble2"></div></div>
+        <div class="fin-k"><div class="fin-knob fin-knob-2" mod-role="input-control-port" mod-port-symbol="warmth2" mod-widget-rotation="270"></div><div class="fin-k-name">WARMTH</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="warmth2"></div></div>
+        <div class="fin-k fin-k-magic"><div class="fin-knob fin-knob-2 fin-knob-big" mod-role="input-control-port" mod-port-symbol="magic2" mod-widget-rotation="270"></div><div class="fin-k-name">MAGIC</div><div class="fin-k-val" mod-role="input-control-value" mod-port-symbol="magic2"></div></div>
+    </div>
+  </div>
+
+  <!-- PANNEAU SCENE (à droite, sur les deux lignes) -->
+  <div class="fin-mid">
+    <div class="fin-sel-block">
+      <div class="fin-sel-label">PRESET</div>
+      <div class="fin-select" mod-role="input-control-port" mod-port-symbol="preset" mod-widget="custom-select">
+        <span class="fin-select-value" mod-role="input-control-value" mod-port-symbol="preset"></span><span class="fin-select-arrow">▾</span>
+        <div class="mod-enumerated-list fin-list">
+          <div mod-role="enumeration-option" mod-port-value="0">FLAT</div>
+          <div mod-role="enumeration-option" mod-port-value="1">AC GTR</div>
+          <div mod-role="enumeration-option" mod-port-value="2">VOICE</div>
+          <div mod-role="enumeration-option" mod-port-value="3">PERC</div>
+          <div mod-role="enumeration-option" mod-port-value="4">WARM</div>
+          <div mod-role="enumeration-option" mod-port-value="5">AIR</div>
+          <div mod-role="enumeration-option" mod-port-value="6">STAGE</div>
+          <div mod-role="enumeration-option" mod-port-value="7">LOOP</div>
+          <div mod-role="enumeration-option" mod-port-value="8">BEATBOX</div>
+          <div mod-role="enumeration-option" mod-port-value="9">CHOIR</div>
+        </div>
+      </div>
+    </div>
+    <div class="fin-sel-block">
+      <div class="fin-sel-label">FAVORITE <span class="fin-favstate" title="○ empty · ● stored · ✱ edited">○</span></div>
+      <div class="fin-select" mod-role="input-control-port" mod-port-symbol="fav" mod-widget="custom-select">
+        <span class="fin-select-value" mod-role="input-control-value" mod-port-symbol="fav"></span><span class="fin-select-arrow">▾</span>
+        <div class="mod-enumerated-list fin-list">
+          <div mod-role="enumeration-option" mod-port-value="1">FAV 1</div>
+          <div mod-role="enumeration-option" mod-port-value="2">FAV 2</div>
+          <div mod-role="enumeration-option" mod-port-value="3">FAV 3</div>
+          <div mod-role="enumeration-option" mod-port-value="4">FAV 4</div>
+          <div mod-role="enumeration-option" mod-port-value="5">FAV 5</div>
+          <div mod-role="enumeration-option" mod-port-value="6">FAV 6</div>
+          <div mod-role="enumeration-option" mod-port-value="7">FAV 7</div>
+          <div mod-role="enumeration-option" mod-port-value="8">FAV 8</div>
+        </div>
+      </div>
+    </div>
+    <div class="fin-sel-block">
+      <div class="fin-sel-label">EDIT · preset &amp; favorite act on</div>
+      <div class="fin-select" mod-role="input-control-port" mod-port-symbol="input" mod-widget="custom-select">
+        <span class="fin-select-value" mod-role="input-control-value" mod-port-symbol="input"></span><span class="fin-select-arrow">▾</span>
+        <div class="mod-enumerated-list fin-list">
+          <div mod-role="enumeration-option" mod-port-value="1">IN 1</div>
+          <div mod-role="enumeration-option" mod-port-value="2">IN 2</div>
+        </div>
+      </div>
+    </div>
+    <div class="fin-btnrow">
+      <div class="fin-push" mod-role="input-control-port" mod-port-symbol="store" mod-widget="switch" title="Range les réglages de la voie éditée dans le favori affiché">STORE</div>
+      <div class="fin-toggle" mod-role="input-control-port" mod-port-symbol="match" mod-widget="switch" title="Bypass au même volume que l'effet">MATCH</div>
+    </div>
+    <div class="fin-meter" title="Réduction de gain">
+      <div class="fin-meter-label">GR</div>
+      <div class="fin-meter-track"><div class="fin-meter-bar"></div></div>
+      <div class="fin-meter-val">0.0</div>
+    </div>
+  </div>
+
+  <div class="fin-foot">
+    <div class="fin-foot-hint">double-clic : tous les réglages</div>
+    <div class="fin-footswitch" mod-role="bypass"><div class="fin-footswitch-cap"></div></div>
+  </div>
+
+  <div class="mod-pedal-input">
+    <div class="mod-input mod-input-disconnected" title="In 1 (guitar)" mod-role="input-audio-port" mod-port-symbol="in"><div class="mod-pedal-input-image"></div></div>
+    <div class="mod-input mod-input-disconnected" title="In 2 (voice)" mod-role="input-audio-port" mod-port-symbol="in2"><div class="mod-pedal-input-image"></div></div>
+  </div>
+  <div class="mod-pedal-output">
+    <div class="mod-output mod-output-disconnected" title="Out 1 (guitar)" mod-role="output-audio-port" mod-port-symbol="out"><div class="mod-pedal-output-image"></div></div>
+    <div class="mod-output mod-output-disconnected" title="Out 2 (voice)" mod-role="output-audio-port" mod-port-symbol="out2"><div class="mod-pedal-output-image"></div></div>
+  </div>
+</div>

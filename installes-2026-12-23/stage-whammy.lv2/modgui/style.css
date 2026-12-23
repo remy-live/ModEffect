@@ -1,0 +1,303 @@
+/* Stage Whammy - pedal skin, pure CSS, no image files.
+ *
+ * Measured rules honoured here:
+ *  - the jack columns are ALREADY outside the enclosure in pedals.css;
+ *    only `top` may be set, never left/right.
+ *  - nothing clips overflow, so the height has to be computed by hand:
+ *    jack top + max(left,right) jacks * 33 + 24. One jack each side
+ *    here, so 92 + 33 + 24 = 149 minimum. The body is taller than that.
+ *  - the drag handle gets no geometry of its own (see icon.html).
+ */
+
+.mod-pedal.stagewhammy {
+    width: 372px;
+    height: 396px;
+    position: relative;
+    box-sizing: border-box;
+    font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+    color: #d9dee6;
+
+    /* five stop ramp at 155 deg, the way the MOD enclosures are lit */
+    background:
+        linear-gradient(155deg,
+            #3d4553 0%, #333b48 22%, #262c36 48%, #1d222b 74%, #171b22 100%);
+    border-radius: 16px;
+    border: 1px solid #10131a;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .16),
+        inset 0 -2px 0 rgba(0, 0, 0, .55),
+        inset 2px 0 0 rgba(255, 255, 255, .05),
+        0 10px 22px rgba(0, 0, 0, .45);
+}
+
+/* the handle stays above nothing: our own content sits on top of it,
+   but the handle still covers the bare face where the double click
+   has to land */
+.mod-pedal.stagewhammy .mod-drag-handle { z-index: 1; }
+/* The face sits above the handle so it can be seen, but lets the mouse
+   through: an empty spot must still reach the drag handle underneath.
+   Each control switches events back on for itself. */
+.mod-pedal.stagewhammy .stagewhammy-body { z-index: 2; pointer-events: none; }
+.mod-pedal.stagewhammy .stagewhammy-knob,
+.mod-pedal.stagewhammy .stagewhammy-sel,
+.mod-pedal.stagewhammy .stagewhammy-cval { pointer-events: auto; }
+
+/* The jacks stay on top of everything: a cable has to be grabbable.
+   They are direct children of the root - wrapping them in a positioned
+   div makes that div their containing block, and they land in the wrong
+   place (BUILD10 bug: no cable could be plugged in or out). */
+.mod-pedal.stagewhammy .mod-pedal-input,
+.mod-pedal.stagewhammy .mod-pedal-output { z-index: 5; }
+
+/* only `top` - pedals.css owns left/right */
+.mod-pedal.stagewhammy .mod-pedal-input  { top: 92px; }
+.mod-pedal.stagewhammy .mod-pedal-output { top: 92px; }
+
+.stagewhammy-body {
+    position: absolute;
+    left: 0; right: 0; top: 0; bottom: 0;
+    padding: 14px 18px 12px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ---------------------------------------------------------- header -- */
+
+.stagewhammy-head {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    border-bottom: 1px solid rgba(255, 255, 255, .09);
+    padding-bottom: 8px;
+}
+.stagewhammy-brand {
+    font-size: 10px;
+    letter-spacing: .22em;
+    color: #f0a63c;
+    font-weight: 700;
+}
+.stagewhammy-name {
+    font-size: 13px;
+    letter-spacing: .16em;
+    font-weight: 300;
+    color: #eef2f8;
+    flex: 1;
+}
+/* the build number lives IN the gui: without it you cannot tell a
+   cached template from a fresh one */
+.stagewhammy-build {
+    font-size: 8px;
+    letter-spacing: .1em;
+    color: #5c6675;
+}
+
+/* ----------------------------------------------------------- meter -- */
+
+.stagewhammy-meter { margin: 12px 0 4px; }
+
+.stagewhammy-scale {
+    position: relative;
+    height: 10px;
+    font-size: 8px;
+    letter-spacing: .14em;
+    color: #7c8798;
+}
+.stagewhammy-tick { position: absolute; top: 0; }
+.stagewhammy-tick.l { left: 0; color: #5aa9e6; }
+.stagewhammy-tick.c { left: 50%; transform: translateX(-50%); }
+.stagewhammy-tick.r { right: 0; color: #f0a63c; }
+
+.stagewhammy-track {
+    position: relative;
+    height: 16px;
+    margin-top: 3px;
+    border-radius: 8px;
+    background: linear-gradient(180deg, #10141b 0%, #171d26 100%);
+    box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, .7),
+        inset 0 -1px 0 rgba(255, 255, 255, .06);
+    overflow: hidden;
+}
+.stagewhammy-mid {
+    position: absolute;
+    left: 50%; top: 2px; bottom: 2px;
+    width: 1px;
+    margin-left: -1px;
+    background: rgba(255, 255, 255, .22);
+}
+/* filled from the centre outwards, tinted by direction */
+.stagewhammy-fill {
+    position: absolute;
+    top: 2px; bottom: 2px;
+    left: 50%;
+    width: 0;
+    border-radius: 6px;
+    background: linear-gradient(180deg, #f6bd5c 0%, #e08a1e 100%);
+    box-shadow: 0 0 10px rgba(240, 166, 60, .45);
+}
+.stagewhammy-fill.down {
+    background: linear-gradient(180deg, #7dc4f2 0%, #3d8fd0 100%);
+    box-shadow: 0 0 10px rgba(90, 169, 230, .45);
+}
+.stagewhammy-needle {
+    position: absolute;
+    top: 0; bottom: 0;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+    box-shadow: 0 0 6px rgba(255, 255, 255, .8);
+}
+.stagewhammy-read {
+    margin-top: 4px;
+    text-align: center;
+    font-size: 9px;
+    letter-spacing: .1em;
+    color: #94a0b2;
+    font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------- lanes -- */
+
+.stagewhammy-lanes {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-top: 8px;
+}
+.stagewhammy-lane {
+    border-radius: 10px;
+    padding: 7px 10px 9px;
+    background: linear-gradient(180deg,
+        rgba(255, 255, 255, .05) 0%, rgba(0, 0, 0, .18) 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .10),
+        inset 0 -1px 0 rgba(0, 0, 0, .40);
+    border-left: 3px solid #f0a63c;
+}
+.stagewhammy-lane.dn { border-left-color: #5aa9e6; }
+.stagewhammy-laneName {
+    font-size: 8px;
+    letter-spacing: .24em;
+    color: #f0a63c;
+    margin-bottom: 4px;
+}
+.stagewhammy-lane.dn .stagewhammy-laneName { color: #5aa9e6; }
+
+.stagewhammy-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+
+/* ---------------------------------------------------------- knobs -- */
+
+.stagewhammy-ctl {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 56px;
+}
+.stagewhammy-ctl.wide { width: 96px; }
+
+.stagewhammy-knob {
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    position: relative;
+    cursor: ns-resize;
+    background:
+        radial-gradient(circle at 34% 28%,
+            #59636f 0%, #3c444f 42%, #262c34 72%, #1b1f26 100%);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, .28),
+        inset 0 -2px 3px rgba(0, 0, 0, .55),
+        0 3px 6px rgba(0, 0, 0, .5);
+}
+.stagewhammy-knob.small { width: 28px; height: 28px; }
+
+/* the pointer: a bar from the centre to the rim. mod-ui writes the
+   rotation on this element, measured as round(v * 270) - 135 deg */
+.stagewhammy-cap {
+    position: absolute;
+    left: 50%;
+    top: 3px;
+    width: 3px;
+    height: 13px;
+    margin-left: -1.5px;
+    border-radius: 2px;
+    background: #ffd694;
+    box-shadow: 0 0 5px rgba(255, 214, 148, .7);
+}
+.stagewhammy-lane.dn .stagewhammy-cap {
+    background: #bfe1fb;
+    box-shadow: 0 0 5px rgba(191, 225, 251, .7);
+}
+.stagewhammy-knob.small .stagewhammy-cap { height: 11px; }
+
+.stagewhammy-cname {
+    margin-top: 5px;
+    font-size: 8px;
+    letter-spacing: .14em;
+    color: #8c97a8;
+}
+.stagewhammy-cval {
+    font-size: 9px;
+    color: #dde3ec;
+    font-variant-numeric: tabular-nums;
+}
+
+/* --------------------------------------------------------- selects -- */
+
+.stagewhammy-sel {
+    width: 92px;
+    height: 26px;
+    margin-top: 4px;
+    border-radius: 6px;
+    border: 1px solid rgba(255, 255, 255, .14);
+    background: linear-gradient(180deg, #2c333d 0%, #1d222a 100%);
+    color: #e6ebf2;
+    font-size: 10px;
+    letter-spacing: .1em;
+    text-align: center;
+    text-align-last: center;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, .10);
+}
+.stagewhammy-sel:focus { outline: 1px solid #f0a63c; }
+
+/* ----------------------------------------------------------- foot -- */
+
+.stagewhammy-foot {
+    margin-top: auto;
+    padding-top: 10px;
+    border-top: 1px solid rgba(255, 255, 255, .09);
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+}
+.stagewhammy-lamp {
+    margin-left: auto;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 34px;
+}
+.stagewhammy-led {
+    width: 12px;
+    height: 12px;
+    margin-top: 8px;
+    border-radius: 50%;
+    background: #2a3038;
+    box-shadow: inset 0 1px 2px rgba(0, 0, 0, .7);
+}
+.stagewhammy-led.on {
+    background: radial-gradient(circle at 40% 35%, #ffe6b0 0%, #f0a63c 60%, #b96f10 100%);
+    box-shadow: 0 0 10px rgba(240, 166, 60, .85);
+}
+/* BUILD14: the settings panel, in sections like the Stage Looper's */
+.x-set .x-sec { margin:14px 0 4px; }
+.x-set .x-sec-title { font-size:14px; font-weight:600; color:#e3e8ec; padding:6px 10px; border-left:3px solid var(--sec, #7fd4ff); background:rgba(255,255,255,.04); }
+.x-set .x-sec-grid { display:flex; flex-wrap:wrap; }
+.x-set .x-cell { float:none !important; }

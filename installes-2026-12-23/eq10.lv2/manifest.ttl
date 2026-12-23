@@ -1,0 +1,48 @@
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix pset: <http://lv2plug.in/ns/ext/presets#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+
+<http://moddevices.com/plugins/remy/eq10>
+    a lv2:Plugin ;
+    lv2:binary <eq10.so> ;
+    rdfs:seeAlso <eq10.ttl> , <modgui.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#plat>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#guitare-acoustique>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#guitare-anti-larsen>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#percussion-caisse>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#voix>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#voix-grave>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#micro-dynamique>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .
+
+<http://moddevices.com/plugins/remy/eq10#micro-statique>
+    a pset:Preset ;
+    lv2:appliesTo <http://moddevices.com/plugins/remy/eq10> ;
+    rdfs:seeAlso <presets.ttl> .

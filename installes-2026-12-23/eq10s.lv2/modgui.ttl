@@ -1,0 +1,25 @@
+@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+
+<http://moddevices.com/plugins/remy/eq10s>
+    modgui:gui [
+        modgui:resourcesDirectory <modgui> ;
+        modgui:settingsTemplate <modgui/settings.html> ;
+        modgui:iconTemplate       <modgui/icon-eq10.html> ;
+        modgui:stylesheet         <modgui/stylesheet-eq10.css> ;
+        modgui:screenshot         <modgui/screenshot-eq10.png> ;
+        modgui:thumbnail          <modgui/thumbnail-eq10.png> ;
+        modgui:javascript         <modgui/gui-eq10.js> ;
+        modgui:brand              "Remy" ;
+        modgui:label              "EQ10S" ;
+        modgui:model              "boxy" ;
+        modgui:panel              "panel" ;
+        modgui:color              "black" ;
+        modgui:knob               "black" ;
+
+        # A bare string here is silently ignored -- it has to be a list of
+        # anonymous nodes carrying lv2:symbol, or no output ever reaches the JS.
+        modgui:monitoredOutputs [ lv2:symbol "cur_band" ] ,
+                                [ lv2:symbol "cur_gain" ] ,
+                                [ lv2:symbol "cur_q" ]
+    ] .

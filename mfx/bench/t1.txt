@@ -1,0 +1,20 @@
+addr 2
+addr 127
+show screen 1 128 64
+run 2
+snap idle
+set 4 1
+run 0.05
+set 4 0
+run 2
+snap drive
+set 2 1
+run 0.05
+set 2 0
+run 1.5
+snap nav
+set 7 1
+run 0.05
+set 7 0
+run 3
+snap delay

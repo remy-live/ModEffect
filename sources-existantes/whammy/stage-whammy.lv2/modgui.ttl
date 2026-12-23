@@ -1,0 +1,13 @@
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix modgui: <http://moddevices.com/ns/modgui#> .
+
+<http://moddevices.com/plugins/remy/stage-whammy>
+    modgui:gui [
+        modgui:resourcesDirectory <modgui> ;
+        modgui:iconTemplate <modgui/icon.html> ;
+        modgui:stylesheet <modgui/style.css> ;
+        modgui:javascript <modgui/gui.js> ;
+        modgui:screenshot <modgui/screenshot.png> ;
+        modgui:thumbnail <modgui/thumbnail.png> ;
+        modgui:monitoredOutputs [ lv2:symbol "position" ] ;
+    ] .

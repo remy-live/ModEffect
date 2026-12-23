@@ -1,0 +1,446 @@
+<div class="mod-pedal-settings fin-settings">
+  <header class="clearfix">
+    <h1 class="alignleft">{{effect.name}} <small class="fin-set-build">BUILD 10</small></h1>
+    <button class="js-close alignright btn btn-danger">Close</button>
+  </header>
+  <div class="mod-controls clearfix">
+    <div class="mod-control-group clearfix">
+      <div class="mod-switch bypass">
+        <span class="mod-switch-title">ON/OFF</span>
+        <div class="mod-light on" mod-role="bypass-light"></div>
+        <div class="mod-switch-background"></div>
+        <div class="mod-switch-image" mod-role="bypass"></div>
+        <div class="mod-address" mod-role="bypass-address"></div>
+      </div>
+
+      <!-- PRESET LIST -->
+      <div class="mod-enumerated mod-presets">
+        <span class="mod-enumerated-title">
+          <form>
+            Preset list&emsp;&emsp;
+            <span><label><input type="radio" name="preset_type" autocomplete="off" class="radio-preset radio-preset-factory" value="factory" checked="checked"> Factory</label></span>
+            &emsp;
+            <span><label><input type="radio" name="preset_type" autocomplete="off" class="radio-preset radio-preset-user" value="user"> User</label></span>
+          </form>
+        </span>
+        <div class="mod-enumerated-list mod-preset-factory" mod-widget="custom-select">
+          {{#presets.factory}}
+          <div mod-role="enumeration-option" mod-uri="{{uri}}">{{label}}</div>
+          {{/presets.factory}}
+        </div>
+        <div class="mod-enumerated-list mod-preset-user mod-hidden" mod-widget="custom-select">
+          {{#presets.user}}
+          <div mod-role="enumeration-option" mod-uri="{{uri}}" mod-path="{{path}}">{{label}}</div>
+          {{/presets.user}}
+        </div>
+        <footer>
+          <button class="btn btn-xs btn-primary preset-btn-save disabled" title="Save"></button>
+          <button class="btn btn-xs btn-primary preset-btn-save-as" title="Save as"></button>
+          <button class="btn btn-xs btn-primary preset-btn-rename disabled" title="Rename"></button>
+          <button class="btn btn-xs btn-primary preset-btn-delete disabled" title="Delete"></button>
+          <button class="btn btn-xs btn-primary preset-btn-assign-sel disabled mod-hidden">Assign selected</button>
+          <span class="assign-all"><button class="btn btn-xs btn-primary preset-btn-assign-all" mod-role="presets-address">Assign all</button></span>
+        </footer>
+      </div>
+      <!-- END PRESET LIST -->
+      <div class="x-break"></div>
+
+      <!-- COMMUN -->
+      <div class="x-sec x-sec-common">
+        <div class="x-sec-title"><span class="x-sec-dot"></span>SCENE<span class="x-sec-sub">presets · favorites · compare</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-enumerated x-cell">
+          <span class="mod-enumerated-title">PRESET</span>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="preset"></div>
+          <div class="mod-enumerated-list" mod-role="input-control-port" mod-port-symbol="preset" mod-widget="custom-select">
+            <div mod-role="enumeration-option" mod-port-value="0">FLAT</div>
+            <div mod-role="enumeration-option" mod-port-value="1">GUIT AC</div>
+            <div mod-role="enumeration-option" mod-port-value="2">VOIX</div>
+            <div mod-role="enumeration-option" mod-port-value="3">PERCU</div>
+            <div mod-role="enumeration-option" mod-port-value="4">CHAUD</div>
+            <div mod-role="enumeration-option" mod-port-value="5">AIR</div>
+            <div mod-role="enumeration-option" mod-port-value="6">SCENE</div>
+            <div mod-role="enumeration-option" mod-port-value="7">LOOP</div>
+            <div mod-role="enumeration-option" mod-port-value="8">BEATBOX</div>
+            <div mod-role="enumeration-option" mod-port-value="9">CHOEURS</div>
+          </div>
+        </div>
+        <div class="mod-enumerated x-cell">
+          <span class="mod-enumerated-title">EDIT INPUT</span>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="input"></div>
+          <div class="mod-enumerated-list" mod-role="input-control-port" mod-port-symbol="input" mod-widget="custom-select">
+            <div mod-role="enumeration-option" mod-port-value="1">IN 1</div>
+            <div mod-role="enumeration-option" mod-port-value="2">IN 2</div>
+          </div>
+        </div>
+        <div class="mod-enumerated x-cell">
+          <span class="mod-enumerated-title">FAVORITE</span>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="fav"></div>
+          <div class="mod-enumerated-list" mod-role="input-control-port" mod-port-symbol="fav" mod-widget="custom-select">
+            <div mod-role="enumeration-option" mod-port-value="1">FAV 1</div>
+            <div mod-role="enumeration-option" mod-port-value="2">FAV 2</div>
+            <div mod-role="enumeration-option" mod-port-value="3">FAV 3</div>
+            <div mod-role="enumeration-option" mod-port-value="4">FAV 4</div>
+            <div mod-role="enumeration-option" mod-port-value="5">FAV 5</div>
+            <div mod-role="enumeration-option" mod-port-value="6">FAV 6</div>
+            <div mod-role="enumeration-option" mod-port-value="7">FAV 7</div>
+            <div mod-role="enumeration-option" mod-port-value="8">FAV 8</div>
+          </div>
+        </div>
+        <div class="mod-switch x-cell">
+          <span class="mod-switch-title">STORE</span>
+          <div class="mod-switch-background"></div>
+          <div class="mod-switch-image" mod-role="input-control-port" mod-port-symbol="store" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="store"></div>
+        </div>
+        <div class="mod-switch x-cell">
+          <span class="mod-switch-title">MATCH LEVEL</span>
+          <div class="mod-switch-background"></div>
+          <div class="mod-switch-image" mod-role="input-control-port" mod-port-symbol="match" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="match"></div>
+        </div>
+        <div class="mod-switch x-cell">
+          <span class="mod-switch-title">BYPASS</span>
+          <div class="mod-switch-background"></div>
+          <div class="mod-switch-image" mod-role="input-control-port" mod-port-symbol="bypass" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bypass"></div>
+        </div>
+        </div>
+        <div class="x-help">PRESET, FAVORITE et STORE agissent sur la voie choisie par EDIT INPUT. STORE range tous les réglages de cette voie dans le favori affiché (fichier + pedalboard). MATCH : le bypass sort au même volume que l'effet, pour comparer sans se faire avoir par le « plus fort ».</div>
+      </div>
+      <div class="x-break"></div>
+
+      <div class="x-sec x-sec-dwarf">
+        <div class="x-sec-title"><span class="x-sec-dot"></span>DWARF<span class="x-sec-sub">a assigner aux encodeurs</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">NAV</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="nav"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="nav"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="nav"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="nav" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="nav"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">ADJUST</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="adjust"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="adjust"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="adjust"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="adjust" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="adjust"></div>
+        </div>
+        </div>
+        <div class="x-help">Sur le Dwarf : NAV sur l'encodeur 1 (parcourt BASS … CEILING puis les pages VOIE / PRESET / FAVORI, et boucle), ADJUST sur l'encodeur 2 (un cran = un pas, ×5 en tournant vite), EDIT INPUT sur l'encodeur 3. STORE sur un footswitch : sa LED dit l'état du favori (vert rangé, jaune modifié). Ces deux boutons n'ont pas de sens à la souris.</div>
+      </div>
+      <div class="x-break"></div>
+
+      <div class="x-sec x-sec-v1">
+        <div class="x-sec-title"><span class="x-sec-dot"></span>IN 1 · GUITAR<span class="x-sec-sub">TONE</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BASS</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bass"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bass"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bass"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bass" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bass"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">MID</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="mid"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="mid"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="mid"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="mid" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="mid"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">MID FREQ</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="midfreq"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="midfreq"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="midfreq"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="midfreq" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="midfreq"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">TREBLE</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="treble"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="treble"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="treble"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="treble" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="treble"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BODY FREQ</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bodyfreq"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bodyfreq"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bodyfreq"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bodyfreq" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bodyfreq"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BODY CUT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bodycut"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bodycut"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bodycut"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bodycut" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bodycut"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">LOW CUT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="lowcut"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="lowcut"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="lowcut"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="lowcut" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="lowcut"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">OUTPUT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="output"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="output"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="output"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="output" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="output"></div>
+        </div>
+        </div>
+        <div class="x-sec-title x-sec-title-2"><span class="x-sec-sub">MAGIC · DYNAMICS · OUT</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">MAGIC</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="magic"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="magic"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="magic"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="magic" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="magic"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">COMP</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="comp"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="comp"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="comp"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="comp" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="comp"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BRIGHT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bright"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bright"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bright"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bright" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bright"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">WARMTH</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="warmth"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="warmth"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="warmth"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="warmth" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="warmth"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">ATTACK</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="attack"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="attack"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="attack"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="attack" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="attack"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">DE-ESS</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="deess"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="deess"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="deess"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="deess" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="deess"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">GATE</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="gate"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="gate"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="gate"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="gate" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="gate"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">CEILING</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="ceiling"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="ceiling"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="ceiling"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="ceiling" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="ceiling"></div>
+        </div>
+        </div>
+      </div>
+      <div class="x-break"></div>
+      <div class="x-sec x-sec-v2">
+        <div class="x-sec-title"><span class="x-sec-dot"></span>IN 2 · VOICE<span class="x-sec-sub">TONE</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BASS</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bass2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bass2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bass2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bass2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bass2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">MID</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="mid2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="mid2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="mid2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="mid2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="mid2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">MID FREQ</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="midfreq2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="midfreq2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="midfreq2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="midfreq2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="midfreq2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">TREBLE</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="treble2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="treble2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="treble2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="treble2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="treble2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BODY FREQ</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bodyfreq2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bodyfreq2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bodyfreq2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bodyfreq2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bodyfreq2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BODY CUT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bodycut2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bodycut2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bodycut2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bodycut2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bodycut2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">LOW CUT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="lowcut2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="lowcut2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="lowcut2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="lowcut2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="lowcut2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">OUTPUT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="output2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="output2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="output2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="output2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="output2"></div>
+        </div>
+        </div>
+        <div class="x-sec-title x-sec-title-2"><span class="x-sec-sub">MAGIC · DYNAMICS · OUT</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">MAGIC</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="magic2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="magic2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="magic2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="magic2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="magic2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">COMP</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="comp2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="comp2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="comp2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="comp2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="comp2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">BRIGHT</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="bright2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="bright2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="bright2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="bright2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bright2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">WARMTH</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="warmth2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="warmth2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="warmth2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="warmth2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="warmth2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">ATTACK</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="attack2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="attack2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="attack2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="attack2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="attack2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">DE-ESS</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="deess2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="deess2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="deess2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="deess2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="deess2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">GATE</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="gate2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="gate2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="gate2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="gate2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="gate2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">CEILING</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="ceiling2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="ceiling2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="ceiling2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="ceiling2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="ceiling2"></div>
+        </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
