@@ -67,7 +67,14 @@ Le B77 dessine avec les quatre polices du Stage Looper (`stage-fonts.h`) et la m
 Fait : la page d'un effet (les neuf, éteints et allumés, ampli compris) est identique au pixel près
 (`bench/gal1.txt`, `gal2.txt`). Les animations de zoom, de défilement et de retournement du B57
 n'existent plus dans le B77.
-Reste : page accordeur, mode paire, liste, tap, barre d'appui long, messages, scènes, noms de page.
+Fait aussi : le cartouche « HOLD … » avec sa barre (identique au pixel près).
+Reste, relevé sur le B77 (images `bench/b77-ecran1-*.png`) :
+- mode paire : écran coupé en deux, un effet et son dessin par côté, bandeau PAIR / CHOOSE / HOLD:LOCK,
+  chaque switch fait défiler son côté (NEXT), appui long = « PAIR LOCKED », puis « CHORUS OFF / SOLO OFF » ;
+- tap tempo : deux carrés qui clignotent, « 400 MS », « TAP TEMPO » puis « TAP AGAIN », cartouche TEMPO ;
+- NAV tenu : la cellule gauche se remplit (« PREV »), puis page SCENES (liste 1 à 4, EMPTY, SAVE) ;
+- page accordeur (« SW 2 = START », réglette, bandeau AUTO / SOUND / IN 1) ;
+- cartouches MODE, TEMPO, PAIR LOCKED ; noms de page ; écran 2.
 
 ## Observé, pas encore reproduit
 

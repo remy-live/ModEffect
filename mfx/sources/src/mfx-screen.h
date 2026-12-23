@@ -659,21 +659,22 @@ static void ms_body_pair(MfxScreen* s, const Mfx* m)
 
 /* ------------------------------------------------------------ banners --- */
 
+#include "mfx-stage.h"
+
+/* a framed word over the body: a title in figures' letters, a line under it,
+   and, while something is held, how far the hold has come */
 static void ms_banner(MfxScreen* s, const char* title, const char* body, const char* sub, float bar)
 {
-    int k;
-    ms_fill(s, 8, 11, 112, 37, 0);
-    ms_rect(s, 9, 12, 110, 35, 1);
-    ms_fill(s, 9, 12, 110, 9, 1);
-    ms_ctextn(s, 64, 14, title, 26, 1, 0);
-    k = ms_fit(body, 104, 2);
-    ms_ctextn(s, 64, k == 2 ? 24 : 27, body, 26, k, 1);
+    (void)sub;
+    ms_fill(s, 45, 15, 37, 32, 0);
+    ms_rect(s, 46, 16, 35, 30, 1);
+    ms_rect(s, 48, 18, 31, 26, 1);
+    sg_text_c(s, &ST_FB, 64, 20, title, 1);
+    sg_text_c(s, &ST_F5, 64, 34, body, 1);
     if (bar >= 0.0f) {
-        int w = ms_round((bar > 1.0f ? 1.0f : bar) * 92.0f);
-        ms_rect(s, 17, 38, 94, 5, 1);
-        ms_fill(s, 18, 39, w, 3, 1);
-    } else if (sub && sub[0]) {
-        ms_ctextn(s, 64, 38, sub, 26, 1, 1);
+        ms_fill(s, 29, 46, 70, 6, 0);
+        ms_rect(s, 30, 46, 68, 5, 1);
+        ms_fill(s, 31, 47, (int)((bar > 1.0f ? 1.0f : bar) * 66.0f), 3, 1);
     }
 }
 
@@ -986,8 +987,6 @@ static int ms_page2_ok(const Mfx* m)
 #endif
 }
 
-#include "mfx-stage.h"
-
 static void ms_render(MfxScreen* s, const Mfx* m)
 {
     memset(s->cur, 0, MS_BYTES);
@@ -998,6 +997,7 @@ static void ms_render(MfxScreen* s, const Mfx* m)
         ms_body_pair(s, m);
     } else if (m->sel != SLOT_TUNER) {
         sg_effect(s, m, m->sel);
+        ms_overlays(s, m);
         sg_feet(s, m);
         return;
     } else {

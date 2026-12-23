@@ -1,0 +1,55 @@
+addr 2
+addr 25
+show screen 1 128 64
+run 1.5
+set 2 1
+run 0.05
+set 2 0
+run 0.5
+set 2 1
+run 0.05
+set 2 0
+run 0.5
+set 2 1
+run 0.05
+set 2 0
+run 0.5
+set 25 1
+run 0.3
+snap Ba
+run 0.4
+snap Bb
+run 0.6
+snap Bc
+run 1.2
+snap Bd
+set 25 0
+run 0.6
+snap Be
+set 25 1
+run 0.05
+set 25 0
+run 0.5
+snap B_f
+set 25 1
+run 0.05
+set 25 0
+run 0.5
+snap B_g
+set 2 1
+run 0.05
+set 2 0
+run 0.5
+snap B_h
+set 2 1
+run 0.3
+snap Ca
+run 0.4
+snap Cb
+run 0.6
+snap Cc
+run 1.2
+snap Cd
+set 2 0
+run 0.6
+snap Ce

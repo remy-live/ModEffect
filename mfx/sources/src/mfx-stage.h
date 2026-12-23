@@ -12,6 +12,8 @@
 #define MFX_STAGE_H
 #include "stage-fonts.h"
 
+static int ms_follows(const Mfx* m, int sl);     /* mfx-screen.h, further down */
+
 #define SG_CELL_W   42          /* an encoder cell; the three sit at 0, 43, 86 */
 #define SG_TOP_H    8
 #define SG_TOP_RULE 9
@@ -126,6 +128,10 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 {
     char next[20];
     snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+    if (m->hold_what != HOLD_NONE) {                 /* a hold in progress: its bar, in the cell held */
+        sg_bottom(s, next, m->disp[D_VALIDATE].value, 0, 0);
+        return;
+    }
     sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
 }
 
