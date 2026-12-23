@@ -31,7 +31,6 @@
 #define MFX_SCREEN_H
 
 #include "mfx-screen-types.h"
-#include "ms_font.inc"
 
 /* ------------------------------------------------------------ maths ----- */
 

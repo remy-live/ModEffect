@@ -87,29 +87,20 @@
    MFX_FAST_TRK stays available but off — see the note at its definition. */
 #define MFX_FAST_TANH   /* measured on the Dwarf: the bulk of the 27 %  */
 #define MFX_FAST_CMP    /* the compressor clamps 80 us later, inaudible */
-/* MFX_URI may come from the command line: the "screen" editions are the
-   same code under another URI, so they install next to the old ones */
-#ifndef MFX_URI
+/* Two editions of one source: MFX Screen (electric guitar) and, with
+   -DMFX_ACOUSTIC, MFX Acoustic Screen. */
 #ifdef MFX_ACOUSTIC
-#define MFX_URI "http://remy-live.github.io/lv2/mfx-acoustic"
+#define MFX_URI "http://remy-live.github.io/lv2/mfx-acoustic-screen"
 #else
-#define MFX_URI "http://remy-live.github.io/lv2/mfx"
-#endif
-#endif
-#ifndef MFX_HELLO
-#ifdef MFX_ACOUSTIC
-#define MFX_HELLO "MFX ACOU"
-#else
-#define MFX_HELLO "MFX"
-#endif
+#define MFX_URI "http://remy-live.github.io/lv2/mfx-screen"
 #endif
 
 /* the exact form Rémy's tool greps for, BUILD_TAG=...; the grep in INSTALLER still matches inside */
 __attribute__((used)) static const volatile char BUILD_TAG[] =
 #ifdef MFX_ACOUSTIC
-    "BUILD_TAG=MFXA_BUILD12_AARCH64_20261114";
+    "BUILD_TAG=MFXA_BUILD33_AARCH64_20261223";
 #else
-    "BUILD_TAG=MFX_BUILD57_AARCH64_20261114";
+    "BUILD_TAG=MFX_BUILD78_AARCH64_20261223";
 #endif
 
 /* ------------------------------------------------------------------ ports */
@@ -1107,27 +1098,27 @@ static inline float sat_run(Sat *s, float x)
    effect at its default settings, switching one on no longer jumps the volume.
    Measured on his guitar chords, set by ear; each is a gain on the effect's
    own output, before its fade. */
-/* Each effect's own trim, so that switching one on does not jump in volume.
-   Set by ear and by measure, per edition: the electric guitar and the
-   acoustic do not drive the same effects the same way. */
+/* One set per edition: the electric guitar and the acoustic do not drive the
+   same effects the same way. The figures are those of the installed builds,
+   to the last bit. */
 #ifdef MFX_ACOUSTIC
-#define TRIM_DRIVE   1.1091748f    /* +0.9 dB */
-#define TRIM_SOLO    1.3335214f    /* +2.5 dB (the compressor) */
+#define TRIM_DRIVE   1.10917485f   /* +0.9 dB */
+#define TRIM_SOLO    1.33352137f   /* +2.5 dB (the compressor) */
 #define TRIM_AMP     1.0f
-#define TRIM_OCTAVE  1.1614486f    /* +1.3 dB */
-#define TRIM_CHORUS  1.2302688f    /* +1.8 dB */
-#define TRIM_TREM    0.7852356f    /* -2.1 dB */
+#define TRIM_OCTAVE  1.1614486f   /* +1.3 dB */
+#define TRIM_CHORUS  1.23026872f   /* +1.8 dB */
+#define TRIM_TREM    0.785235643f  /* -2.1 dB */
 #else
-#define TRIM_DRIVE   0.8035262f    /* -1.9 dB */
+#define TRIM_DRIVE   0.803526163f  /* -1.9 dB */
 #define TRIM_SOLO    1.0f
-#define TRIM_AMP     0.7328246f    /* -2.7 dB */
-#define TRIM_OCTAVE  1.122018f     /* +1.0 dB */
-#define TRIM_CHORUS  1.202264f     /* +1.6 dB */
-#define TRIM_TREM    0.8035262f    /* -1.9 dB */
+#define TRIM_AMP     0.732824564f  /* -2.7 dB */
+#define TRIM_OCTAVE  1.12201846f   /* +1.0 dB */
+#define TRIM_CHORUS  1.20226443f   /* +1.6 dB */
+#define TRIM_TREM    0.803526163f  /* -1.9 dB */
 #endif
-#define TRIM_FUZZ    0.6382635f    /* -3.9 dB (the acoustic edition has no fuzz) */
+#define TRIM_FUZZ    0.638263464f  /* -3.9 dB (the acoustic edition has no fuzz) */
 #define DELAY_DRY_DIP 0.07742858f  /* the delay playing: the direct sound gives 0.7 dB to the repeats */
-#define REVERB_LIFT   0.08392692f  /* the reverb playing: +0.7 dB on the whole */
+#define REVERB_LIFT   0.0839269161f /* the reverb playing: +0.7 dB on the whole */
 
 enum { PRE_OCT, PRE_FUZZ, PRE_DRIVE, PRE_SOLO, PRE_AMP };
 #ifdef MFX_ACOUSTIC
