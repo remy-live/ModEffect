@@ -60,21 +60,30 @@ Lu dans le code machine du B77 puis vérifié à l'oreille du banc (`bench/fxaud
   Delay, solo et gate sont identiques au bit près. L'écart restant est de l'arrondi (ordre des
   opérations), à résorber en rendant `run` identique.
 
-## Écran 1 (en cours)
+## Écran 1
 
 Le B77 dessine avec les quatre polices du Stage Looper (`stage-fonts.h`) et la même mise en page :
-3 cellules d'encodeur en haut, corps, 2 cellules de pied en bas. Nouveau fichier `mfx-stage.h`.
-Fait : la page d'un effet (les neuf, éteints et allumés, ampli compris) est identique au pixel près
-(`bench/gal1.txt`, `gal2.txt`). Les animations de zoom, de défilement et de retournement du B57
-n'existent plus dans le B77.
-Fait aussi : le cartouche « HOLD … » avec sa barre (identique au pixel près).
-Reste, relevé sur le B77 (images `bench/b77-ecran1-*.png`) :
-- mode paire : écran coupé en deux, un effet et son dessin par côté, bandeau PAIR / CHOOSE / HOLD:LOCK,
-  chaque switch fait défiler son côté (NEXT), appui long = « PAIR LOCKED », puis « CHORUS OFF / SOLO OFF » ;
-- tap tempo : deux carrés qui clignotent, « 400 MS », « TAP TEMPO » puis « TAP AGAIN », cartouche TEMPO ;
-- NAV tenu : la cellule gauche se remplit (« PREV »), puis page SCENES (liste 1 à 4, EMPTY, SAVE) ;
-- page accordeur (« SW 2 = START », réglette, bandeau AUTO / SOUND / IN 1) ;
-- cartouches MODE, TEMPO, PAIR LOCKED ; noms de page ; écran 2.
+3 cellules d'encodeur en haut, corps, 2 cellules de pied en bas (`mfx-stage.h`).
+
+Identique au B77 au pixel près (galeries `bench/gal*.txt`, `t_pair*.txt`, environ 250 images) :
+- page d'un effet (les neuf, éteints et allumés, ampli compris) ;
+- page accordeur (`tuner_screen.c` : corps seul, mots en anglais, LED rouge / verte) ;
+- cartouches HOLD (avec barre), MODE, PAIR LOCKED, PAIR CHOOSE ;
+- mode paire : choix (chaque switch fait défiler son côté), verrou (appui long de l'un ou l'autre),
+  dernière paire retenue, retour au choix (switch 1 tenu), sortie (switch 2 tenu), cellule de pied
+  qui se remplit pendant l'appui. Les huit dessins sont des images (`tools/icons/*.pbm` →
+  `src/mfx-icons.h` par `tools/make_icons.py`), reprises pixel pour pixel de l'écran du B77.
+
+Relevé sur le B77, reste à écrire :
+- NAV tenu hors paire : à 0,5 s la cellule gauche dit PREV et se remplit jusqu'à 2,0 s ;
+  relâché entre les deux = effet précédent ; à 2,0 s la page SCENES s'ouvre.
+- Page SCENES (`bench/b77-ecran1-scenes.png`) : bandeau SCENE n/4 | SCENES | NAME ; quatre lignes
+  « n NOM contenu » avec PLAYING / EMPTY ; pieds NEXT | GO (ligne enregistrée) ou SAVE (ligne vide) ;
+  SAVE ferme la page avec le cartouche « SCENE / n SAVED » ; pastille « Sn » en bas à droite des pages
+  d'effet ; encodeur 1 = ligne, encodeur 3 = éditeur de nom (NAME Sn | CURSOR | LETTER, huit
+  positions, OK / CANCEL), le nom s'écrit devant le contenu.
+- Tap tempo (deux carrés, « 400 MS », TAP TEMPO / TAP AGAIN, cartouche TEMPO).
+- Écran 2 (P2 FINE), miroir web, noms de page.
 
 ## Observé, pas encore reproduit
 
