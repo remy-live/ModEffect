@@ -20,3 +20,12 @@ st('bass', 5); run(0.4); snap('modified'); st('fav', 1); run(0.4); snap('fav1');
 st('bypass', 1); run(0.4); snap('bypass'); press('sw1', 0.08, 0.4); snap('bypasstone'); st('bypass', 0); run(0.4)
 st('route', 3); run(0.4); snap('link'); press('sw1', 0.08, 0.4); snap('linkroute'); st('route', 5); run(0.4); snap('series'); press('sw2', 0.08, 0.4); snap('seriesmatch')
 out('gal_m')
+# gal_x : the ROUTE page over its whole domain - six routings x bypass x four jacks, with something loaded on each lane and sound in
+boot(); st('preset', 3); run(0.2); st('input', 1); st('fav', 2); run(0.2); st('store', 1); run(0.1); st('store', 0); run(2.5); st('input', 0); run(0.2)
+W('tone 440 0.3')
+for b in (0, 1):
+    st('bypass', b); run(0.3)
+    for r in range(6):
+        st('route', r); run(0.4)
+        for j in range(4): turn('enc2', 1 if j else -4, 0.3); snap('x%d%d%d' % (b, r, j))
+out('gal_x')

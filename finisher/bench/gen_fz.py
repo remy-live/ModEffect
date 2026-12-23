@@ -45,6 +45,7 @@ def one():
         name = random.choice(['FINISH', 'MIX', 'A', '']); st('pn_show', 1 if name else 0)
         for j in range(16): st('pn1_%d' % j, ord(name[j]) if j < len(name) else 0)
         run(0.5)
+    elif r < 0.97: W('tone %d %g' % (random.choice([110, 440, 2500]), random.choice([0, 0.02, 0.3, 0.9, 1.5]))); run(0.5)
     else: run(random.choice([0.5, 1.4, 3.2]))
 state = {'scr': scr}
 for _ in range(n): one(); snap()

@@ -1,0 +1,4 @@
+Les outils du source d'origine (47 ports, avant le double canal complet, le routage et l'écran dessiné) :
+banc, fuzz, mesure de coût, ancien Makefile. Ils ne branchent que 47 ports et ne tournent donc plus sur le
+plugin d'aujourd'hui (74 ports). Gardés pour mémoire ; ce qui les remplace : make check, make test, et le
+banc différentiel de ../../bench.

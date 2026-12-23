@@ -1,6 +1,16 @@
-/* FINISHER — « finisher » mono pour MOD Dwarf
- * Chaîne : coupe-bas → BASS/MID/TREBLE/BODY → transitoires → 3 bandes compressées (+ dé-esseur sur l'aiguë)
- *          → chaleur → exciteur ×2 → gate → sortie → limiteur à anticipation (64 échantillons)
+/* FINISHER — la fin de chaîne du pedalboard, pour MOD Dwarf. Deux voies (A et B), six routages, une page dessinée.
+ *
+ * Une voie : coupe-bas → BASS/MID/TREBLE/BODY → transitoires → 3 bandes compressées (+ dé-esseur sur l'aiguë)
+ *            → chaleur → exciteur ×2 → gate → sortie → limiteur à anticipation (64 échantillons)
+ * Le routage (port ROUTE) dit qui va où : SPLIT (IN 1 → A → OUT 1, IN 2 → B → OUT 2), CROSS (sorties croisées),
+ * MIX (la somme des deux voies sur les deux sorties), LINK (une seule voie stéréo, réglages de A), 1>BOTH (IN 1,
+ * voie A, les deux sorties), SERIES (IN 1 → A → B, les deux sorties ; latence double). Un niveau par prise.
+ *
+ * La page du Dwarf (fin-screen.h) : pied 1 = l'autre page (ROUTE / TONE), pied 2 = MATCH ; trois encodeurs
+ * par page. NAV / ADJUST / STORE restent, pour qui les assigne à la main (texte de l'écran d'origine).
+ *
+ * Ce source est celui du build installé sur le Dwarf le 2026-12-23 (BUILD14), retrouvé à partir du binaire :
+ * mêmes sons, mêmes images, mêmes messages, vérifiés au banc différentiel (voir NOTES.md).
  * Sans libm, libc seulement (GLIBC_2.17). C99.
  */
 #define _DEFAULT_SOURCE
@@ -15,6 +25,7 @@
 #include <lv2/worker/worker.h>
 #include "control-input-port-change-request.h"
 #include "mod-hmi.h"
+#include "fin-screen-types.h"
 
 #ifndef BUILD_TAG
 #define BUILD_TAG "FINISHER_BUILD0_NATIVE"
@@ -140,7 +151,8 @@ static float sqrtf_(float x) { if (x <= 0.f) return 0.f; float y = exp2f_(0.5f *
 static void sincos_(float x, float *s, float *c)
 {
     const float TWO_PI = 6.2831853f, PI = 3.1415927f;
-    while (x > PI) x -= TWO_PI; while (x < -PI) x += TWO_PI;
+    while (x > PI) x -= TWO_PI;
+    while (x < -PI) x += TWO_PI;
     float x2 = x*x;
     *s = x * (1.f - x2*(1.f/6 - x2*(1.f/120 - x2*(1.f/5040 - x2*(1.f/362880 - x2/39916800.f)))));
     *c = 1.f - x2*(0.5f - x2*(1.f/24 - x2*(1.f/720 - x2*(1.f/40320 - x2*(1.f/3628800 - x2/479001600.f)))));
@@ -281,7 +293,8 @@ typedef struct {
     int   tone_row;                      /* page TONE : la ligne visée */
     int   lane_preset[N_CHAN], lane_fav[N_CHAN];   /* ce que chaque voie a choisi sur la page TONE */
     int   lane_what[N_CHAN];             /* ce qu'elle a chargé en dernier : un préréglage (0..9) ou 100 + un favori */
-    float meter[4];                      /* crêtes après niveau, qui retombent en 0,3 s : les jauges de l'écran */
+    float meter[4];
+    FinScreen scr;                       /* l'écran dessiné de la page du Dwarf */                      /* crêtes après niveau, qui retombent en 0,3 s : les jauges de l'écran */
     float buf_in[N_CHAN][MAX_BLOCK];     /* les entrées, mises à niveau */
     float buf_fx[N_CHAN][MAX_BLOCK];     /* les voies traitées, avant routage */
 
@@ -449,6 +462,10 @@ static LV2_Handle instantiate(const LV2_Descriptor *d, double rate, const char *
         else if (!strcmp(features[i]->URI, LV2_URID__map)) s->map = (LV2_URID_Map *)features[i]->data;
         else if (!strcmp(features[i]->URI, LV2_WORKER__schedule)) s->sched = (LV2_Worker_Schedule *)features[i]->data;
         else if (!strcmp(features[i]->URI, MOD_HMI__WidgetControl)) s->hmi = (const MOD_HMI_WidgetControl *)features[i]->data;
+        else if (!strcmp(features[i]->URI, ALABS_HMI__WidgetDraw) && features[i]->data) {
+            const ALABS_HMI_WidgetDraw *wd = (const ALABS_HMI_WidgetDraw *)features[i]->data;
+            if (wd->size >= ALABS_HMI_WIDGETDRAW_SIZE_BASE && wd->draw_bitmap) s->scr.draw = wd;
+        }
     }
     s->hmi_last_state = -1; s->hmi_last_led = -1; s->hmi_popup_until = -1.f;
     for (int k = 0; k < N_KNOB; k++) { s->knob[k].notch = NOTCH_GUESS; s->knob[k].t_last = -1.f; }
@@ -474,6 +491,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *d, double rate, const char *
     for (int k = 0; k < N_CHAN; k++) chan_init(s, &s->ch[k]);
     s->last_preset = -1; s->last_fav = -1; s->last_input = -1;
     for (int i = 0; i < 4; i++) s->lvl_lin[i] = 1.f;
+    s->lane_what[0] = s->lane_what[1] = -1;       /* rien de chargé encore */
     s->first_run = 1;
     return s;
 }
@@ -659,7 +677,8 @@ static float chan_run(Finisher *s, Chan *c, const float *in, float *out, uint32_
             if (calc) {
                 float diff = lin2db_pow(c->env_fast * c->env_fast + 1e-12f) - lin2db_pow(c->env_slow * c->env_slow + 1e-12f);
                 diff -= 3.f;
-                if (diff < 0.f) diff = 0.f; if (diff > 12.f) diff = 12.f;
+                if (diff < 0.f) diff = 0.f;
+                if (diff > 12.f) diff = 12.f;
                 c->tr_gain_lin = db2lin(c->sm_attack * diff * 0.5f);
             }
             x *= c->tr_gain_lin;
@@ -736,6 +755,8 @@ static float chan_run(Finisher *s, Chan *c, const float *in, float *out, uint32_
     return gr_min;
 }
 
+#include "fin-screen.h"
+
 static void run(LV2_Handle h, uint32_t n)
 {
     Finisher *s = (Finisher *)h;
@@ -758,11 +779,17 @@ static void run(LV2_Handle h, uint32_t n)
     s->last_input = ki;
 
     int p = (int)(*s->port[P_PRESET] + 0.5f);
-    if (p != s->last_preset) { s->last_preset = p; if (p >= 0 && p < N_PRESETS) { push_values(s, ki, presets[p].v); changed[ki] = 1; } }
+    if (p != s->last_preset) {
+        s->last_preset = p;
+        if (p >= 0 && p < N_PRESETS) { push_values(s, ki, presets[p].v); changed[ki] = 1; s->lane_preset[ki] = p; s->lane_what[ki] = p; }
+    }
 
     int fv = (int)(*s->port[P_FAV] + 0.5f) - 1; if (fv < 0) fv = 0; if (fv >= N_FAVS) fv = N_FAVS - 1;
     if (snap) { s->last_fav = fv; s->last_store = *s->port[P_STORE]; }
-    if (fv != s->last_fav) { s->last_fav = fv; if (s->fav_used[fv]) { push_values(s, ki, s->fav[fv]); changed[ki] = 1; } }
+    if (fv != s->last_fav) {
+        s->last_fav = fv; s->lane_fav[ki] = fv;
+        if (s->fav_used[fv]) { push_values(s, ki, s->fav[fv]); changed[ki] = 1; s->lane_what[ki] = 100 + fv; }
+    }
     s->age_s += dt;
     if (*s->port[P_STORE] != s->last_store) {
         s->last_store = *s->port[P_STORE];
@@ -1086,6 +1113,8 @@ static void run(LV2_Handle h, uint32_t n)
         }
     }
     *s->port[P_GR] = gr;
+    fs_name_ports(&s->scr, s);
+    fs_tick(&s->scr, s, ki, dt);
 }
 
 static void cleanup(LV2_Handle h) { free(h); }
@@ -1152,9 +1181,18 @@ static void hmi_unaddressed(LV2_Handle h, uint32_t index)
 }
 static const MOD_HMI_PluginNotification hmi_iface = { hmi_addressed, hmi_unaddressed };
 
+static void widget_shown(LV2_Handle h, const char *symbol, ALABS_HMI_Widget w, const ALABS_HMI_WidgetArea *area)
+{
+    Finisher *s = (Finisher *)h;
+    if (symbol && !strcmp(symbol, FS_SYMBOL)) fs_shown(&s->scr, w, area);
+}
+static void widget_hidden(LV2_Handle h, ALABS_HMI_Widget w) { fs_hidden(&((Finisher *)h)->scr, w); }
+static const ALABS_HMI_WidgetNotification widget_iface = { sizeof(ALABS_HMI_WidgetNotification), widget_shown, widget_hidden };
+
 static const void *extension_data(const char *uri)
 {
     if (!strcmp(uri, MOD_HMI__PluginNotification)) return &hmi_iface;
+    if (!strcmp(uri, ALABS_HMI__WidgetNotification)) return &widget_iface;
     if (!strcmp(uri, LV2_WORKER__interface)) return &worker_iface;
     if (!strcmp(uri, LV2_STATE__interface)) return &state_iface;
     return NULL;
