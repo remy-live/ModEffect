@@ -183,6 +183,14 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 {
     char next[20];
     snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+    if (m->feet_tap_scene && !m->tap_mode) {         /* the second footswitch page: Tap and Scene */
+        char tap[12], scene[12];
+        snprintf(tap, sizeof tap, "TAP %d", (int)(m->dl_time_target_ms + 0.5f));
+        if (m->scene_cur > 0) snprintf(scene, sizeof scene, "SCENE %d>", m->scene_cur);
+        else snprintf(scene, sizeof scene, "SCENE>");
+        sg_bottom(s, tap, scene, m->tap_held, 0);
+        return;
+    }
     if (m->nav_held && m->nav_hold_fired) {          /* the hold just closed the scenes: the foot is still down */
         sg_bottom(s, "SCENES", ms_slot_short(m, m->sel), 1, slot_on(m, m->sel));
         return;

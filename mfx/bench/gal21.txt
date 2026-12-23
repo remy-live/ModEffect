@@ -1,0 +1,208 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+show screen 1 128 64
+run 1.5
+set 135 1
+run 0.05
+snap a01
+set 135 0
+run 0.3
+snap a02
+run 0.3
+snap a03
+run 0.3
+snap a04
+run 2.5
+snap a05
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap a06
+set 117 1
+run 0.05
+snap a07
+set 117 0
+run 0.3
+snap a08
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+snap a09
+set 135 1
+run 0.2
+snap a10
+run 0.2
+snap a11
+run 0.2
+snap a12
+run 0.2
+snap a13
+run 0.2
+snap a14
+run 0.2
+snap a15
+run 0.2
+snap a16
+run 0.2
+snap a17
+set 135 0
+run 0.3
+snap a18
+run 0.3
+snap a19
+run 0.3
+snap a20
+run 2.5
+snap a21
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 135 1
+run 0.4
+snap a22
+run 0.4
+snap a23
+run 0.4
+snap a24
+run 0.4
+snap a25
+set 135 0
+run 0.3
+snap a26
+run 0.3
+snap a27
+run 2.5
+snap a28
+set 122 0
+run 0.3
+set 135 1
+run 0.05
+snap a29
+set 135 0
+run 0.3
+snap a30
+run 0.3
+snap a31
+run 2.5
+snap a32
+set 135 1
+run 0.05
+snap a33
+set 135 0
+run 0.3
+snap a34
+run 0.3
+snap a35
+run 2.5
+snap a36
+set 117 1
+run 0.2
+snap a37
+run 0.2
+snap a38
+run 0.2
+snap a39
+run 0.2
+snap a40
+run 0.2
+snap a41
+run 0.2
+snap a42
+run 0.2
+snap a43
+run 0.2
+snap a44
+set 117 0
+run 0.3
+snap a45
+run 0.3
+snap a46
+run 0.3
+snap a47
+run 2.5
+snap a48
+set 117 1
+run 0.05
+snap a49
+set 117 0
+run 0.25
+snap a50
+set 117 1
+run 0.05
+snap a51
+set 117 0
+run 0.25
+snap a52
+run 2.5
+snap a53
+set 135 1
+run 0.1
+snap a54
+run 0.1
+snap a55
+run 0.1
+snap a56
+run 0.1
+snap a57
+run 0.1
+snap a58
+run 0.1
+snap a59
+run 0.1
+snap a60
+set 135 0
+run 0.3
+snap a61
+run 0.3
+snap a62
+run 0.3
+snap a63
+set 2 1
+run 2.2
+set 2 0
+run 0.4
+snap a64
+set 135 1
+run 0.05
+snap a65
+set 135 0
+run 0.3
+snap a66
+run 0.3
+snap a67
+set 117 1
+run 0.05
+snap a68
+set 117 0
+run 0.3
+snap a69
+run 0.3
+snap a70
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+set 25 1
+run 0.05
+set 25 0
+run 0.4
+run 2.5
+snap a71

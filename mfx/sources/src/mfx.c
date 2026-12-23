@@ -1346,6 +1346,11 @@ typedef struct Mfx {
     char     scn_draft[SCENE_NAME_N + 1];   /* the name while it is written: blanks included */
     uint64_t tap_press_t;            /* the Tap footswitch: held = next scene */
     bool     tap_held, tap_hold_fired;
+    /* the Dwarf's second footswitch page: Tap and Scene. The screen names
+       the two feet after the page last walked on. */
+    bool     feet_tap_scene;
+    bool     scn_next_held, scn_next_fired;
+    uint64_t scn_next_press_t;
     uint32_t tick_smp, tick_acc;
     uint32_t refresh_acc;
     int      refresh_idx;
@@ -2022,6 +2027,7 @@ static int slot_step(const Mfx *m, int from, int dir)
 {
     for (int k = 0; k < N_SLOT; ++k) {
         from = (from + dir + N_SLOT) % N_SLOT;
+        if (from == SLOT_TUNER && *m->port[P_TUNER_NAV] < 0.5f) continue;   /* the tuner kept out of the walk */
         if (slot_visible(m, from)) return from;
     }
     return from;
@@ -2471,6 +2477,14 @@ static void scene_load(Mfx *m, int k)
     m->display_dirty = true;
     for (int i = 0; i < N_DISP; ++i) m->disp[i].led_dirty = true;
 }
+/* where "save what plays now" goes: the scene in hand, else the first free one */
+#define SCENE_SAVE_MS 1000.0f
+static int scene_to_fill(const Mfx *m)
+{
+    if (m->scene_cur > 0) return m->scene_cur - 1;
+    for (int k = 0; k < N_SCENE; ++k) if (!scene_stored(m, k)) return k;
+    return 0;
+}
 static void scene_next(Mfx *m)
 {
     for (int j = 1; j <= N_SCENE; ++j) {
@@ -2618,6 +2632,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
         if (v > 0.5f) {                                    /* press */
             m->nav_held = true; m->nav_hold_fired = false;
             m->nav_press_time = m->now;
+            m->feet_tap_scene = false;                     /* back on the first footswitch page */
             m->nav_consumed = false;
             m->nav_press_was_tempo = false;
             if (m->tuner_on) {                              /* any press leaves the tuner */
@@ -2965,7 +2980,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
         float vv = *m->port[P_VALIDATE];
         bool rising = !m->first_run && vv > 0.5f && m->last[P_VALIDATE] <= 0.5f;
         bool falling = !m->first_run && vv <= 0.5f && m->last[P_VALIDATE] > 0.5f;
-        if (rising) { m->val_press_time = m->now; m->val_fired = false; }
+        if (rising) { m->val_press_time = m->now; m->val_fired = false; m->feet_tap_scene = false; m->display_dirty = true; }
         if (vv > 0.5f && !m->val_fired && !m->first_run && !m->tuner_on) {
             /* the amp's door is shorter, so the wait bar must be scaled to it
                or it vanishes at 40 % just as the door opens */
@@ -3096,8 +3111,11 @@ static void read_controls(Mfx *m, uint32_t nframes)
        at the press, so it must be assigned momentary. ---- */
     {
         const float tv = *m->port[P_TAP];
-        if (!m->first_run && tv > 0.5f && m->last[P_TAP] <= 0.5f) { m->tap_held = true; m->tap_hold_fired = false; m->tap_press_t = m->now; }
-        if (tv <= 0.5f) m->tap_held = false;
+        if (!m->first_run && tv > 0.5f && m->last[P_TAP] <= 0.5f) {
+            m->tap_held = true; m->tap_hold_fired = false; m->tap_press_t = m->now;
+            m->feet_tap_scene = true;
+        }
+        if (tv <= 0.5f) { if (m->tap_held) m->display_dirty = true; m->tap_held = false; }
         if (m->tap_held && !m->tap_hold_fired &&
             m->now + nframes - m->tap_press_t >= (uint64_t)(AMP_LONG_MS * 0.001f * m->fs)) {
             m->tap_hold_fired = true;                    /* held: the next saved scene */
@@ -3116,6 +3134,26 @@ static void read_controls(Mfx *m, uint32_t nframes)
             m->display_dirty = true;
         }
         m->last[P_TAP] = tv;
+    }
+    {   /* the Scene footswitch: released short, the next saved scene; kept
+           down a second, what plays now is saved */
+        const float sv = *m->port[P_SCENE_NEXT];
+        const bool down = sv > 0.5f, was_down = m->last[P_SCENE_NEXT] > 0.5f;
+        if (!m->first_run && down && !was_down) {
+            m->scn_next_held = true; m->scn_next_fired = false; m->scn_next_press_t = m->now;
+            m->feet_tap_scene = true;
+            m->display_dirty = true;
+        }
+        if (m->scn_next_held && !m->scn_next_fired &&
+            m->now + nframes - m->scn_next_press_t >= (uint64_t)(SCENE_SAVE_MS * 0.001f * m->fs)) {
+            m->scn_next_fired = true;
+            scene_save(m, scene_to_fill(m));
+        }
+        if (!down && m->scn_next_held) {
+            m->scn_next_held = false;
+            if (!m->scn_next_fired) scene_next(m);
+        }
+        m->last[P_SCENE_NEXT] = sv;
     }
 
     /* ---- scenes: the storage ports follow the host (pedalboard load, web);
