@@ -2319,11 +2319,8 @@ static void pair_lock(Mfx *m)
 }
 static void pair_close(Mfx *m)
 {
-    /* opened from one of its two effects: back on the one last played;
-       opened from anywhere else, that place is found again */
-    const bool from_inside = m->pair_saved_sel == m->pair_nav || m->pair_saved_sel == m->pair_val;
-    if (m->pair_state == PAIR_LIVE && from_inside) set_sel(m, m->pair_last);
-    else if (m->pair_state != PAIR_OFF) set_sel(m, m->pair_saved_sel);
+    /* back where the mode was opened from */
+    if (m->pair_state != PAIR_OFF) set_sel(m, m->pair_saved_sel);
     m->pair_state = PAIR_OFF;
     m->pair_hold_nav = m->pair_hold_val = 0.0f;
     m->display_dirty = true;
@@ -3233,7 +3230,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                    pair as in MFX (the amp is chosen on its page 2, line AMP) */
                 m->display_dirty = true;
                 if (m->pair_state == PAIR_OFF && m->sel == SLOT_TUNER) { m->back = !m->back; m->back_enc = false; }
-                else if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); request_popup(m, D_VALIDATE, "PAIR", "LOCKED"); }
+                else if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); m->pair_hold_val = 0.0f; request_popup(m, D_VALIDATE, "PAIR", "LOCKED"); }
                 else if (m->pair_state == PAIR_LIVE) { pair_close(m); request_popup(m, D_VALIDATE, "MODE", "NAV"); }
                 else if (has_tempo(m->sel)) { m->back = false; set_tap_mode(m, true); m->tap_last_activity = m->now; }
                 else {
@@ -3785,7 +3782,8 @@ static void run(LV2_Handle inst, uint32_t nframes)
     if (m->tuner_on && m->tuner) {
         TunerCtl tc;
         memset(&tc, 0, sizeof tc);
-        tc.step = foot_port(m, P_VALIDATE, P_VALIDATE2);
+        /* the two switches only: a click on the web page does not reach the tuner */
+        tc.step = *m->port[P_VALIDATE] > *m->port[P_VALIDATE2] ? *m->port[P_VALIDATE] : *m->port[P_VALIDATE2];
         if (m->tun_prime) { tc.step = (m->tun_prime == 2) ? 1.0f : 0.0f; m->tun_prime--; }
         tc.mute_on = 1.0f;
         tc.ref_a = clampf(*m->port[P_TUNER_REF], 415.0f, 466.0f);

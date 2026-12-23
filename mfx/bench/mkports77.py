@@ -1,5 +1,6 @@
 """mkports77.py ttl out : the ports of a descriptor, one a line - index symbol in|out kind min max default properties (T toggled, I integer, E enumeration, G trigger)"""
 import re, sys
+if len(sys.argv) != 3 or sys.argv[2].endswith('.ttl'): sys.exit('usage: mkports77.py one.ttl out.txt (the output is never a .ttl)')
 t = open(sys.argv[1]).read(); ports = []
 for blk in re.split(r'\]\s*[,;.]\s*\[|lv2:port\s*\[', t):
     m = re.search(r'lv2:index\s+(\d+)', blk)

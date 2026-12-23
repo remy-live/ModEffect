@@ -189,3 +189,63 @@ une tenue ; en page 2, des valeurs et jauges d'encodeurs partent en plus.
 le son, les LED, le MC6 et la page web. À faire : passer toute la batterie par `text.sh` et recoder ce
 chemin. Sans effet tant que la page du Dwarf qui porte MFX affiche son écran dessiné.
 
+
+## Reprise complète au banc aléatoire (23/12/2026, soir) — ce que les 51 scénarios ne voyaient pas
+
+**Le constat.** Les 51 scénarios d'origine étaient des galeries écrites à la main : un geste, une attente, une
+photo. Ils ne photographiaient jamais PENDANT une tenue, ne dataient que les LED, ne comparaient ni les bandes
+envoyées à l'écran ni les sorties de contrôle, et n'essayaient presque jamais sans l'écran dessiné. « 51/51
+identiques » était vrai et ne prouvait pas grand-chose. MFX n'avait pas le banc de TRIO ; il l'a maintenant.
+
+**Le banc (`bench/`).**
+- `gen_fz.py graine [n]` : une session au hasard — pieds courts, tenus et lâchés à toutes les durées (photo au
+  milieu de chaque tenue), les deux pieds ensemble, encodeurs des deux pages et de la page web, réglages,
+  chaîne, scènes, paire, tap, les deux écrans qui vont et viennent, une note pour l'accordeur. Une graine sur
+  quatre sans écran dessiné, une sur trois avec tous les contrôles adressés.
+- `fz.sh script...` : le B77 et la reconstruction sur le même script, avec le `dbench2` de TRIO. Comparés : le
+  son, chaque écran photographié, CHAQUE message avec son instant (libellés, valeurs, unités, jauges, LED,
+  popups, demandes de port, MIDI), chaque bande envoyée à l'écran, chaque sortie de contrôle bloc par bloc
+  (sauf `cpu_us`, une mesure de temps) — donc aussi la liste de dessin envoyée à la page web.
+- `why.py run` (premier message différent, avec les gestes), `see.py` (écrans côte à côte), `fine.py` (photo
+  toutes les 16 ms sur un intervalle), `probe.sh` (une version seule : quand son écran change),
+  `weblist.py run t` (la liste de dessin que tient la page web, des deux côtés).
+
+**Ce qui n'était pas celui du B77, relu dans le B77 et recodé.**
+1. *Faces texte pendant le choix d'une paire* : `PICK 1` et l'effet en main (héritage B57 que le B77 garde),
+   pas les deux effets parcourus.
+2. *Tenues dans la paire* : le B77 ne passe pas par l'annonce `HOLD`, il tient deux avancements (un par pied,
+   `pair_hold_nav` / `pair_hold_val`) et redessine à chaque vingtième. La reconstruction recalculait à la
+   volée. Même chose pour le pied 1 hors paire (`nav_stage`, `nav_prog`).
+3. *Scènes* : la page se ferme seule après 12 s (`scn_idle`) ; le pied 2 TENU sur une scène l'écrase
+   (`SAVE`, case qui se remplit, `scn_hold`) ; en écriture de nom le pied 2 valide À L'APPUI ; avec la page
+   ouverte, la tenue du pied 2 n'ouvre plus ni paire ni tempo ; un cran d'encodeur = un pas, quelle que
+   soit la vitesse ; le popup du nom part du pied 1.
+4. *Page web* : ses deux pieds (tout changement du port = un appui de 60 ms, prolongé s'il change encore) et
+   ses trois boutons. Les boutons étaient une invention : le B77 compte leur course en crans et la donne à
+   l'encodeur du Dwarf correspondant en déplaçant « ce qu'il a lu la dernière fois » ; un bouton laissé près
+   d'une butée est renvoyé au milieu après 0,4 s de repos.
+5. *Encodeurs de la page 2 (4-5-6)* : tournés depuis le devant, ils retournent la pédale d'eux-mêmes
+   (`back_enc`) tant que le second écran n'a jamais été montré (`scr2_seen`) ; un encodeur de la page 1
+   rend le devant. Ce dos-là se dessine « un réglage par encodeur » quand l'effet en a trois ou moins.
+6. *Les deux pieds de l'écran* (`sg_feet`) : réécrits d'après `f_11d60`. Le pied 2 est l'effet en main quand
+   rien d'autre ne se passe, sinon ce que le plugin écrit sur la face texte (nom + état), ajusté à la case
+   par `sg_face` — d'où le « 1 FENDER » resté incompris : c'est `PICK 1` + `FENDER` qui ne tient pas.
+7. *Devant ou dos* : le côté dessiné est celui qui est plus qu'à moitié en vue (`pg >= 0.5`), pas l'état
+   `back` — 0,16 s d'écart quand on retourne la pédale pendant qu'autre chose bouge.
+8. *Paire* : la dernière paire verrouillée est gardée à part (`pair_known_nav/val`) et vérifiée à
+   l'ouverture ; les encodeurs suivent le pied 1 à l'ouverture.
+9. Bandeau : chaque écran oublie le sien quand IL disparaît ; jauge de tenue jamais vide (`sg_bar`).
+10. MC6 : son horloge est le début du bloc (un bloc d'écart au premier envoi) ; `mc_diag` compté dans le
+    bloc qui envoie.
+11. Liste de dessin (page web) : ordre des étiquettes de coin (CUT, scène, LP).
+12. Popups : `PAIR LOCKED` au pied 1 part du pied 2 ; `SCENE <nom>` part du pied 1.
+
+**Point de méthode.** Le dessin et une partie des gestes de MFX avaient été reconstruits « à l'image » : écrire
+du code jusqu'à ce que les écrans des scénarios coïncident. Chaque écart ci-dessus vient de là. Tout ce qui
+est listé a été relu dans le désassemblé (`f_1b120` les contrôles, `f_11d60` les pieds, `f_17a50` la page,
+`f_123c4` le dos, `f_199d4` la cadence) et transcrit. Ce qui n'a pas été relu instruction par instruction
+reste « à l'image » et n'est garanti que par le banc aléatoire.
+13. *Accordeur* : seuls les deux pieds l'atteignent (un clic sur la page web ne coupe ni ne rend le son).
+14. *Sortie de la paire* : toujours là où le mode a été ouvert (la reconstruction revenait sur le dernier
+    effet joué quand on était parti de l'un des deux).
+15. *Scènes* : une ligne vide dit `EMPTY` même si c'est la dernière demandée.

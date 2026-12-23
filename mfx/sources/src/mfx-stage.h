@@ -93,13 +93,20 @@ static void sg_hold_fill(MfxScreen* s, int right, float done)
 #define SG_NAME_Y   44
 
 /* bottom left: the looper has cut the effects (CUT), and this one obeys it (LP) */
-static void sg_looper_tags(MfxScreen* s, const Mfx* m, int sl)
+/* the small words in the corners of an effect's page: the looper's cut, the
+   scene last played or saved, whether the effect follows the looper */
+static void sg_corner_tags(MfxScreen* s, const Mfx* m, int sl)
 {
     int x = 0;
     if (m->cut_active) {
         ru_rect(&s->cv, 0, 44, 15, 7, 1);
         ru_text(&s->cv, RU_F4, 2, 45, "CUT", 0);
         x = 17;
+    }
+    if (m->scene_cur > 0) {
+        const char tag[3] = { 'S', (char)('0' + m->scene_cur), 0 };
+        ru_rect(&s->cv, 117, 44, 11, 7, 1);
+        ru_text(&s->cv, RU_F4, 119, 45, tag, 0);
     }
     if (ms_follows(m, sl)) sg_tag(s, x, 43, "LP");
 }
@@ -152,12 +159,7 @@ static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
     } else {
         ru_text_c(&s->cv, RU_F5, 64, SG_NAME_Y, slot_name(sl), 1);
     }
-    if (m->scene_cur > 0) {                                  /* the scene last played or saved */
-        const char tag[3] = { 'S', (char)('0' + m->scene_cur), 0 };
-        ru_rect(&s->cv, 117, 44, 11, 7, 1);
-        ru_text(&s->cv, RU_F4, 119, 45, tag, 0);
-    }
-    sg_looper_tags(s, m, sl);
+    sg_corner_tags(s, m, sl);
 }
 
 /* What a switch says, from the two words the plugin writes for it on the
@@ -391,7 +393,7 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
             }
             ru_text(&s->cv, RU_F4, x, y + 2, words, !sel);
         }
-        const char* state = m->scene_cur == k + 1 ? "PLAYING" : (stored ? "" : "EMPTY");
+        const char* state = !stored ? "EMPTY" : (m->scene_cur == k + 1 ? "PLAYING" : "");   /* an empty line is empty, whatever was last asked */
         ru_text(&s->cv, RU_F4, 124 - ru_width(RU_F4, state), y + 2, state, !sel);
     }
     /* switch 2 kept down on a scene that exists saves over it: the word
