@@ -1,0 +1,23 @@
+from g import *
+# p2a: page 2 - program list, values, gate, name editor
+boot(2); snap('base')
+turn('enc_param', 1); snap('prog1'); turn('enc_param', 3); snap('prog4'); run(1.0); snap('prog4_1s'); run(1.2); snap('prog4_2s'); turn('enc_param', 30); snap('prog34'); turn('enc_param', 60); snap('prog_end'); turn('enc_param', -3); snap('prog_m3'); run(2.5); snap('prog_set')
+turn('enc_value', 5); snap('vol_up'); turn('enc_value', -30); snap('vol_dn')
+turn('enc_slot', 2); snap('gain'); turn('enc_param', 6); snap('gain_up'); turn('enc_slot', 1); turn('enc_param', -40); snap('lowcut0')
+turn('enc_slot', 1); snap('gate'); turn('enc_param', 20); snap('gate20'); run(0.25); snap('gate20b'); turn('enc_param', 30); snap('gate50')
+st('p2_clk2', 1); run(0.3); snap('clk2')
+turn('enc_slot', 5); snap('ssfreq'); turn('enc_param', 4); snap('ssfreq_up'); turn('enc_slot', 6); snap('howl'); turn('enc_param', 9); snap('howl_up')
+out('p2a')
+# p2b: page 2 - USER and BROWSE with nothing saved, the save chooser, the name editor
+boot(2)
+press('next_user'); snap('user_none'); run(2.2); snap('user_none2')
+press('fav_browse'); snap('browse_none'); run(2.2)
+st('next_user', 1); run(0.5); snap('uh05'); run(0.5); snap('uh10'); st('next_user', 0); run(0.3); snap('saveto')
+turn('enc_slot', 2); snap('saveto_e1'); turn('enc_param', 1); snap('saveto_e2'); turn('enc_value', 1); snap('saveto_e3'); press('fav_browse'); snap('save_cancel'); run(2.2); snap('save_cancel2')
+hold('next_user', 1.0, 0.3); turn('enc_slot', 2); snap('saveto3'); press('next_user'); snap('saved'); run(2.3); snap('saved2')
+turn('enc_slot', 1); snap('name_row'); turn('enc_param', 1); snap('name_ed'); turn('enc_param', 5); snap('name_e2'); turn('enc_slot', 1); snap('name_pos2'); turn('enc_param', -3); snap('name_e3'); turn('enc_value', 2); snap('name_e3v'); run(0.5); snap('name_blink')
+press('next_user'); snap('name_ok'); run(2.3); snap('name_ok2')
+turn('enc_param', 1); turn('enc_slot', 3); turn('enc_param', 2); snap('name_again'); press('fav_browse'); snap('name_cancel'); run(2.3); snap('name_cancel2')
+press('fav_browse'); snap('browse1'); press('fav_browse'); snap('browse2'); hold('fav_browse', 0.8, 0.3); snap('browse_go'); press('next_user'); snap('user_next')
+st('program', 0); run(0.5); snap('manual'); press('next_user'); snap('user_from_manual')
+out('p2b')

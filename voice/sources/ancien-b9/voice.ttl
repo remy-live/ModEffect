@@ -1,0 +1,1362 @@
+@prefix doap:   <http://usefulinc.com/ns/doap#> .
+@prefix foaf:   <http://xmlns.com/foaf/0.1/> .
+@prefix hmi:    <http://moddevices.com/ns/hmi#> .
+@prefix lv2:    <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:    <http://moddevices.com/ns/mod#> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix pprops: <http://lv2plug.in/ns/ext/port-props#> .
+@prefix rdf:    <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix state:  <http://lv2plug.in/ns/ext/state#> .
+@prefix work:   <http://lv2plug.in/ns/ext/worker#> .
+@prefix units:  <http://lv2plug.in/ns/extensions/units#> .
+@prefix urid:   <http://lv2plug.in/ns/ext/urid#> .
+
+<http://remy-live.github.io/lv2/voice>
+    a lv2:Plugin , lv2:DynamicsPlugin ;
+
+    doap:name "Voice" ;
+    doap:license <http://opensource.org/licenses/isc> ;
+    doap:maintainer [ foaf:name "Remy" ] ;
+
+    mod:brand "REMY" ;
+    mod:label "VOICE" ;
+
+    rdfs:comment "A vocal channel strip and effects rack, with no pitch detection anywhere in it: gate, compressor, de-esser, low cut, three tone bands, drive, three-voice doubler, chorus, tap delay and reverb. Every effect has its own switch for a footswitch, and one master switch feeds them all or stops feeding them. Switching off stops the send, not the return, so the delay and the reverb ring out instead of being chopped." ;
+
+    lv2:minorVersion 5 ;
+    lv2:microVersion 0 ;
+
+    lv2:optionalFeature lv2:hardRTCapable , hmi:WidgetControl , urid:map ,
+        work:schedule ,
+        <http://kx.studio/ns/lv2ext/control-input-port-change-request> ;
+    lv2:extensionData hmi:PluginNotification , state:interface ,
+        work:interface ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ;
+        lv2:symbol "in" ;
+        lv2:name "IN" ;
+        rdfs:comment "The microphone, or whatever else is being sung through."
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ;
+        lv2:symbol "out" ;
+        lv2:name "OUT"
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 2 ;
+        lv2:symbol "program" ;
+        lv2:name "PROGRAM" ;
+        lv2:portProperty lv2:integer , lv2:enumeration , pprops:hasStrictBounds ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 78.0 ;
+        lv2:scalePoint
+            [ rdfs:label "Manual" ; rdf:value 0.0 ] ,
+            [ rdfs:label "Speech" ; rdf:value 1.0 ] ,
+            [ rdfs:label "Podcast" ; rdf:value 2.0 ] ,
+            [ rdfs:label "Audiobook" ; rdf:value 3.0 ] ,
+            [ rdfs:label "Voice-Over" ; rdf:value 4.0 ] ,
+            [ rdfs:label "Desk Mic" ; rdf:value 5.0 ] ,
+            [ rdfs:label "Radio Announcer" ; rdf:value 6.0 ] ,
+            [ rdfs:label "Stage Dry" ; rdf:value 7.0 ] ,
+            [ rdfs:label "Ballad" ; rdf:value 8.0 ] ,
+            [ rdfs:label "Power Ballad" ; rdf:value 9.0 ] ,
+            [ rdfs:label "Warm Crooner" ; rdf:value 10.0 ] ,
+            [ rdfs:label "Modern Pop" ; rdf:value 11.0 ] ,
+            [ rdfs:label "Pop Lead" ; rdf:value 12.0 ] ,
+            [ rdfs:label "Rock" ; rdf:value 13.0 ] ,
+            [ rdfs:label "Rock Lead" ; rdf:value 14.0 ] ,
+            [ rdfs:label "Hard Rock Shout" ; rdf:value 15.0 ] ,
+            [ rdfs:label "Country" ; rdf:value 16.0 ] ,
+            [ rdfs:label "Cut Through" ; rdf:value 17.0 ] ,
+            [ rdfs:label "Whisper" ; rdf:value 18.0 ] ,
+            [ rdfs:label "Tight Double" ; rdf:value 19.0 ] ,
+            [ rdfs:label "Stage Double" ; rdf:value 20.0 ] ,
+            [ rdfs:label "Wide" ; rdf:value 21.0 ] ,
+            [ rdfs:label "Backing Vocals" ; rdf:value 22.0 ] ,
+            [ rdfs:label "Stacked Backing" ; rdf:value 23.0 ] ,
+            [ rdfs:label "Choir" ; rdf:value 24.0 ] ,
+            [ rdfs:label "Wide Choir" ; rdf:value 25.0 ] ,
+            [ rdfs:label "Gospel Choir" ; rdf:value 26.0 ] ,
+            [ rdfs:label "Gospel Stack" ; rdf:value 27.0 ] ,
+            [ rdfs:label "Angel Choir" ; rdf:value 28.0 ] ,
+            [ rdfs:label "Seraphim" ; rdf:value 29.0 ] ,
+            [ rdfs:label "Baritone" ; rdf:value 30.0 ] ,
+            [ rdfs:label "Tenor" ; rdf:value 31.0 ] ,
+            [ rdfs:label "Helium" ; rdf:value 32.0 ] ,
+            [ rdfs:label "Octave" ; rdf:value 33.0 ] ,
+            [ rdfs:label "Octave Below" ; rdf:value 34.0 ] ,
+            [ rdfs:label "Fifth Below" ; rdf:value 35.0 ] ,
+            [ rdfs:label "Monster" ; rdf:value 36.0 ] ,
+            [ rdfs:label "Robot" ; rdf:value 37.0 ] ,
+            [ rdfs:label "Alien" ; rdf:value 38.0 ] ,
+            [ rdfs:label "Third Up" ; rdf:value 39.0 ] ,
+            [ rdfs:label "Trio" ; rdf:value 40.0 ] ,
+            [ rdfs:label "Power Fifths" ; rdf:value 41.0 ] ,
+            [ rdfs:label "Octaves" ; rdf:value 42.0 ] ,
+            [ rdfs:label "Hygiaphone" ; rdf:value 43.0 ] ,
+            [ rdfs:label "Telephone" ; rdf:value 44.0 ] ,
+            [ rdfs:label "Megaphone" ; rdf:value 45.0 ] ,
+            [ rdfs:label "Walkie Talkie" ; rdf:value 46.0 ] ,
+            [ rdfs:label "Radio" ; rdf:value 47.0 ] ,
+            [ rdfs:label "Slapback" ; rdf:value 48.0 ] ,
+            [ rdfs:label "Tape Slap" ; rdf:value 49.0 ] ,
+            [ rdfs:label "Eighth Notes" ; rdf:value 50.0 ] ,
+            [ rdfs:label "Dub" ; rdf:value 51.0 ] ,
+            [ rdfs:label "Dub Echo" ; rdf:value 52.0 ] ,
+            [ rdfs:label "Ambient" ; rdf:value 53.0 ] ,
+            [ rdfs:label "Ambient Wash" ; rdf:value 54.0 ] ,
+            [ rdfs:label "Arena" ; rdf:value 55.0 ] ,
+            [ rdfs:label "Stadium" ; rdf:value 56.0 ] ,
+            [ rdfs:label "Cathedral" ; rdf:value 57.0 ] ,
+            [ rdfs:label "Church" ; rdf:value 58.0 ] ,
+            [ rdfs:label "Basilica" ; rdf:value 59.0 ] ,
+            [ rdfs:label "Shimmer" ; rdf:value 60.0 ] ,
+            [ rdfs:label "Guitar Solo" ; rdf:value 61.0 ] ,
+            [ rdfs:label "Lead Solo" ; rdf:value 62.0 ] ,
+            [ rdfs:label "Fuzz Lead" ; rdf:value 63.0 ] ,
+            [ rdfs:label "High Gain" ; rdf:value 64.0 ] ,
+            [ rdfs:label "Guitar Crunch" ; rdf:value 65.0 ] ,
+            [ rdfs:label "Guitar Clean" ; rdf:value 66.0 ] ,
+            [ rdfs:label "Clean Chime" ; rdf:value 67.0 ] ,
+            [ rdfs:label "Acoustic Piezo" ; rdf:value 68.0 ] ,
+            [ rdfs:label "Bass DI" ; rdf:value 69.0 ] ,
+            [ rdfs:label "Harmonica" ; rdf:value 70.0 ] ,
+            [ rdfs:label "Saxophone" ; rdf:value 71.0 ] ,
+            [ rdfs:label "Rotary Keys" ; rdf:value 72.0 ] ,
+            [ rdfs:label "User 1" ; rdf:value 73.0 ] ,
+            [ rdfs:label "User 2" ; rdf:value 74.0 ] ,
+            [ rdfs:label "User 3" ; rdf:value 75.0 ] ,
+            [ rdfs:label "User 4" ; rdf:value 76.0 ] ,
+            [ rdfs:label "User 5" ; rdf:value 77.0 ] ,
+            [ rdfs:label "User 6" ; rdf:value 78.0 ] ;
+        rdfs:comment "Picks a sound from the list: MANUAL, the built-in programs, then four slots of your own. MANUAL means the controls below are yours; anything else overrides them for as long as it is selected, and IN GAIN, OUTPUT and every switch stay yours either way. Address it to an encoder to walk the list from the device."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 3 ;
+        lv2:symbol "user_slot" ;
+        lv2:name "USER SLOT" ;
+        lv2:portProperty lv2:integer , lv2:enumeration , pprops:hasStrictBounds ;
+        lv2:default 1.0 ;
+        lv2:minimum 1.0 ;
+        lv2:maximum 6.0 ;
+        lv2:scalePoint
+            [ rdfs:label "User 1" ; rdf:value 1.0 ] ,
+            [ rdfs:label "User 2" ; rdf:value 2.0 ] ,
+            [ rdfs:label "User 3" ; rdf:value 3.0 ] ,
+            [ rdfs:label "User 4" ; rdf:value 4.0 ] ,
+            [ rdfs:label "User 5" ; rdf:value 5.0 ] ,
+            [ rdfs:label "User 6" ; rdf:value 6.0 ] ;
+        rdfs:comment "Which of the six USER slots SAVE writes to. It is a separate list from PROGRAM on purpose: it lets you pick a built-in sound, change what you want, and store the result somewhere else without losing the original."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 4 ;
+        lv2:symbol "save" ;
+        lv2:name "SAVE" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Stores WHAT YOU ARE HEARING into the slot USER SLOT points at - the program you picked, plus every change you made to it. Turning any control while a program is selected hands that control back to you, so a built-in sound is a starting point rather than a cage. The slots are saved with the pedalboard."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 5 ;
+        lv2:symbol "in_gain" ;
+        lv2:name "IN GAIN" ;
+        lv2:default 0.0 ;
+        lv2:minimum -20.0 ;
+        lv2:maximum 40.0 ;
+        units:unit units:db ;
+        rdfs:comment "Gain applied to the input, before everything else. This is a rig setting, not a sound: no preset and no program touches it, so what you set here survives everything."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ;
+        lv2:symbol "low_cut" ;
+        lv2:name "LOW CUT" ;
+        lv2:default 90.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 400.0 ;
+        units:unit units:hz ;
+        rdfs:comment "High-pass filter on the way in, 6 dB per octave. Takes out stage rumble, handling noise and plosives before they reach the gate. At 0 Hz it is off."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ;
+        lv2:symbol "gate_on" ;
+        lv2:name "GATE ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the gate in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 8 ;
+        lv2:symbol "gate" ;
+        lv2:name "GATE" ;
+        lv2:default -80.0 ;
+        lv2:minimum -80.0 ;
+        lv2:maximum -20.0 ;
+        units:unit units:db ;
+        rdfs:comment "Gate threshold. Below it the channel closes over about 120 ms, with 6 dB of hysteresis and an 80 ms hold so a held note does not chatter. At -80 dB the gate does nothing whatever its switch says."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 9 ;
+        lv2:symbol "comp_on" ;
+        lv2:name "COMP ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the compressor in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 10 ;
+        lv2:symbol "comp" ;
+        lv2:name "COMP" ;
+        lv2:default 30.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Compression amount. One control: it lowers the threshold and raises the ratio together, from off to -40 dB at 6:1. What it gives back is most of what it takes off a voice at -12 dBFS, so turning it up changes the sound rather than how loud you are. The GR output says how hard it is working."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 11 ;
+        lv2:symbol "de_ess_on" ;
+        lv2:name "DE-ESS ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the de-esser in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 12 ;
+        lv2:symbol "de_ess" ;
+        lv2:name "DE-ESS" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Tames sibilance by compressing the band above DE-ESS FREQ alone, so an S loses its edge without the whole word going dull."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 13 ;
+        lv2:symbol "de_ess_freq" ;
+        lv2:name "DE-ESS FREQ" ;
+        lv2:portProperty pprops:logarithmic ;
+        lv2:default 5500.0 ;
+        lv2:minimum 2000.0 ;
+        lv2:maximum 12000.0 ;
+        units:unit units:hz ;
+        rdfs:comment "Where the sibilance lives, which is not the same for every voice or every microphone: low for a dark voice or a dull capsule, high for a bright one. Around 5 to 7 kHz for most singers; take it up if the de-esser starts eating the word rather than the S."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 14 ;
+        lv2:symbol "eq_on" ;
+        lv2:name "EQ ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the three tone bands in and out together. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 15 ;
+        lv2:symbol "body" ;
+        lv2:name "BODY" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "Low band, a shelf below about 240 Hz. Up for weight, down when the microphone is close and the proximity effect has already added it."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 16 ;
+        lv2:symbol "mid_freq" ;
+        lv2:name "MID FREQ" ;
+        lv2:portProperty pprops:logarithmic ;
+        lv2:default 2200.0 ;
+        lv2:minimum 300.0 ;
+        lv2:maximum 5000.0 ;
+        units:unit units:hz ;
+        rdfs:comment "Where the middle band sits. Low for the chest of a voice, high for the edge that cuts through a band."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 17 ;
+        lv2:symbol "presence" ;
+        lv2:name "PRESENCE" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "The middle band, a wide bell around MID FREQ. This is where a voice cuts through, and where it gets honky if pushed too far."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 18 ;
+        lv2:symbol "air" ;
+        lv2:name "AIR" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "Top band, a shelf above about 6 kHz. Breath and detail. Use the de-esser if adding air also brings the sibilance up."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 19 ;
+        lv2:symbol "drive_on" ;
+        lv2:name "DRIVE ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the saturation in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 20 ;
+        lv2:symbol "drive" ;
+        lv2:name "DRIVE" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Soft saturation, level-matched at -12 dBFS like the compressor: it adds harmonics and holds down what the compressor left, without making you louder."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 21 ;
+        lv2:symbol "pitch_on" ;
+        lv2:name "PITCH ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the pitch shifter in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 22 ;
+        lv2:symbol "pitch" ;
+        lv2:name "PITCH" ;
+        lv2:portProperty lv2:integer , pprops:hasStrictBounds ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        rdfs:comment "Shifts the whole voice, in semitones, WITHOUT following its pitch: the signal is read out of a delay line at a different rate, so there is nothing to detect and nothing to mistrack. It moves the formants with the note, which is why down sounds like a bigger singer and up sounds like helium rather than like a harmony. At 0 it is out of the way entirely."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 23 ;
+        lv2:symbol "pitch_mix" ;
+        lv2:name "PITCH MIX" ;
+        lv2:default 100.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How much of the shifted voice replaces the original. At 100 you hear only the new voice; lower down the two sing together, which at an octave is an octaver and at three or four semitones is a fixed harmony."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 24 ;
+        lv2:symbol "harm_on" ;
+        lv2:name "HARMONY ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the two harmony voices in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 25 ;
+        lv2:symbol "harm_1" ;
+        lv2:name "HARM 1" ;
+        lv2:portProperty lv2:integer , pprops:hasStrictBounds ;
+        lv2:default 4.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        rdfs:comment "The first harmony voice, in semitones from what you sing. +4 is a major third above, +3 a minor third, +7 a fifth, -12 an octave below. It is a FIXED interval and nothing detects your note, so it follows the song only where the song stays in one key - which is what a chorus usually does."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 26 ;
+        lv2:symbol "harm_2" ;
+        lv2:name "HARM 2" ;
+        lv2:portProperty lv2:integer , pprops:hasStrictBounds ;
+        lv2:default -5.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        rdfs:comment "The second harmony voice. -5 is a fourth below, which with +4 above puts one singer either side of you. At 0 a voice costs nothing and is silent."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 27 ;
+        lv2:symbol "harm_mix" ;
+        lv2:name "HARMONY" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How loud the two harmony voices are against yours. They are shifted the same way as PITCH and their formants move with them, so a third up is a smaller singer than you and a fourth down a bigger one - which is what makes a stack of three sound like three people rather than one person three times."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 28 ;
+        lv2:symbol "doubler_on" ;
+        lv2:name "DOUBLE ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the doubler in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 29 ;
+        lv2:symbol "doubler" ;
+        lv2:name "DOUBLE" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How much of the doubled voices is heard. They arrive twenty to forty-six milliseconds late, each drifting a few cents on its own slow LFO and sitting slightly darker than the lead."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 30 ;
+        lv2:symbol "spread" ;
+        lv2:name "SPREAD" ;
+        lv2:default 50.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How far apart the doubled voices are: their detune, their drift and how much their entries differ. Low is one singer twice, high is a group of them who have never met."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 31 ;
+        lv2:symbol "voices" ;
+        lv2:name "VOICES" ;
+        lv2:portProperty lv2:integer , lv2:enumeration , pprops:hasStrictBounds ;
+        lv2:default 3.0 ;
+        lv2:minimum 2.0 ;
+        lv2:maximum 4.0 ;
+        lv2:scalePoint
+            [ rdfs:label "2 voices" ; rdf:value 2.0 ] ,
+            [ rdfs:label "3 voices" ; rdf:value 3.0 ] ,
+            [ rdfs:label "4 voices" ; rdf:value 4.0 ] ;
+        rdfs:comment "How many doubled voices: two for a straight double, three for a thicker one, four for a small choir. The level is held steady as the count changes, so this picks a texture and not a volume. In the stereo build they alternate left and right, with the odd one up the middle."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 32 ;
+        lv2:symbol "mod_on" ;
+        lv2:name "MOD ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the chorus in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 33 ;
+        lv2:symbol "modulation" ;
+        lv2:name "MOD" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Chorus. Sets the depth and the amount together. In the stereo build the two sides move a quarter cycle apart, which is where the width comes from."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 34 ;
+        lv2:symbol "mod_speed" ;
+        lv2:name "MOD SPEED" ;
+        lv2:portProperty pprops:logarithmic ;
+        lv2:default 0.6 ;
+        lv2:minimum 0.05 ;
+        lv2:maximum 8.0 ;
+        units:unit units:hz ;
+        rdfs:comment "Speed of the chorus. Slow is a drift, fast is a vibrato."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 35 ;
+        lv2:symbol "feedback_on" ;
+        lv2:name "FEEDBACK ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the anti-Larsen block in and out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 36 ;
+        lv2:symbol "feedback" ;
+        lv2:name "FEEDBACK" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Hunts acoustic feedback and notches it out. A bank of filters watches for a band that rises and then just sits there - which is what howling does and singing does not - and drops a narrow notch on it. At 0 it is off; turn it up for a loud stage or a distorted guitar in front of its own monitor. NOTCHES says how many are in place."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 37 ;
+        lv2:symbol "delay_on" ;
+        lv2:name "DELAY ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the delay in and out. It cuts what goes IN, so switching off lets the repeats ring out instead of chopping them. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 38 ;
+        lv2:symbol "delay_time" ;
+        lv2:name "DELAY" ;
+        lv2:portProperty pprops:logarithmic ;
+        lv2:default 400.0 ;
+        lv2:minimum 20.0 ;
+        lv2:maximum 2000.0 ;
+        units:unit units:ms ;
+        rdfs:comment "Delay time. Two presses of TAP override it; moving this control takes it back. TIME publishes the value actually in force."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 39 ;
+        lv2:symbol "delay_repeats" ;
+        lv2:name "REPEATS" ;
+        lv2:default 30.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 95.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Delay feedback. The repeats lose their top and their bottom each time round, so a long tail sits behind the voice instead of fighting it."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 40 ;
+        lv2:symbol "delay_mix" ;
+        lv2:name "DELAY MIX" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How much delay is heard. The delay also feeds the reverb, so repeats are in the room rather than in front of it."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 41 ;
+        lv2:symbol "reverb_on" ;
+        lv2:name "REVERB ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the reverb in and out. Like the delay it cuts the send, so the tail rings out. Made for a footswitch."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 42 ;
+        lv2:symbol "reverb" ;
+        lv2:name "REVERB" ;
+        lv2:default 40.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Tail length. Moves the size of the room and its damping together, from a small dry box to a long hall."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 43 ;
+        lv2:symbol "reverb_mix" ;
+        lv2:name "REVERB MIX" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How much reverb is heard. At 100 the tail sits at the same level as the voice."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 44 ;
+        lv2:symbol "fx" ;
+        lv2:name "FX" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "The master switch for all four effects at once. Off: their send is cut over 40 ms and the tails ring out instead of being chopped. Each effect also has its own switch; this one is on top of them."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 45 ;
+        lv2:symbol "fx_2" ;
+        lv2:name "FX 2" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "A second switch on the same FX state, for a second footswitch or a MIDI controller: a port can only take one addressing, so this doubles FX rather than replacing it. Either one flips the state; FX STATE publishes which way it actually is."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 46 ;
+        lv2:symbol "slot_name" ;
+        lv2:name "WORD" ;
+        lv2:portProperty lv2:integer , lv2:enumeration , pprops:hasStrictBounds ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 31.0 ;
+        lv2:scalePoint
+            [ rdfs:label "No name" ; rdf:value 0.0 ] ,
+            [ rdfs:label "Intro" ; rdf:value 1.0 ] ,
+            [ rdfs:label "Verse" ; rdf:value 2.0 ] ,
+            [ rdfs:label "Chorus" ; rdf:value 3.0 ] ,
+            [ rdfs:label "Bridge" ; rdf:value 4.0 ] ,
+            [ rdfs:label "Solo" ; rdf:value 5.0 ] ,
+            [ rdfs:label "Break" ; rdf:value 6.0 ] ,
+            [ rdfs:label "Ending" ; rdf:value 7.0 ] ,
+            [ rdfs:label "Song 1" ; rdf:value 8.0 ] ,
+            [ rdfs:label "Song 2" ; rdf:value 9.0 ] ,
+            [ rdfs:label "Song 3" ; rdf:value 10.0 ] ,
+            [ rdfs:label "Song 4" ; rdf:value 11.0 ] ,
+            [ rdfs:label "Ballad" ; rdf:value 12.0 ] ,
+            [ rdfs:label "Rock" ; rdf:value 13.0 ] ,
+            [ rdfs:label "Pop" ; rdf:value 14.0 ] ,
+            [ rdfs:label "Funk" ; rdf:value 15.0 ] ,
+            [ rdfs:label "Jazz" ; rdf:value 16.0 ] ,
+            [ rdfs:label "Blues" ; rdf:value 17.0 ] ,
+            [ rdfs:label "Gospel" ; rdf:value 18.0 ] ,
+            [ rdfs:label "Country" ; rdf:value 19.0 ] ,
+            [ rdfs:label "Metal" ; rdf:value 20.0 ] ,
+            [ rdfs:label "Reggae" ; rdf:value 21.0 ] ,
+            [ rdfs:label "Speech" ; rdf:value 22.0 ] ,
+            [ rdfs:label "Choir" ; rdf:value 23.0 ] ,
+            [ rdfs:label "Double" ; rdf:value 24.0 ] ,
+            [ rdfs:label "Harmony" ; rdf:value 25.0 ] ,
+            [ rdfs:label "Effect" ; rdf:value 26.0 ] ,
+            [ rdfs:label "Soft" ; rdf:value 27.0 ] ,
+            [ rdfs:label "Loud" ; rdf:value 28.0 ] ,
+            [ rdfs:label "Dry" ; rdf:value 29.0 ] ,
+            [ rdfs:label "Wet" ; rdf:value 30.0 ] ,
+            [ rdfs:label "Spare" ; rdf:value 31.0 ] ;
+        rdfs:comment "Thirty-two ready-made names, for whoever would rather turn one knob than spell anything. Turning it names the slot USER SLOT points at, there and then, and writes it to the disc: it does not wait for a SAVE. USER, at the top, means leave the name alone. The two editors - the boxes in the web page and encoder 3 on the pedal - spell a name out instead, seven characters of anything you like."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 47 ;
+        lv2:symbol "next_user" ;
+        lv2:name "NEXT USER" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to the favourite FAV BROWSE has walked to; with no walk in progress, steps to the next USER slot that has something in it and round again. One footswitch to cycle your own sounds, with the name of each on the screen. Empty slots are skipped; if none is filled it does nothing."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 48 ;
+        lv2:symbol "mute" ;
+        lv2:name "MUTE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Cuts the output over 20 ms and lets it back the same way. Not the gate and not FX: those shape the sound, this one stops it, which is what you want between two songs. The tails go on decaying behind it, so unmuting does not release a frozen reverb."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 49 ;
+        lv2:symbol "ab" ;
+        lv2:name "A/B" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes back to the program you were on before this one, and pressing it again returns. For comparing two sounds at a soundcheck without hunting through the list. PROGRAM NOW says which one is actually in force."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 50 ;
+        lv2:symbol "tap" ;
+        lv2:name "TAP" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Tap tempo for the delay. Two presses set the time, from 20 to 2000 ms. Longer than that is treated as a fresh start, not a tempo."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 51 ;
+        lv2:symbol "output" ;
+        lv2:name "OUTPUT" ;
+        lv2:default 0.0 ;
+        lv2:minimum -60.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "Output level, after everything. Yours, always: no program moves it. At -60 dB the plugin is silent."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 52 ;
+        lv2:symbol "gr" ;
+        lv2:name "GR" ;
+        lv2:default 0.0 ;
+        lv2:minimum -24.0 ;
+        lv2:maximum 0.0 ;
+        units:unit units:db ;
+        rdfs:comment "Output. Compressor gain reduction in dB, at its worst over the last block. 0 means the compressor is doing nothing."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 53 ;
+        lv2:symbol "level" ;
+        lv2:name "LEVEL" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Output. Peak level leaving the plugin, 0 to 1, with a 300 ms fall so a peak stays visible."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 54 ;
+        lv2:symbol "gate_open" ;
+        lv2:name "GATE OPEN" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Output. 1 while the gate is open."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 55 ;
+        lv2:symbol "fx_state" ;
+        lv2:name "FX STATE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Output. The FX state actually in force. It exists because the trigger and the toggle drive one state, and a plugin must not write back into either."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 56 ;
+        lv2:symbol "program_now" ;
+        lv2:name "PROGRAM NOW" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 78.0 ;
+        rdfs:comment "Output. Which program is actually in force. It exists because A/B moves between two of them and a plugin must not write into its own PROGRAM port, so that port can be one behind - exactly like the tapped tempo and the FX state."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 57 ;
+        lv2:symbol "notches" ;
+        lv2:name "NOTCHES" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 4.0 ;
+        rdfs:comment "Output. How many anti-Larsen notches are in place right now. If this sits at its maximum the stage is fighting you, not the plugin."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 58 ;
+        lv2:symbol "time_out" ;
+        lv2:name "TIME" ;
+        lv2:default 400.0 ;
+        lv2:minimum 20.0 ;
+        lv2:maximum 2000.0 ;
+        units:unit units:ms ;
+        rdfs:comment "Output. The delay time in force, in milliseconds, whether it came from the knob or from the tap."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 59 ;
+        lv2:symbol "enc_slot" ;
+        lv2:name "ENC 1 FAVOURITE" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 1 of the pedal page. Read in DETENTS, never as a position: the plugin counts the clicks of the knob, so a control that changes meaning never makes a value jump. Turning it walks the USER slots and the sound follows; while a name is being typed it moves the cursor along the word."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 60 ;
+        lv2:symbol "enc_param" ;
+        lv2:name "ENC 2 PARAMETER" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 2. Walks the parameters of the sound in force - NAME first, then everything a program owns - and shows the one it points at with its value. While a name is being typed it is the letter under the cursor."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 61 ;
+        lv2:symbol "enc_value" ;
+        lv2:name "ENC 3 VALUE" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 3. Changes the parameter encoder 2 points at, one detent at a time, and the value is written back to its own port so the web page and the pedalboard follow. On NAME it opens the name editor; inside the editor, left cancels and right keeps."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 62 ;
+        lv2:symbol "param_now" ;
+        lv2:name "PARAMETER NOW" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 64.0 ;
+        rdfs:comment "Output. Which parameter the pedal page points at: 0 is NAME, then the controls a program owns, in the order of the list."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 63 ;
+        lv2:symbol "web_char" ;
+        lv2:name "WEB CHAR" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "One character for the slot WEB SLOT names, or an order: 1 clears the name, 8 rubs out its last letter. Anything from 32 to 126 is a character, appended. Not meant to be turned by hand."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 64 ;
+        lv2:symbol "web_strobe" ;
+        lv2:name "WEB STROBE" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Changes once per character. It is the CHANGE that counts, not the value: a port carries no events, so this is how one is made. Not meant to be turned by hand."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 65 ;
+        lv2:symbol "name_slot" ;
+        lv2:name "NAME SLOT" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 6.0 ;
+        rdfs:comment "Output. Which USER slot the seven characters below belong to. The plugin can only show one name at a time, so it walks the six, one per second: the web page hears them all within six seconds and can list them by name, whether they were typed there or on the pedal."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 66 ;
+        lv2:symbol "n1" ;
+        lv2:name "NAME 1" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. First character of that slot's name."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 67 ;
+        lv2:symbol "n2" ;
+        lv2:name "NAME 2" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. Second character."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 68 ;
+        lv2:symbol "n3" ;
+        lv2:name "NAME 3" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. Third character."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 69 ;
+        lv2:symbol "n4" ;
+        lv2:name "NAME 4" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. Fourth character."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 70 ;
+        lv2:symbol "n5" ;
+        lv2:name "NAME 5" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. Fifth character."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 71 ;
+        lv2:symbol "n6" ;
+        lv2:name "NAME 6" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. Sixth character."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 72 ;
+        lv2:symbol "n7" ;
+        lv2:name "NAME 7" ;
+        lv2:default 32.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 255.0 ;
+        rdfs:comment "Output. Seventh character."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 73 ;
+        lv2:symbol "web_slot" ;
+        lv2:name "WEB SLOT" ;
+        lv2:portProperty lv2:integer ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 6.0 ;
+        rdfs:comment "Which USER slot the character on WEB CHAR is for, 1 to 6. Zero means nowhere and nothing is typed. Not meant to be turned by hand."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 74 ;
+        lv2:symbol "fav_browse" ;
+        lv2:name "FAV BROWSE" ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Walks the USER slots that have something in them WITHOUT changing the sound: a press steps to the next and the switch says its name, and HOLDING it half a second goes there. The step is taken on the release, so walking fast is one step per press with nothing to wait for. It asks to be addressed MOMENTARY ON by default, which is what makes the port follow the foot instead of latching - and it is a plain toggle rather than a trigger for the same reason, a trigger being a pulse whose length cannot be seen. DIAG says whether the hold arrives. Twelve seconds without a press and it forgets, so a walk left half done cannot fire later."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 75 ;
+        lv2:symbol "diag" ;
+        lv2:name "DIAG" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 999999999.0 ;
+        rdfs:comment "Output, for finding out why a switch is not doing what you expect. Nine digits. The first two are how many LOCKS the plugin actually sees on - not how many the web page is drawing as on, but how many arrive at its ports. A page showing two padlocks beside a plugin that says nought means the ports are not connected: remove the block from the pedalboard and add it back. The next two are the LONGEST press ever seen on FAV BROWSE, in tenths of a second. Going there is a held switch, and a held switch is only visible if the footswitch was addressed as momentary: zero means the host sends one pulse however long the foot stays down, which is the difference between a hold that does not work and a hold that cannot work here. The third is 1 once that switch has been seen to move (0 means the port is not connected - remove the block from the pedalboard and add it back). The fourth is how many USER slots have something SAVED in them, which is what the walk steps over. The fifth is the favourite the cursor is on, 0 for none. The last two are the screen capabilities the host announced for that switch, 99 if it is not addressed. The web interface reads it out in words."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 76 ;
+        lv2:symbol "fav_1" ;
+        lv2:name "GO 1" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to USER 1, and nothing else ever. Meant for a footswitch, which carries the name of that favourite whether or not it is the one being played."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 77 ;
+        lv2:symbol "fav_2" ;
+        lv2:name "GO 2" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to USER 2, and nothing else ever. Meant for a footswitch, which carries the name of that favourite whether or not it is the one being played."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 78 ;
+        lv2:symbol "fav_3" ;
+        lv2:name "GO 3" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to USER 3, and nothing else ever. Meant for a footswitch, which carries the name of that favourite whether or not it is the one being played."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 79 ;
+        lv2:symbol "fav_4" ;
+        lv2:name "GO 4" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to USER 4, and nothing else ever. Meant for a footswitch, which carries the name of that favourite whether or not it is the one being played."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 80 ;
+        lv2:symbol "fav_5" ;
+        lv2:name "GO 5" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to USER 5, and nothing else ever. Meant for a footswitch, which carries the name of that favourite whether or not it is the one being played."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 81 ;
+        lv2:symbol "fav_6" ;
+        lv2:name "GO 6" ;
+        lv2:portProperty lv2:toggled , pprops:trigger ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Goes to USER 6, and nothing else ever. Meant for a footswitch, which carries the name of that favourite whether or not it is the one being played."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 82 ;
+        lv2:symbol "cycle" ;
+        lv2:name "CYCLE" ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:default 6.0 ;
+        lv2:minimum 1.0 ;
+        lv2:maximum 6.0 ;
+        lv2:scalePoint
+            [ rdfs:label "1 only" ; rdf:value 1.0 ] ,
+            [ rdfs:label "1 to 2" ; rdf:value 2.0 ] ,
+            [ rdfs:label "1 to 3" ; rdf:value 3.0 ] ,
+            [ rdfs:label "1 to 4" ; rdf:value 4.0 ] ,
+            [ rdfs:label "1 to 5" ; rdf:value 5.0 ] ,
+            [ rdfs:label "1 to 6" ; rdf:value 6.0 ] ;
+        rdfs:comment "How far the cycle goes: NEXT USER and GO TO walk the favourites from 1 to this one and no further, still skipping the ones with nothing in them. The six GO switches ignore it completely - a switch that carries the name of a favourite must always reach it. Landing outside the cycle, from a factory sound or from a GO switch, the next step comes back in at the first filled slot inside it. Worth an encoder: it is the set list that decides this, not the rig."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 83 ;
+        lv2:symbol "lock_gate" ;
+        lv2:name "LOCK GATE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks GATE to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 84 ;
+        lv2:symbol "lock_comp" ;
+        lv2:name "LOCK COMP" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks COMP to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 85 ;
+        lv2:symbol "lock_de_ess" ;
+        lv2:name "LOCK DE-ESS" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks DE-ESS to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 86 ;
+        lv2:symbol "lock_eq" ;
+        lv2:name "LOCK EQ" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks EQ to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 87 ;
+        lv2:symbol "lock_drive" ;
+        lv2:name "LOCK DRIVE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks DRIVE to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 88 ;
+        lv2:symbol "lock_pitch" ;
+        lv2:name "LOCK PITCH" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks PITCH to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 89 ;
+        lv2:symbol "lock_harm" ;
+        lv2:name "LOCK HARMONY" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks HARMONY to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 90 ;
+        lv2:symbol "lock_doubler" ;
+        lv2:name "LOCK DOUBLE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks DOUBLE to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 91 ;
+        lv2:symbol "lock_mod" ;
+        lv2:name "LOCK MOD" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks MOD to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 92 ;
+        lv2:symbol "lock_feedback" ;
+        lv2:name "LOCK NO HOWL" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks NO HOWL to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 93 ;
+        lv2:symbol "lock_delay" ;
+        lv2:name "LOCK DELAY" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks DELAY to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 94 ;
+        lv2:symbol "lock_reverb" ;
+        lv2:name "LOCK REVERB" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks REVERB to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 95 ;
+        lv2:symbol "lock_grille" ;
+        lv2:name "LOCK GRILLE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Locks GRILLE to what it is set to NOW. The block stops following the programs: picking another favourite, or a factory sound, leaves its knobs exactly where they are - which is how the reverb a room needs survives a set list. SAVE stops writing it too, except into a slot with nothing in it yet, where everything is stored. Its ON/OFF still follows the program: what is locked is the setting, not whether the block is in the sound. Turn the lock off and the program's own value comes back at once. The pedal page says MINE beside a locked parameter, and FAVORI counts the locks that are on."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 96 ;
+        lv2:symbol "grille_on" ;
+        lv2:name "GRILLE ON" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Switches the grille in and out. Made for a footswitch, and the one block that starts OFF: a grille is a sound, not a setting. VALIDATE reaches it as the fourth effect of the foot cycle."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 97 ;
+        lv2:symbol "grille_width" ;
+        lv2:name "GRILLE WIDTH" ;
+        lv2:default 50.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How much of the voice gets through the grille. 0 is a telephone - nothing under 640 Hz or over 2.8 kHz - 50 is the speaking grille at a bank counter, 320 to 6000 Hz, and 100 is nearly the whole voice, 160 Hz to 12 kHz, with only the bell and the buzz left of the grille."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 98 ;
+        lv2:symbol "grille_buzz" ;
+        lv2:name "GRILLE BUZZ" ;
+        lv2:default 40.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How hard the grille buzzes: the same saturation as DRIVE, applied to what gets through, and level-matched the same way so it changes the colour and not how loud you are."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 99 ;
+        lv2:symbol "grille_tone" ;
+        lv2:name "GRILLE TONE" ;
+        lv2:portProperty pprops:logarithmic ;
+        lv2:default 1800.0 ;
+        lv2:minimum 800.0 ;
+        lv2:maximum 3000.0 ;
+        units:unit units:hz ;
+        rdfs:comment "Where the grille rings: a hard bell, +8 dB, at this frequency. 1.8 kHz is the Hygiaphone; lower is a bigger box, higher a smaller one."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 100 ;
+        lv2:symbol "nav" ;
+        lv2:name "NAV" ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "The first switch of the foot cycle. A short press points at the NEXT effect of the seven - DOUBLE, HARMONY, PITCH, GRILLE, MOD, DELAY, REVERB - and a press held 0.8 s points at the previous one. Held on DELAY it arms the tap instead: the tempo appears, VALIDATE's LED beats it, and two presses of VALIDATE set it; any press of NAV leaves the tap and stays on DELAY. The switch shows a mark per effect, a letter for an effect that is on and a dash for one that is off, and under it the name of the one it points at. It asks to be addressed MOMENTARY ON, which is what lets a press be timed."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 101 ;
+        lv2:symbol "validate" ;
+        lv2:name "VALIDATE" ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "The second switch of the foot cycle: a press turns the effect NAV points at on or off, and its own switch in the web page follows. The switch carries the name of that effect, ON or OFF, and the LED is lit in the colour of the effect while it is on. While the tap is armed it is the tap switch instead."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 102 ;
+        lv2:symbol "fx_enc1" ;
+        lv2:name "FX ENC 1" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "First of three encoders that follow the effect NAV points at, read in detents like the pedal page. DOUBLE: amount. HARMONY: voice 1. PITCH: semitones. GRILLE: width. MOD: depth. DELAY: time. REVERB: tail. What it turns is written back into that control, so the web page and the pedalboard follow."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 103 ;
+        lv2:symbol "fx_enc2" ;
+        lv2:name "FX ENC 2" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Second encoder of the pointed effect. DOUBLE: spread. HARMONY: voice 2. PITCH: mix. GRILLE: buzz. MOD: speed. DELAY: repeats. REVERB: mix."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 104 ;
+        lv2:symbol "fx_enc3" ;
+        lv2:name "FX ENC 3" ;
+        lv2:default 0.5 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Third encoder of the pointed effect. DOUBLE: voices. HARMONY: mix. GRILLE: tone. DELAY: mix. PITCH, MOD and REVERB have only two settings, and this one says so."
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 105 ;
+        lv2:symbol "fx_now" ;
+        lv2:name "FX NOW" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 6.0 ;
+        rdfs:comment "Output. Which effect the foot cycle points at: 0 DOUBLE, 1 HARMONY, 2 PITCH, 3 GRILLE, 4 MOD, 5 DELAY, 6 REVERB."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 106 ;
+        lv2:symbol "use_eq" ;
+        lv2:name "USE EQ" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the EQ block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 107 ;
+        lv2:symbol "use_grille" ;
+        lv2:name "USE GRILLE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the GRILLE block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 108 ;
+        lv2:symbol "use_drive" ;
+        lv2:name "USE DRIVE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the DRIVE block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 109 ;
+        lv2:symbol "use_double" ;
+        lv2:name "USE DOUBLE" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the DOUBLE block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 110 ;
+        lv2:symbol "use_mod" ;
+        lv2:name "USE MOD" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the MOD block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 111 ;
+        lv2:symbol "use_delay" ;
+        lv2:name "USE DELAY" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the DELAY block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 112 ;
+        lv2:symbol "use_reverb" ;
+        lv2:name "USE REVERB" ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 1.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 1.0 ;
+        rdfs:comment "Is the REVERB block FITTED at all? Off, it is not computed - it costs nothing, and its ON switch has nothing left to switch. This is a rig decision and not a performance one: NEVER put it under a foot, or the processor load will jump in the middle of a song. It is what the pedalboard is for, so no program and no favourite ever writes it. Unfitting fades the block out over forty milliseconds and lets its tail run down before the arithmetic stops, so it costs no click. GATE, COMP, DE-ESS, PITCH, HARMONY and NO HOWL need no switch here: each already stops dead when its own control reaches zero."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 113 ;
+        lv2:symbol "grille_mix" ;
+        lv2:name "GRILLE MIX" ;
+        lv2:default 100.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "How much of the grille is heard, against the voice going into it. The switch was all there was: in or out, nothing in between, which is a telephone and never a voice ON a telephone. At 100 it is what the switch always did, so a favourite made before this knob existed sounds exactly as it did. Saved with the favourite."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 114 ;
+        lv2:symbol "comp_level" ;
+        lv2:name "COMP LEVEL" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "A trim on the compressor's own output, on top of the makeup it works out for itself. The automatic one keeps a voice at the same level whatever the knob says, which is right; this is for the favourite that wants two decibels more than right. At 0 nothing is done at all. It follows the COMP switch, so switching the block off takes its trim with it. Saved with the favourite."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 115 ;
+        lv2:symbol "de_ess_level" ;
+        lv2:name "DE-ESS LEVEL" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "A trim on the de-esser's output. The weakest of the four and worth saying so: the de-esser only ever takes away, and this trim sits in series with COMP LEVEL and EQ LEVEL with nothing between them but their own detectors - so three of them in a row largely multiply. What it does buy is a different pair of ears downstream: raising it here makes the EQ and everything after it work on a louder signal. At 0 nothing is done. Saved with the favourite."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 116 ;
+        lv2:symbol "eq_level" ;
+        lv2:name "EQ LEVEL" ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        units:unit units:db ;
+        rdfs:comment "A trim on the tone stage's output. The one of the three that is really needed: BODY, PRESENCE and AIR are parallel bands ADDED to the voice, so three of them up is twelve decibels of level that was never asked for, and this is where it is taken back. At 0 nothing is done. It follows the EQ switch. Saved with the favourite."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 117 ;
+        lv2:symbol "drive_gate" ;
+        lv2:name "DRIVE GATE" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "Shuts the DRIVE between phrases, and nothing else: the voice goes through untouched, it is only the saturation that comes and goes, so no breath and no tail is ever chopped. The threshold is how far below the loudest you have been in the last few seconds the signal has to fall - relative, so it follows a quiet singer and a loud one without being dialled again. 0 is off and costs nothing. It opens in five milliseconds, so no syllable arrives dull, and closes in a hundred and fifty. Saved with the favourite."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 118 ;
+        lv2:symbol "grille_gate" ;
+        lv2:name "GRILLE GATE" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "The same, for the grille. A narrow band with a buzz on it is an amplifier pointed at the room between two phrases. It closes the grille's contribution only - the voice under it is untouched. 0 is off and costs nothing. Saved with the favourite."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 119 ;
+        lv2:symbol "harm_3" ;
+        lv2:name "HARM 3" ;
+        lv2:portProperty lv2:integer , pprops:hasStrictBounds ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        rdfs:comment "A third harmony voice, in semitones from what you sing - the same fixed intervals as HARM 1 and HARM 2. With four of them you can put a chord behind the song rather than one interval: +4 and +7 and -12 is a choir standing around you. At 0 it is silent and costs nothing."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 120 ;
+        lv2:symbol "harm_4" ;
+        lv2:name "HARM 4" ;
+        lv2:portProperty lv2:integer , pprops:hasStrictBounds ;
+        lv2:default 0.0 ;
+        lv2:minimum -12.0 ;
+        lv2:maximum 12.0 ;
+        rdfs:comment "A fourth harmony voice. At 0 it is silent and costs nothing."
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 121 ;
+        lv2:symbol "harm_spread" ;
+        lv2:name "HARM SPREAD" ;
+        lv2:default 0.0 ;
+        lv2:minimum 0.0 ;
+        lv2:maximum 100.0 ;
+        units:unit units:pc ;
+        rdfs:comment "What turns the harmony voices into other SINGERS. At 0 they are what they have always been: the same grain read from the same place, dead in tune, dead centre - four of those is one voice played four times. Turned up, each one gets its own detune, its own slow wander, its own vibrato that swells and relaxes, its own throat, its own entry a few milliseconds after you, and its own place left or right. 100 is a choir that has never rehearsed; 30 to 50 is a section that has. At 0 none of it is computed. Saved with the favourite."
+    ] .
