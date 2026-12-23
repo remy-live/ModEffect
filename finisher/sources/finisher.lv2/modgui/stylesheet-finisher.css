@@ -117,3 +117,148 @@
 .fin-settings .fin-set-build { font-size: 11px; color: #6f737b; margin-left: 10px; letter-spacing: 2px; }
 .fin-settings .x-sec-dwarf { border-left-color: #8a8d94; }
 .fin-settings .x-sec-dwarf .mod-knob-background { background-color: rgba(138,141,148,.22) !important; }
+/* ===== rmy ===== */
+.mod-pedal .rmy-edge { position:absolute; left:0; top:22px; bottom:22px; width:6px; border-radius:0 4px 4px 0; z-index:3; pointer-events:none; }
+.mod-pedal .rmy-mark { position:absolute; left:22px; right:16px; bottom:5px; height:18px; display:flex; align-items:center; gap:6px; z-index:3; pointer-events:none;
+  font-family: "Space Grotesk", "Bahnschrift", "DIN Alternate", "Roboto Condensed", "Arial Narrow", sans-serif; font-size:10px; letter-spacing:2px; color:#8b8d92; }
+.mod-pedal .rmy-name { font-weight:700; }
+.mod-pedal .rmy-for { margin-left:auto; letter-spacing:1.2px; }
+.mod-pedal .rmy-build { margin-left:8px; padding:1px 7px; border-radius:6px; color:#17181b; font-weight:700; letter-spacing:.5px; font-size:11px; line-height:16px;
+  font-family: "JetBrains Mono", "Menlo", "Consolas", monospace; }
+/* ===== /rmy ===== */
+/* the hint climbs above the REMY strip */
+.mod-pedal .fin-foot-hint { bottom: 26px !important; }
+
+/* ===== rmy-kit ===== */
+/* Charte commune des pédales de Rémy (maquette « pedalboard de scène »).
+   Les règles sont identiques dans chaque plugin : la page MOD les charge
+   toutes, elles ne se contredisent donc jamais. La couleur propre au
+   plugin passe par --rk-acc, posée sur la racine de la pédale.
+   Empilement : poignée MOD (0) < façade (2, ne prend pas les clics)
+   < commandes (30). */
+.rk-face { position:absolute; left:0; top:0; right:0; bottom:0; z-index:2; box-sizing:border-box; border-radius:18px;
+  background: radial-gradient(110% 32% at 50% 0%, color-mix(in srgb, var(--rk-acc) 16%, transparent) 0%, transparent 100%),
+              linear-gradient(180deg, #2c2d31 0%, #232427 40%, #1c1d20 100%);
+  border:1px solid #3c3e43; box-shadow: 0 18px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07);
+  font-family: "Inter", "Helvetica Neue", Helvetica, Arial, sans-serif; color:#e9e7e2;
+  pointer-events:none; -webkit-user-select:none; user-select:none; }
+.rk-face .rk-ctl, .rk-face .mod-footswitch, .rk-face .mod-light { pointer-events:auto; position:relative; z-index:30; cursor:pointer; }
+.rk-face .rk-ctl.rk-abs { position:absolute; }
+
+/* tête : losange, nom, sous-titre */
+.rk-head { position:absolute; left:22px; right:16px; top:14px; height:44px; }
+.rk-title { display:flex; align-items:center; gap:9px; font-weight:800; font-size:21px; letter-spacing:1px; line-height:24px;
+  font-family: "Space Grotesk", "Bahnschrift", "DIN Alternate", "Helvetica Neue", Arial, sans-serif; }
+.rk-dia { width:9px; height:9px; border-radius:2px; background:var(--rk-acc); transform:rotate(45deg); box-shadow:0 0 8px var(--rk-acc); }
+.rk-sub { font-size:10px; letter-spacing:1.4px; color:#a9a7a1; margin-top:2px; text-transform:uppercase; }
+.rk-lab { font-size:9px; font-weight:700; letter-spacing:1.4px; color:#a9a7a1; text-transform:uppercase; }
+.rk-val { font-family:"JetBrains Mono", Menlo, Consolas, monospace; font-size:10px; color:#e9e7e2; text-align:center; white-space:nowrap; }
+.rk-panel { position:absolute; box-sizing:border-box; background:#1c1d20; border:1px solid #34363b; border-radius:10px; }
+
+/* bouton rotatif : la bague ne tourne pas, le capuchon (le widget MOD) tourne */
+.rk-knob { position:relative; width:46px; height:46px; border-radius:50%; margin:0 auto;
+  background: conic-gradient(from 225deg, color-mix(in srgb, var(--rk-acc) 70%, #3a3c41) 0 75%, transparent 75% 100%); }
+.rk-knob::before { content:""; position:absolute; inset:4px; border-radius:50%; background:#1b1c1f; }
+.rk-knob .rk-cap { position:absolute; left:5px; top:5px; width:36px; height:36px; border-radius:50%; box-sizing:border-box;
+  background: radial-gradient(circle at 35% 30%, #5a5d63, #26282b 72%); border:1px solid #111214; box-shadow:0 2px 4px rgba(0,0,0,.6); }
+.rk-knob .rk-cap::after { content:""; position:absolute; left:50%; top:3px; width:3px; height:11px; margin-left:-1.5px; border-radius:2px; background:#f2f0ea; }
+.rk-knob-s { width:32px; height:32px; }
+.rk-knob-s::before { inset:3px; }
+.rk-knob-s .rk-cap { left:4px; top:4px; width:24px; height:24px; }
+.rk-knob-s .rk-cap::after { top:2px; height:8px; width:2px; margin-left:-1px; }
+.rk-knob-l { width:58px; height:58px; }
+.rk-knob-l .rk-cap { left:7px; top:7px; width:44px; height:44px; }
+.rk-knob-l .rk-cap::after { height:14px; }
+.rk-k { display:flex; flex-direction:column; align-items:center; gap:3px; }
+
+/* interrupteur en pastille (widget switch : MOD pose .on) */
+.rk-chip { display:inline-block; box-sizing:border-box; min-width:44px; height:24px; line-height:22px; padding:0 8px; text-align:center;
+  font-size:10px; font-weight:700; letter-spacing:.8px; border-radius:6px; background:#1c1d20; color:#a9a7a1; border:1px solid #3a3c41; white-space:nowrap; }
+.rk-chip.on { background:#2f5e3c; color:#e9e7e2; border-color:#3fcf6a; box-shadow:0 0 8px rgba(63,207,106,.25); }
+.rk-chip.rk-red.on { background:#5e2f2f; border-color:#ff4d4d; box-shadow:0 0 8px rgba(255,77,77,.3); }
+.rk-chip.rk-acc.on { background:var(--rk-acc); color:#17181b; border-color:var(--rk-acc); box-shadow:0 0 10px color-mix(in srgb, var(--rk-acc) 40%, transparent); }
+
+/* liste MOD (custom-select) */
+.rk-sel { display:block; box-sizing:border-box; height:26px; line-height:24px; padding:0 22px 0 9px; border-radius:6px;
+  background:#1c1d20; border:1px solid #45474c; color:#e9e7e2; font-size:11px; font-weight:600; letter-spacing:.6px; white-space:nowrap; overflow:visible; }
+.rk-sel::after { content:""; position:absolute; right:9px; top:9px; width:5px; height:5px; border-right:1.5px solid #e9e7e2; border-bottom:1.5px solid #e9e7e2; transform:rotate(45deg); }
+.rk-sel .rk-list { display:none; position:absolute; left:-1px; top:26px; min-width:100%; max-height:190px; overflow-y:auto; z-index:60;
+  background:#17181b; border:1px solid #45474c; border-radius:6px; box-shadow:0 10px 22px rgba(0,0,0,.65); padding:3px 0; }
+.rk-sel .rk-list > div { padding:4px 11px; font-size:11px; letter-spacing:.5px; color:#c9c7c1; white-space:nowrap; }
+.rk-sel .rk-list > div:hover { background:#26282c; color:#fff; }
+.rk-sel .rk-list > div.selected { color:var(--rk-acc); }
+
+/* l'écran du Dwarf, façon OLED */
+.rk-screen { box-sizing:border-box; background:#0b0c0e; border-radius:9px; padding:4px; box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.05); }
+.rk-oled { border-radius:6px; background: radial-gradient(140% 120% at 50% 0%, #0a1014 0%, #040506 70%); color:#d8f3ff;
+  font-family:"JetBrains Mono", Menlo, Consolas, monospace; text-shadow:0 0 5px rgba(150,220,255,.45); }
+
+/* footswitch : métal, anneau de la couleur de sa LED */
+.rk-foot { display:flex; align-items:center; gap:10px; box-sizing:border-box; padding:7px 12px 7px 9px; border-radius:12px;
+  background:linear-gradient(180deg,#202125,#19191c); border:1px solid #34363b; }
+.rk-foot .rk-flab { font-size:11px; font-weight:700; letter-spacing:.8px; }
+.rk-face .rk-foot .mod-footswitch { position:relative; width:34px; height:34px; flex-shrink:0; border-radius:50%; background-image:none !important;
+  background: radial-gradient(circle at 35% 30%, #e4e5e7 0%, #9a9ca0 40%, #4b4d52 78%, #2a2b2e 100%) !important;
+  box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #2d4a36; transition: box-shadow .12s; }
+.rk-face .rk-foot .mod-footswitch.on { box-shadow: 0 0 0 2px #0e0f11, 0 0 0 4px #3fcf6a, 0 0 14px #3fcf6a; }
+.rk-face .rk-foot .mod-footswitch:active { transform:translateY(1px); }
+
+/* bas de pédale : RÉMY ● … FOR MOD DWARF */
+.rk-mark { position:absolute; left:22px; right:16px; bottom:8px; height:18px; display:flex; align-items:center; gap:6px; padding-top:5px;
+  border-top:1px solid #34363b; font-size:10px; letter-spacing:2px; color:#8b8d92; pointer-events:none;
+  font-family:"Space Grotesk", "Bahnschrift", "DIN Alternate", "Arial Narrow", sans-serif; }
+.rk-mark b { font-weight:700; }
+.rk-mark i { font-style:normal; color:var(--rk-acc); }
+.rk-mark .rk-for { margin-left:auto; letter-spacing:1.2px; }
+.rk-mark .rk-build { margin-left:8px; padding:0 7px; border-radius:6px; color:#17181b; background:var(--rk-acc); font-weight:700; letter-spacing:.5px;
+  font-size:11px; line-height:16px; font-family:"JetBrains Mono", Menlo, Consolas, monospace; }
+.rk-edge { position:absolute; left:0; top:22px; bottom:22px; width:5px; border-radius:0 4px 4px 0; background:var(--rk-acc); pointer-events:none; z-index:3; }
+/* ===== /rmy-kit ===== */
+/* ===== rmy-restyle ===== */
+.fin-pedal { --rk-acc:#e9d8a6; }
+.fin-pedal .fin-face { border-radius:18px !important; border:1px solid #3c3e43 !important;
+  background: radial-gradient(110% 30% at 50% 0%, color-mix(in srgb, #e9d8a6 15%, transparent) 0%, transparent 100%),
+              linear-gradient(180deg, #2c2d31 0%, #232427 40%, #1c1d20 100%) !important;
+  box-shadow: 0 18px 36px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.07) !important; }
+.fin-pedal .fin-head { border-bottom:1px solid #34363b !important; }
+.fin-pedal .fin-brand, .fin-pedal .fin-build { display:none !important; }
+.fin-pedal .fin-title { left:24px !important; right:auto !important; top:11px !important; text-align:left !important; }
+.fin-pedal .fin-title { font-family:"Space Grotesk", "Bahnschrift", "DIN Alternate", "Helvetica Neue", Arial, sans-serif !important; font-weight:800 !important; letter-spacing:1.2px !important; font-size:21px !important; color:#e9e7e2 !important; text-shadow:none !important; }
+.fin-pedal .fin-title::before { content:""; display:inline-block; width:9px; height:9px; border-radius:2px; background:var(--rk-acc); transform:rotate(45deg); margin-right:10px; vertical-align:3px; box-shadow:0 0 8px var(--rk-acc); }
+.fin-pedal .fin-line-title { font-weight:700; letter-spacing:1.4px !important; color:#e9e7e2 !important; font-size:10px !important; }
+.fin-pedal .fin-line-1 .fin-dot { background:#fb923c !important; box-shadow:0 0 6px #fb923c !important; }
+.fin-pedal .fin-line-2 .fin-dot { background:#e879f9 !important; box-shadow:0 0 6px #e879f9 !important; }
+.fin-pedal .fin-line-1 .fin-k { position:relative; }
+.fin-pedal .fin-line-1 .fin-k::before { content:""; position:absolute; left:50%; top:-4px; width:48px; height:48px; margin-left:-24px; border-radius:50%; z-index:0; pointer-events:none;
+  background: radial-gradient(circle, #1b1c1f 0 20px, transparent 20px), conic-gradient(from 225deg, color-mix(in srgb, #fb923c 75%, #3a3c41) 0 75%, transparent 75% 100%); }
+.fin-pedal .fin-line-2 .fin-k { position:relative; }
+.fin-pedal .fin-line-2 .fin-k::before { content:""; position:absolute; left:50%; top:-4px; width:48px; height:48px; margin-left:-24px; border-radius:50%; z-index:0; pointer-events:none;
+  background: radial-gradient(circle, #1b1c1f 0 20px, transparent 20px), conic-gradient(from 225deg, color-mix(in srgb, #e879f9 75%, #3a3c41) 0 75%, transparent 75% 100%); }
+.fin-pedal .fin-line-1 .fin-k-magic { position:relative; }
+.fin-pedal .fin-line-1 .fin-k-magic::before { content:""; position:absolute; left:50%; top:-4px; width:62px; height:62px; margin-left:-31px; border-radius:50%; z-index:0; pointer-events:none;
+  background: radial-gradient(circle, #1b1c1f 0 27px, transparent 27px), conic-gradient(from 225deg, color-mix(in srgb, #fb923c 75%, #3a3c41) 0 75%, transparent 75% 100%); }
+.fin-pedal .fin-line-2 .fin-k-magic { position:relative; }
+.fin-pedal .fin-line-2 .fin-k-magic::before { content:""; position:absolute; left:50%; top:-4px; width:62px; height:62px; margin-left:-31px; border-radius:50%; z-index:0; pointer-events:none;
+  background: radial-gradient(circle, #1b1c1f 0 27px, transparent 27px), conic-gradient(from 225deg, color-mix(in srgb, #e879f9 75%, #3a3c41) 0 75%, transparent 75% 100%); }
+.fin-pedal .fin-knob { background: radial-gradient(circle at 35% 30%, #5a5d63, #26282b 72%) !important; border:1px solid #111214 !important; box-shadow:0 2px 4px rgba(0,0,0,.6) !important;  }
+.fin-pedal .fin-knob::after { background:#f2f0ea !important; box-shadow:none !important; }
+.fin-pedal .fin-k-name { color:#c9c7c1 !important; font-weight:700; margin-top:7px !important; }
+.fin-pedal .fin-k-val { color:#e9e7e2 !important; font-family:"JetBrains Mono", Menlo, monospace; }
+.fin-pedal .fin-mid { border-left:1px solid #34363b !important; }
+.fin-pedal .fin-sel-label { color:#a9a7a1 !important; font-weight:700; }
+.fin-pedal .fin-select { background:#1c1d20 !important; border:1px solid #45474c !important; border-radius:6px !important; color:#e9e7e2 !important; box-shadow:none !important; }
+.fin-pedal .fin-list { background:#17181b !important; border:1px solid #45474c !important; border-radius:6px !important; box-shadow:0 10px 22px rgba(0,0,0,.65) !important; }
+.fin-pedal .fin-list > div:hover { background:#26282c !important; color:#fff !important; }
+.fin-pedal .fin-list > div.selected { color:var(--rk-acc) !important; }
+.fin-pedal .fin-push { background:#1c1d20 !important; border:1px solid #3a3c41 !important; border-radius:6px !important; color:#a9a7a1 !important; box-shadow:none !important; text-shadow:none !important; transform:none !important; font-weight:700 !important; }
+.fin-pedal .fin-push.on { background:var(--rk-acc) !important; border-color:var(--rk-acc) !important; color:#17181b !important; box-shadow:0 0 8px color-mix(in srgb, var(--rk-acc) 35%, transparent) !important; }
+.fin-pedal .fin-toggle { background:#1c1d20 !important; border:1px solid #3a3c41 !important; border-radius:6px !important; color:#a9a7a1 !important; box-shadow:none !important; text-shadow:none !important; transform:none !important; font-weight:700 !important; }
+.fin-pedal .fin-toggle.on { background:#2f5e3c !important; border-color:#3fcf6a !important; color:#e9e7e2 !important; box-shadow:0 0 8px color-mix(in srgb, #3fcf6a 35%, transparent) !important; }
+.fin-pedal .fin-meter-track { background:#0b0c0e !important; }
+.fin-pedal .fin-meter-bar { background:linear-gradient(90deg, var(--rk-acc), #ff4d4d) !important; }
+.fin-pedal .fin-footswitch { width:50px !important; height:50px !important; border-radius:50% !important; background-image:none !important;
+  background: radial-gradient(circle at 35% 30%, #e4e5e7 0%, #9a9ca0 40%, #4b4d52 78%, #2a2b2e 100%) !important;
+  box-shadow: 0 0 0 3px #0e0f11, 0 0 0 6px color-mix(in srgb, #3fcf6a 45%, #1c1d20), 0 6px 12px rgba(0,0,0,.6) !important; }
+.fin-pedal .fin-footswitch { margin-left:-25px !important; bottom:34px !important; }
+.fin-pedal .fin-footswitch-cap { display:none !important; }
+/* ===== /rmy-restyle ===== */

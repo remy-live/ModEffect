@@ -1,6 +1,6 @@
 <div class="mod-pedal-settings fin-settings">
   <header class="clearfix">
-    <h1 class="alignleft">{{effect.name}} <small class="fin-set-build">BUILD 10</small></h1>
+    <h1 class="alignleft">{{effect.name}} <small class="fin-set-build">BUILD 11</small></h1>
     <button class="js-close alignright btn btn-danger">Close</button>
   </header>
   <div class="mod-controls clearfix">
@@ -47,22 +47,22 @@
 
       <!-- COMMUN -->
       <div class="x-sec x-sec-common">
-        <div class="x-sec-title"><span class="x-sec-dot"></span>SCENE<span class="x-sec-sub">presets · favorites · compare</span></div>
+        <div class="x-sec-title"><span class="x-sec-dot"></span>STAGE<span class="x-sec-sub">presets · favorites · compare</span></div>
         <div class="x-sec-grid">
         <div class="mod-enumerated x-cell">
           <span class="mod-enumerated-title">PRESET</span>
           <div class="mod-address" mod-role="input-control-address" mod-port-symbol="preset"></div>
           <div class="mod-enumerated-list" mod-role="input-control-port" mod-port-symbol="preset" mod-widget="custom-select">
             <div mod-role="enumeration-option" mod-port-value="0">FLAT</div>
-            <div mod-role="enumeration-option" mod-port-value="1">GUIT AC</div>
-            <div mod-role="enumeration-option" mod-port-value="2">VOIX</div>
-            <div mod-role="enumeration-option" mod-port-value="3">PERCU</div>
-            <div mod-role="enumeration-option" mod-port-value="4">CHAUD</div>
+            <div mod-role="enumeration-option" mod-port-value="1">AC GTR</div>
+            <div mod-role="enumeration-option" mod-port-value="2">VOICE</div>
+            <div mod-role="enumeration-option" mod-port-value="3">PERC</div>
+            <div mod-role="enumeration-option" mod-port-value="4">WARM</div>
             <div mod-role="enumeration-option" mod-port-value="5">AIR</div>
-            <div mod-role="enumeration-option" mod-port-value="6">SCENE</div>
+            <div mod-role="enumeration-option" mod-port-value="6">STAGE</div>
             <div mod-role="enumeration-option" mod-port-value="7">LOOP</div>
             <div mod-role="enumeration-option" mod-port-value="8">BEATBOX</div>
-            <div mod-role="enumeration-option" mod-port-value="9">CHOEURS</div>
+            <div mod-role="enumeration-option" mod-port-value="9">CHOIR</div>
           </div>
         </div>
         <div class="mod-enumerated x-cell">
@@ -106,12 +106,12 @@
           <div class="mod-address" mod-role="input-control-address" mod-port-symbol="bypass"></div>
         </div>
         </div>
-        <div class="x-help">PRESET, FAVORITE et STORE agissent sur la voie choisie par EDIT INPUT. STORE range tous les réglages de cette voie dans le favori affiché (fichier + pedalboard). MATCH : le bypass sort au même volume que l'effet, pour comparer sans se faire avoir par le « plus fort ».</div>
+        <div class="x-help">PRESET, FAVORITE and STORE act on the lane chosen by EDIT INPUT. STORE saves every setting of that lane into the favorite shown (file + pedalboard). MATCH: the bypass comes out at the same level as the effect, to compare without being fooled by the louder one.</div>
       </div>
       <div class="x-break"></div>
 
       <div class="x-sec x-sec-dwarf">
-        <div class="x-sec-title"><span class="x-sec-dot"></span>DWARF<span class="x-sec-sub">a assigner aux encodeurs</span></div>
+        <div class="x-sec-title"><span class="x-sec-dot"></span>DWARF<span class="x-sec-sub">to assign to the encoders</span></div>
         <div class="x-sec-grid">
         <div class="mod-knob x-cell" title="">
           <span class="mod-knob-title">NAV</span>
@@ -132,7 +132,102 @@
           <div class="mod-address" mod-role="input-control-address" mod-port-symbol="adjust"></div>
         </div>
         </div>
-        <div class="x-help">Sur le Dwarf : NAV sur l'encodeur 1 (parcourt BASS … CEILING puis les pages VOIE / PRESET / FAVORI, et boucle), ADJUST sur l'encodeur 2 (un cran = un pas, ×5 en tournant vite), EDIT INPUT sur l'encodeur 3. STORE sur un footswitch : sa LED dit l'état du favori (vert rangé, jaune modifié). Ces deux boutons n'ont pas de sens à la souris.</div>
+        <div class="x-help">Without the full screen: NAV on encoder 1 (walks BASS … CEILING then the LANE / PRESET / FAV pages, and loops), ADJUST on encoder 2 (one detent = one step, ×5 when turned fast), EDIT INPUT on encoder 3. STORE on a footswitch: its LED tells the favorite (green stored, blue edited). These two knobs mean nothing to the mouse.</div>
+      </div>
+      <div class="x-break"></div>
+
+      <div class="x-sec x-sec-common">
+        <div class="x-sec-title"><span class="x-sec-dot"></span>ROUTING &amp; LEVELS<span class="x-sec-sub">full screen · BUILD11</span></div>
+        <div class="x-sec-grid">
+        <div class="mod-enumerated x-cell">
+          <span class="mod-enumerated-title">ROUTING</span>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="route"></div>
+          <div class="mod-enumerated-list" mod-role="input-control-port" mod-port-symbol="route" mod-widget="custom-select">
+            <div mod-role="enumeration-option" mod-port-value="0">SPLIT</div>
+            <div mod-role="enumeration-option" mod-port-value="1">CROSS</div>
+            <div mod-role="enumeration-option" mod-port-value="2">MIX</div>
+            <div mod-role="enumeration-option" mod-port-value="3">LINK</div>
+            <div mod-role="enumeration-option" mod-port-value="4">1&gt;BOTH</div>
+            <div mod-role="enumeration-option" mod-port-value="5">SERIES</div>
+          </div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">IN 1</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="in1_gain"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="in1_gain"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="in1_gain"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="in1_gain" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="in1_gain"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">IN 2</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="in2_gain"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="in2_gain"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="in2_gain"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="in2_gain" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="in2_gain"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">OUT 1</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="out1_gain"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="out1_gain"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="out1_gain"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="out1_gain" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="out1_gain"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">OUT 2</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="out2_gain"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="out2_gain"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="out2_gain"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="out2_gain" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="out2_gain"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">SCREEN ENC 1</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="enc1"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="enc1"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="enc1"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="enc1" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="enc1"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">SCREEN ENC 2</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="enc2"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="enc2"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="enc2"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="enc2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="enc2"></div>
+        </div>
+        <div class="mod-knob x-cell" title="">
+          <span class="mod-knob-title">SCREEN ENC 3</span>
+          <span class="mod-knob-min-value" mod-role="input-control-minimum" mod-port-symbol="enc3"></span>
+          <span class="mod-knob-max-value" mod-role="input-control-maximum" mod-port-symbol="enc3"></span>
+          <span class="mod-knob-current-value" mod-role="input-control-value" mod-port-symbol="enc3"></span>
+          <div class="mod-knob-background"></div>
+          <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="enc3" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="enc3"></div>
+        </div>
+        <div class="mod-switch x-cell">
+          <span class="mod-switch-title">SCREEN SW 1</span>
+          <div class="mod-switch-background"></div>
+          <div class="mod-switch-image" mod-role="input-control-port" mod-port-symbol="sw1" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="sw1"></div>
+        </div>
+        <div class="mod-switch x-cell">
+          <span class="mod-switch-title">SCREEN SW 2</span>
+          <div class="mod-switch-background"></div>
+          <div class="mod-switch-image" mod-role="input-control-port" mod-port-symbol="sw2" mod-widget="film"></div>
+          <div class="mod-address" mod-role="input-control-address" mod-port-symbol="sw2"></div>
+        </div>
+        </div>
+        <div class="x-help">Full screen on the Dwarf: assign the FINISHER SCREEN widget, SCREEN ENC 1-3 to the three encoders and SCREEN SW 1-2 to the two footswitches. ROUTE page: ENC 1 = routing, ENC 2 = jack, ENC 3 = its level. TONE page: ENC 1 = row, ENC 2 = value, ENC 3 = MAGIC. SW 1 = the other page, SW 2 = MATCH.</div>
       </div>
       <div class="x-break"></div>
 
@@ -441,6 +536,7 @@
         </div>
         </div>
       </div>
+<div class="x-sec pn-sec" style="--sec:#c39bff;--x-col:#c39bff"><div class="x-sec-title">Page name: shown for one second at the top when the page appears (16 letters; empty: nothing)</div><div class="x-sec-grid"><div class="mod-switch x-cell"><span class="mod-switch-title">Show page name</span><div class="mod-switch-background"></div><div class="mod-switch-image" mod-role="input-control-port" mod-port-symbol="pn_show" mod-widget="film"></div><div class="mod-address {{#isPerformanceView}}mod-hidden{{/isPerformanceView}}" mod-role="input-control-address" mod-port-symbol="pn_show"></div></div><div class="x-cell pn-cell"><span class="mod-knob-title">Finisher page</span><input class="pn-name" data-base="pn1" data-len="16" type="text" maxlength="16" placeholder="FINISHER" style="width:170px;font:13px monospace;text-transform:uppercase;margin-top:6px;padding:3px 5px;background:#111;color:#e8eefc;border:1px solid #555;border-radius:3px"></div></div></div>
     </div>
   </div>
 </div>

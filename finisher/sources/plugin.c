@@ -51,11 +51,26 @@ enum {
     P2_BASS, P2_MID, P2_TREBLE, P2_MAGIC, P2_COMP, P2_BRIGHT, P2_LOWCUT, P2_WARMTH, P2_MIDFREQ,
     P2_ATTACK, P2_BODYFREQ, P2_BODYCUT, P2_DEESS, P2_OUTPUT, P2_GATE, P2_CEILING,   /* 29..44 */
     P_NAV, P_ADJUST,                /* 45, 46 — encodeurs : anneau des réglages, et valeur (lus au cran) */
+    P_ROUTE,                        /* 47 entier 0..5 — qui va où : SPLIT, CROSS, MIX, LINK, 1>BOTH, SERIES */
+    P_IN1_GAIN, P_IN2_GAIN,         /* 48, 49 — niveau de chaque entrée, -24..+12 dB */
+    P_OUT1_GAIN, P_OUT2_GAIN,       /* 50, 51 — niveau de chaque sortie, -30..+6 dB */
+    P_ENC1, P_ENC2, P_ENC3,         /* 52..54 — les trois encodeurs de la page du Dwarf (lus au cran) */
+    P_SW1, P_SW2,                   /* 55, 56 — ses deux pieds */
+    P_PN_SHOW,                      /* 57 — afficher le nom de la page */
+    P_PN1_0,                        /* 58..73 — le nom de la page, un caractère par port */
+    P_PN1_15 = P_PN1_0 + 15,
     N_PORTS
 };
 #define N_CHAN 2
+enum { K_NAV, K_ADJUST, K_ENC1, K_ENC2, K_ENC3, N_KNOB };
+enum { PAGE_ROUTE, PAGE_TONE };                  /* les deux pages de l'écran (pied 1 : l'autre) */
+#define N_TONE_ROWS 19                            /* LANE, PRSET, FAV, puis les seize réglages */
 #define N_FAVS 8
 #define LOOKAHEAD 64
+#define MAX_BLOCK 8192
+enum { ROUTE_SPLIT, ROUTE_CROSS, ROUTE_MIX, ROUTE_LINK, ROUTE_BOTH, ROUTE_SERIES, N_ROUTE };
+enum { L_IN1, L_IN2, L_OUT1, L_OUT2 };
+static const float lvl_min[4] = { -24.f, -24.f, -30.f, -30.f }, lvl_max[4] = { 12.f, 12.f, 6.f, 6.f };
 
 /* ---- ports miroirs (écrits par les préréglages) ---- */
 enum { M_BASS, M_MID, M_TREBLE, M_MAGIC, M_COMP, M_BRIGHT, M_LOWCUT, M_WARMTH, M_MIDFREQ, M_ATTACK, M_BODYFREQ, M_BODYCUT, M_DEESS, M_OUTPUT, M_GATE, M_CEILING, N_MIRROR };
@@ -252,6 +267,24 @@ typedef struct {
 
     Chan ch[N_CHAN];
 
+    /* qui va où, et les quatre niveaux (deux entrées, deux sorties) */
+    int   route, prev_route;             /* ROUTE_* ; celui du bloc d'avant */
+    float route_port;                    /* ce que le port ROUTE disait : seul son changement compte */
+    float lvl_db[4];                     /* IN 1, IN 2, OUT 1, OUT 2, en dB */
+    float lvl_lin[4];                    /* le gain appliqué à la fin du dernier bloc : chaque bloc glisse vers la cible */
+    float lvl_port[4];                   /* ce que chaque port de niveau disait : seul son changement compte */
+    int   match; float match_port;       /* MATCH : l'état, et ce que le port disait */
+    float sw_last[2];                    /* les deux pieds, au bloc d'avant */
+    int   sw_led[2];                     /* la couleur que chaque pied montre déjà (-1 : inconnue) */
+    int   page;                          /* PAGE_ROUTE / PAGE_TONE */
+    int   jack;                          /* page ROUTE : la prise visée, 0..3 (IN 1, IN 2, OUT 1, OUT 2) */
+    int   tone_row;                      /* page TONE : la ligne visée */
+    int   lane_preset[N_CHAN], lane_fav[N_CHAN];   /* ce que chaque voie a choisi sur la page TONE */
+    int   lane_what[N_CHAN];             /* ce qu'elle a chargé en dernier : un préréglage (0..9) ou 100 + un favori */
+    float meter[4];                      /* crêtes après niveau, qui retombent en 0,3 s : les jauges de l'écran */
+    float buf_in[N_CHAN][MAX_BLOCK];     /* les entrées, mises à niveau */
+    float buf_fx[N_CHAN][MAX_BLOCK];     /* les voies traitées, avant routage */
+
     /* constantes de temps communes */
     float a_dc, a_gdec, a_grel; int gate_hold_n;
     float a_rms, a_ref;
@@ -279,7 +312,7 @@ typedef struct {
     int   hmi_last_state, hmi_last_led, hmi_tick;
 
     /* encodeurs lus au cran (mécanique d'EQ10 : taille de cran apprise, accélération, pas de recentrage) */
-    struct { float last, notch, t_last; int have; } knob[2];
+    struct { float last, notch, t_last; int have; } knob[N_KNOB];   /* NAV, ADJUST, puis les trois encodeurs de la page */
     int   nav_pos;                       /* 0..N_NAV-1 */
     int   page_pos;                      /* position dans la page courante (0 = CANCEL) */
     int   page_open;                     /* une page-liste est ouverte, photo prise */
@@ -418,7 +451,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *d, double rate, const char *
         else if (!strcmp(features[i]->URI, MOD_HMI__WidgetControl)) s->hmi = (const MOD_HMI_WidgetControl *)features[i]->data;
     }
     s->hmi_last_state = -1; s->hmi_last_led = -1; s->hmi_popup_until = -1.f;
-    s->knob[0].notch = s->knob[1].notch = NOTCH_GUESS; s->knob[0].t_last = s->knob[1].t_last = -1.f;
+    for (int k = 0; k < N_KNOB; k++) { s->knob[k].notch = NOTCH_GUESS; s->knob[k].t_last = -1.f; }
     s->dsp_ind[0] = s->dsp_ind[1] = -1.f;
     if (s->map) { s->urid_favs = s->map->map(s->map->handle, PLUGIN_URI "#favs"); s->urid_chunk = s->map->map(s->map->handle, LV2_ATOM__Chunk); }
     if (path && strlen(path) < sizeof(s->fav_path) - 24) {
@@ -440,6 +473,7 @@ static LV2_Handle instantiate(const LV2_Descriptor *d, double rate, const char *
     s->a_sm = tc(fs, 0.005f); s->a_lim_rel = tc(fs, 0.080f); s->a_match = tc(fs, 3.0f);
     for (int k = 0; k < N_CHAN; k++) chan_init(s, &s->ch[k]);
     s->last_preset = -1; s->last_fav = -1; s->last_input = -1;
+    for (int i = 0; i < 4; i++) s->lvl_lin[i] = 1.f;
     s->first_run = 1;
     return s;
 }
@@ -705,7 +739,7 @@ static float chan_run(Finisher *s, Chan *c, const float *in, float *out, uint32_
 static void run(LV2_Handle h, uint32_t n)
 {
     Finisher *s = (Finisher *)h;
-    if (n > 8192) n = 8192;
+    if (n > MAX_BLOCK) n = MAX_BLOCK;
     if (n == 0) return;
     const float dt = (float)n / s->fs;
     int changed[N_CHAN] = { 0, 0 };
@@ -746,6 +780,13 @@ static void run(LV2_Handle h, uint32_t n)
             /* le bouton de l'interface web revient tout seul : un vrai poussoir */
             if (s->kx && s->kx->request_change) s->kx->request_change(s->kx->handle, P_STORE, 0.f);
         }
+    }
+
+    /* ROUTE : le port n'est repris que lorsqu'il change (les pieds et l'écran le changent aussi) */
+    if (*s->port[P_ROUTE] != s->route_port) {
+        s->route_port = *s->port[P_ROUTE];
+        int r = (int)(s->route_port + 0.5f); if (r > N_ROUTE - 1) r = N_ROUTE - 1; if (r < 0) r = 0;
+        s->route = r;
     }
 
     /* ---- encodeurs NAV / ADJUST ---- */
@@ -794,6 +835,88 @@ static void run(LV2_Handle h, uint32_t n)
         }
     }
 
+    /* ---- les quatre niveaux et MATCH : un port n'est repris que lorsqu'il change ---- */
+    {
+        static const int lvl_of[4] = { P_IN1_GAIN, P_IN2_GAIN, P_OUT1_GAIN, P_OUT2_GAIN };
+        for (int i = 0; i < 4; i++) {
+            const float v = *s->port[lvl_of[i]];
+            if (snap || v != s->lvl_port[i]) { s->lvl_port[i] = v; s->lvl_db[i] = clampf(v, lvl_min[i], lvl_max[i]); }
+        }
+        const float mv = *s->port[P_MATCH];
+        if (snap || mv != s->match_port) { s->match_port = mv; s->match = mv > 0.5f; }
+    }
+
+    /* ---- la page du Dwarf : deux pieds, trois encodeurs ---- */
+    {
+        const float f1 = *s->port[P_SW1], f2 = *s->port[P_SW2];
+        if (!snap) {
+            if (f1 > 0.5f && !(s->sw_last[0] > 0.5f)) s->page = !s->page;                /* pied 1 : l'autre page */
+            if (f2 > 0.5f && !(s->sw_last[1] > 0.5f)) {                                  /* pied 2 : MATCH */
+                s->match = !s->match;
+                request_port(s, P_MATCH, s->match ? 1.f : 0.f);
+            }
+        }
+        s->sw_last[0] = f1; s->sw_last[1] = f2;
+
+        int fast1, fast2, fast3;
+        int d1 = knob_detents(s, K_ENC1, *s->port[P_ENC1], &fast1);
+        int d2 = knob_detents(s, K_ENC2, *s->port[P_ENC2], &fast2);
+        int d3 = knob_detents(s, K_ENC3, *s->port[P_ENC3], &fast3);
+        if (snap) d1 = d2 = d3 = 0;
+        const int lane = s->route == ROUTE_LINK ? 0 : ki;                               /* en LINK, une seule voie se règle */
+        if (s->page == PAGE_ROUTE) {
+            if (d1) {                                                                    /* 1 : le routage, un pas par geste */
+                int r = s->route + (d1 > 0 ? 1 : -1); if (r > N_ROUTE - 1) r = N_ROUTE - 1; if (r < 0) r = 0;
+                if (r != s->route) { s->route = r; request_port(s, P_ROUTE, (float)r); }
+            }
+            if (d2) {                                                                    /* 2 : la prise */
+                int j = s->jack + (d2 > 0 ? 1 : -1); if (j > 3) j = 3; if (j < 0) j = 0;
+                s->jack = j;
+            }
+            if (d3) {                                                                    /* 3 : son niveau, par demi-dB (x4 au coup de poignet) */
+                static const int lvl_of[4] = { P_IN1_GAIN, P_IN2_GAIN, P_OUT1_GAIN, P_OUT2_GAIN };
+                const int j = s->jack;
+                float step = (float)d3 * 0.5f; if (fast3) step *= 4.f;
+                float v = s->lvl_db[j] + step;
+                v = (float)(int)(v + v + (v < 0.f ? -0.5f : 0.5f)) * 0.5f;
+                if (!(v < lvl_min[j])) { if (v > lvl_max[j]) v = lvl_max[j]; } else v = lvl_min[j];
+                if (v != s->lvl_db[j]) { s->lvl_db[j] = v; request_port(s, lvl_of[j], v); }
+            }
+        } else {
+            if (d1) {                                                                    /* 1 : la ligne */
+                int r = s->tone_row + d1; if (r > N_TONE_ROWS - 1) r = N_TONE_ROWS - 1; if (r < 0) r = 0;
+                s->tone_row = r;
+            }
+            if (d2) {                                                                    /* 2 : sa valeur */
+                const int row = s->tone_row;
+                if (row == 0) {                                                          /* LANE : la voie réglée (fixe en LINK) */
+                    const int nk = d2 > 0 ? 1 : 0;
+                    if (s->route != ROUTE_LINK && nk != ki) request_port(s, P_INPUT, (float)(nk + 1));
+                } else if (row == 1) {                                                   /* PRSET : chaque cran charge */
+                    int np = s->lane_preset[lane] + (d2 > 0 ? 1 : -1); if (np > N_PRESETS - 1) np = N_PRESETS - 1; if (np < 0) np = 0;
+                    if (np != s->lane_preset[lane] || s->lane_what[lane] != np) {
+                        s->lane_preset[lane] = np; s->lane_what[lane] = np;
+                        push_values(s, lane, presets[np].v); changed[lane] = 1;
+                        if (lane == ki) { s->last_preset = np; request_port(s, P_PRESET, (float)np); }
+                    }
+                } else if (row == 2) {                                                   /* FAV : chaque cran charge, s'il y a quelque chose */
+                    int nf = s->lane_fav[lane] + (d2 < 1 ? -1 : 1); if (nf > N_FAVS - 1) nf = N_FAVS - 1; if (nf < 0) nf = 0;
+                    s->lane_fav[lane] = nf;
+                    if (s->fav_used[nf]) { push_values(s, lane, s->fav[nf]); s->lane_what[lane] = 100 + nf; changed[lane] = 1; }
+                    if (lane == ki) { s->last_fav = nf; request_port(s, P_FAV, (float)(nf + 1)); fv = nf; }
+                } else {                                                                 /* un réglage : au cran, x5 au coup de poignet */
+                    const int m = ring_item[row - 3];
+                    float step = (float)d2 * item_def[m].step; if (fast2) step *= 5.f;
+                    set_item(s, lane, m, s->ch[lane].internal[m] + step); changed[lane] = 1;
+                }
+            }
+            if (d3) {                                                                    /* 3 : MAGIC, toujours sous la main */
+                float step = (float)d3; step = step + step; if (fast3) step *= 5.f;
+                set_item(s, lane, M_MAGIC, s->ch[lane].internal[M_MAGIC] + step); changed[lane] = 1;
+            }
+        }
+    }
+
     for (int k = 0; k < N_CHAN; k++) { Chan *c = &s->ch[k];
         for (int m = 0; m < N_MIRROR; m++) {
             float v = *s->port[mirror_port[k][m]];
@@ -805,6 +928,17 @@ static void run(LV2_Handle h, uint32_t n)
                 c->shadow[m] = v; c->internal[m] = v; changed[k] = 1;
             } else c->pending_left[m] = 0.f;
         }
+    }
+    /* LINK : la voie 2 prend les réglages de la voie 1 (ses ports gardent les siens, repris en quittant LINK) */
+    if (s->route == ROUTE_LINK) {
+        if (s->prev_route != ROUTE_LINK) changed[1] = 1;
+        for (int m = 0; m < N_MIRROR; m++)
+            if (s->ch[1].internal[m] != s->ch[0].internal[m]) { s->ch[1].internal[m] = s->ch[0].internal[m]; changed[1] = 1; }
+    } else if (s->prev_route == ROUTE_LINK) {
+        for (int m = 0; m < N_MIRROR; m++) s->ch[1].shadow[m] = s->ch[1].internal[m] = *s->port[mirror_port[1][m]];
+        changed[1] = 1;
+    }
+    for (int k = 0; k < N_CHAN; k++) { Chan *c = &s->ch[k];
         if (changed[k]) {
             retune(s, c);
             if (snap) { c->sm_out = c->out_lin; c->sm_makeup = c->makeup_lin; c->sm_excite = c->excite_mix; c->sm_warm = c->warm_mix; c->sm_attack = c->attack_amt; }
@@ -812,7 +946,8 @@ static void run(LV2_Handle h, uint32_t n)
         bq_arm(&c->hp, n); bq_arm(&c->bass, n); bq_arm(&c->mid, n); bq_arm(&c->treble, n); bq_arm(&c->body, n);
     }
 
-    *s->port[P_LATENCY] = (float)LOOKAHEAD;
+    *s->port[P_LATENCY] = (float)(s->route == ROUTE_SERIES ? 2 * LOOKAHEAD : LOOKAHEAD);   /* en série, les deux anticipations s'ajoutent */
+    s->prev_route = s->route;
     { int fs_ = 0; const Chan *c = &s->ch[ki];
       if (s->fav_used[fv]) { fs_ = 1; for (int m = 0; m < N_MIRROR; m++) if (s->fav[fv][m] != c->internal[m]) { fs_ = 2; break; } }
       *s->port[P_FAVSTATE] = (float)fs_;
@@ -821,7 +956,7 @@ static void run(LV2_Handle h, uint32_t n)
       s->hmi_tick = s->hmi_clock >= s->hmi_refresh_at;              /* une fois par seconde : réaffirmer la LED, oublier les caches de texte */
       if (s->hmi_tick) s->hmi_refresh_at = s->hmi_clock + 1.f;
       if (s->hmi && s->addr[P_STORE]) {
-          int led = fs_ == 1 ? MOD_HMI_LED_Colour_Green : (fs_ == 2 ? MOD_HMI_LED_Colour_Yellow : MOD_HMI_LED_Colour_Off);
+          int led = fs_ == 1 ? MOD_HMI_LED_Colour_Green : (fs_ == 2 ? MOD_HMI_LED_Colour_Blue : MOD_HMI_LED_Colour_Off);   /* vert rangé, bleu modifié */
           int tick = s->hmi_tick;
           if (s->hmi->set_led_with_brightness && (led != s->hmi_last_led || tick)) {   /* LED : autre matériel, jamais gelée */
               s->hmi->set_led_with_brightness(s->hmi->handle, s->addr[P_STORE], (MOD_HMI_LED_Colour)led,
@@ -880,14 +1015,75 @@ static void run(LV2_Handle h, uint32_t n)
         }
     }
 
-    const int bypass = *s->port[P_BYPASS] > 0.5f, match = *s->port[P_MATCH] > 0.5f;
-    float gr = 0.f;
+    /* ---- le son : niveaux d'entrée, les deux voies, le routage, niveaux de sortie ---- */
+    const float bypass_v = *s->port[P_BYPASS];
+    const int bypass = bypass_v > 0.5f, match = s->match;
     const float *ins[N_CHAN] = { s->port[P_IN], s->port[P_IN2] };
     float *outs[N_CHAN] = { s->port[P_OUT], s->port[P_OUT2] };
-    for (int k = 0; k < N_CHAN; k++) {
-        if (outs[k] == &s->sink) continue;                 /* sortie non câblée : ne rien écrire en bloc */
-        float g = chan_run(s, &s->ch[k], ins[k], outs[k], n, bypass, match);
+    float want[4], peak[4] = { 0.f, 0.f, 0.f, 0.f };
+    for (int i = 0; i < 4; i++) want[i] = s->lvl_db[i] == 0.f ? 1.f : db2lin(s->lvl_db[i]);
+
+    for (int k = 0; k < N_CHAN; k++) {                       /* les entrées : niveau glissé sur le bloc, crête relevée */
+        float *d = s->buf_in[k];
+        if (ins[k] == &s->sink) memset(d, 0, (size_t)n * sizeof(float));
+        else {
+            float g = s->lvl_lin[k], pk = 0.f; const float step = (want[k] - g) / (float)n;
+            for (uint32_t i = 0; i < n; i++) {
+                g += step;
+                float y = g * ins[k][i]; d[i] = y;
+                if (y < 0.f) y = -y;
+                if (y > pk) pk = y;
+            }
+            peak[k] = pk;
+        }
+        s->lvl_lin[k] = want[k];
+    }
+
+    float gr = chan_run(s, &s->ch[0], s->buf_in[0], s->buf_fx[0], n, bypass, match);
+    if (!(gr < 0.f)) gr = 0.f;
+    const float *src[N_CHAN][2] = { { s->buf_fx[0], NULL }, { s->buf_fx[1], NULL } };
+    if (s->route == ROUTE_SERIES) {                          /* la voie 2 reprend la sortie de la voie 1 */
+        float g = chan_run(s, &s->ch[1], s->buf_fx[0], s->buf_fx[1], n, bypass, match);
         if (g < gr) gr = g;
+        src[0][0] = src[1][0] = s->buf_fx[1];
+    } else if (s->route == ROUTE_BOTH) {                     /* la voie 1 seule, vers les deux sorties */
+        src[1][0] = s->buf_fx[0];
+    } else {
+        float g = chan_run(s, &s->ch[1], s->buf_in[1], s->buf_fx[1], n, bypass, match);
+        if (g < gr) gr = g;
+        if (s->route == ROUTE_CROSS) { src[0][0] = s->buf_fx[1]; src[1][0] = s->buf_fx[0]; }
+        else if (s->route == ROUTE_MIX) { src[0][1] = s->buf_fx[1]; src[1][1] = s->buf_fx[0]; }
+    }
+    for (int k = 0; k < N_CHAN; k++) {                       /* les sorties : niveau glissé, écrêtage à ±1 hors bypass, crête */
+        float g = s->lvl_lin[2 + k], pk = 0.f; const float step = (want[2 + k] - g) / (float)n;
+        if (outs[k] != &s->sink) {
+            const float *a = src[k][0], *b2 = src[k][1];
+            for (uint32_t i = 0; i < n; i++) {
+                g += step;
+                float y = (b2 ? a[i] + b2[i] : a[i]) * g;
+                if (!(bypass_v > 0.5f)) { if (y < -1.f) y = -1.f; else if (y > 1.f) y = 1.f; }
+                outs[k][i] = y;
+                if (y < 0.f) y = -y;
+                if (y > pk) pk = y;
+            }
+            peak[2 + k] = pk;
+        }
+        s->lvl_lin[2 + k] = want[2 + k];
+    }
+    {   /* les jauges : la crête du bloc, ou l'ancienne qui retombe */
+        const float fall = exp2f_(dt * -1.4427f / 0.3f);
+        for (int i = 0; i < 4; i++) { const float m = s->meter[i] * fall; s->meter[i] = peak[i] > m ? peak[i] : m; }
+    }
+    /* les LED des deux pieds : bleu pour celui qui change de page, vert pour MATCH en service */
+    if (s->hmi && s->hmi->set_led_with_brightness) {
+        const int col[2] = { MOD_HMI_LED_Colour_Blue, s->match ? MOD_HMI_LED_Colour_Green : MOD_HMI_LED_Colour_Off };
+        for (int k = 0; k < 2; k++) {
+            if (!s->addr[P_SW1 + k]) { s->sw_led[k] = -1; continue; }
+            if (col[k] != s->sw_led[k] || s->hmi_tick)
+                s->hmi->set_led_with_brightness(s->hmi->handle, s->addr[P_SW1 + k], (MOD_HMI_LED_Colour)col[k],
+                                                col[k] ? MOD_HMI_LED_Brightness_Mid : MOD_HMI_LED_Brightness_None);
+            s->sw_led[k] = col[k];
+        }
     }
     *s->port[P_GR] = gr;
 }
@@ -942,10 +1138,12 @@ static void hmi_addressed(LV2_Handle h, uint32_t index, MOD_HMI_Addressing a, co
 {
     Finisher *s = (Finisher *)h;                     /* caps/flags valent souvent 0 sur le Dwarf : on ne s'y fie pas */
     if (index < N_PORTS) { s->addr[index] = a; s->hmi_last_state = -1; s->hmi_last_led = -1; s->dsp_live[0] = s->dsp_live[1] = 0; }
-    if (info && info->steps > 1 && (index == P_NAV || index == P_ADJUST)) {   /* taille de cran connue : pas besoin de l'apprendre */
+    const int knob = index == P_NAV ? K_NAV : index == P_ADJUST ? K_ADJUST
+                   : (index >= P_ENC1 && index <= P_ENC3) ? K_ENC1 + (int)(index - P_ENC1) : -1;
+    if (info && info->steps > 1 && knob >= 0) {      /* taille de cran connue : pas besoin de l'apprendre */
         float notch = 1.f / (float)(info->steps - 1); if (notch < NOTCH_FLOOR) notch = NOTCH_FLOOR;
-        s->knob[index == P_NAV ? 0 : 1].notch = notch;
-    }
+        s->knob[knob].notch = notch;
+    } else if (index == P_SW1 || index == P_SW2) s->sw_led[index - P_SW1] = -1;   /* sa LED est à redire */
 }
 static void hmi_unaddressed(LV2_Handle h, uint32_t index)
 {

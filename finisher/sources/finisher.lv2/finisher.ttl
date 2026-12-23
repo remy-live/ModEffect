@@ -10,6 +10,7 @@
 @prefix state: <http://lv2plug.in/ns/ext/state#> .
 @prefix work:  <http://lv2plug.in/ns/ext/worker#> .
 @prefix hmi:   <http://moddevices.com/ns/hmi#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
 
 <http://moddevices.com/plugins/remy/finisher>
     a lv2:Plugin , lv2:UtilityPlugin ;
@@ -17,11 +18,20 @@
     doap:license "ISC" ;
     doap:maintainer [ foaf:name "Remy" ] ;
     lv2:minorVersion 1 ;
-    lv2:microVersion 0 ;
+    lv2:microVersion 13 ;
     mod:brand "Remy" ;
     mod:label "FINISH" ;
-    lv2:optionalFeature lv2:hardRTCapable , <http://kx.studio/ns/lv2ext/control-input-port-change-request> , urid:map , work:schedule , hmi:WidgetControl ;
-    lv2:extensionData state:interface , work:interface , hmi:PluginNotification ;
+    lv2:optionalFeature lv2:hardRTCapable , <http://kx.studio/ns/lv2ext/control-input-port-change-request> , urid:map , work:schedule , hmi:WidgetControl , ahw:WidgetDraw ;
+    lv2:extensionData state:interface , work:interface , hmi:PluginNotification , ahw:WidgetNotification ;
+    # BUILD11: the whole display, drawn to the common charter. Assign it with
+    # SCREEN ENC 1-3 and SCREEN SW 1-2.
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "screen" ;
+        lv2:name "FINISHER SCREEN" ;
+        ahw:fullscreen true ;
+        ahw:pixelFormat ahw:Mono1 ;
+    ] ;
     rdfs:comment "Finisher a deux voies independantes (guitare / voix) a placer en fin de chaine : coupe-bas, graves/mediums/aigus, compresseur colle, exciteur, plafond doux. MAGIC dose compresseur + exciteur. WARMTH ajoute des harmoniques paires sur le bas, GATE coupe le souffle sous le seuil (-90 = off). ATTACK accentue (+) ou adoucit (-) les attaques, BODY creuse la resonance de caisse. Compression en 3 bandes, DE-ESS sur la bande aigue, limiteur a anticipation (64 echantillons de latence) sous CEILING, MATCH = bypass au meme volume que l'effet pour comparer. Les prereglages ecrivent les autres boutons. EDIT INPUT choisit la voie sur laquelle agissent PRESET, FAV et STORE ; les reglages « 2 » sont ceux de la voie 2. FAV 1-8 : favoris de l'utilisateur ; STORE range tous les reglages dans le favori affiche (fichier finisher-favs.bin a cote du bundle + etat de la pedalboard)." ;
 
     lv2:port [
@@ -73,15 +83,15 @@
         lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 9 ;
         lv2:portProperty lv2:integer , lv2:enumeration ;
         lv2:scalePoint [ rdfs:label "FLAT" ;    rdf:value 0 ] ,
-                       [ rdfs:label "GUIT AC" ; rdf:value 1 ] ,
-                       [ rdfs:label "VOIX" ;    rdf:value 2 ] ,
-                       [ rdfs:label "PERCU" ;   rdf:value 3 ] ,
-                       [ rdfs:label "CHAUD" ;   rdf:value 4 ] ,
+                       [ rdfs:label "AC GTR" ; rdf:value 1 ] ,
+                       [ rdfs:label "VOICE" ;   rdf:value 2 ] ,
+                       [ rdfs:label "PERC" ;    rdf:value 3 ] ,
+                       [ rdfs:label "WARM" ;    rdf:value 4 ] ,
                        [ rdfs:label "AIR" ;     rdf:value 5 ] ,
-                       [ rdfs:label "SCENE" ;   rdf:value 6 ] ,
+                       [ rdfs:label "STAGE" ;   rdf:value 6 ] ,
                        [ rdfs:label "LOOP" ;    rdf:value 7 ] ,
                        [ rdfs:label "BEATBOX" ; rdf:value 8 ] ,
-                       [ rdfs:label "CHOEURS" ; rdf:value 9 ] ;
+                       [ rdfs:label "CHOIR" ; rdf:value 9 ] ;
     ] , [
         a lv2:ControlPort , lv2:OutputPort ;
         lv2:index 12 ; lv2:symbol "gr" ; lv2:name "Gain reduction" ;
@@ -238,4 +248,141 @@
         lv2:index 46 ; lv2:symbol "adjust" ; lv2:name "Adjust" ;
         lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
         rdfs:comment "Encodeur : regle ce que NAV designe, au cran, x5 en tournant vite." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 47 ; lv2:symbol "route" ; lv2:name "Routing" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 5 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "SPLIT" ; rdf:value 0 ] , [ rdfs:label "CROSS" ; rdf:value 1 ] ,
+                       [ rdfs:label "MIX" ; rdf:value 2 ] , [ rdfs:label "LINK" ; rdf:value 3 ] ,
+                       [ rdfs:label "1>BOTH" ; rdf:value 4 ] , [ rdfs:label "SERIES" ; rdf:value 5 ] ;
+        rdfs:comment "SPLIT: IN1>A>OUT1, IN2>B>OUT2. CROSS: A to OUT2, B to OUT1. MIX: A+B to both outputs. LINK: stereo, lane B takes lane A's settings. 1>BOTH: IN1>A to both outputs. SERIES: IN1>A>B to both outputs." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 48 ; lv2:symbol "in1_gain" ; lv2:name "In 1 level" ;
+        lv2:default 0.0 ; lv2:minimum -24.0 ; lv2:maximum 12.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 49 ; lv2:symbol "in2_gain" ; lv2:name "In 2 level" ;
+        lv2:default 0.0 ; lv2:minimum -24.0 ; lv2:maximum 12.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 50 ; lv2:symbol "out1_gain" ; lv2:name "Out 1 level" ;
+        lv2:default 0.0 ; lv2:minimum -30.0 ; lv2:maximum 6.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 51 ; lv2:symbol "out2_gain" ; lv2:name "Out 2 level" ;
+        lv2:default 0.0 ; lv2:minimum -30.0 ; lv2:maximum 6.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 52 ; lv2:symbol "enc1" ; lv2:name "Screen enc 1" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 1 of the full screen: routing (ROUTE page) or row (TONE page). Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 53 ; lv2:symbol "enc2" ; lv2:name "Screen enc 2" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 2 of the full screen: jack (ROUTE page) or value (TONE page). Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 54 ; lv2:symbol "enc3" ; lv2:name "Screen enc 3" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 3 of the full screen: level of the jack (ROUTE page) or MAGIC (TONE page). Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 55 ; lv2:symbol "sw1" ; lv2:name "Screen SW 1" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Footswitch 1 of the full screen: the other page (ROUTE / TONE)." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 56 ; lv2:symbol "sw2" ; lv2:name "Screen SW 2" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        rdfs:comment "Footswitch 2 of the full screen: MATCH on / off." ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 57 ; lv2:symbol "pn_show" ; lv2:name "Show page name" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ; rdfs:comment "Show the page name for one second at the top of the screen when its page appears." ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 58 ; lv2:symbol "pn1_0" ; lv2:name "Page name 1" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 59 ; lv2:symbol "pn1_1" ; lv2:name "Page name 2" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 60 ; lv2:symbol "pn1_2" ; lv2:name "Page name 3" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 61 ; lv2:symbol "pn1_3" ; lv2:name "Page name 4" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 62 ; lv2:symbol "pn1_4" ; lv2:name "Page name 5" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 63 ; lv2:symbol "pn1_5" ; lv2:name "Page name 6" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 64 ; lv2:symbol "pn1_6" ; lv2:name "Page name 7" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 65 ; lv2:symbol "pn1_7" ; lv2:name "Page name 8" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 66 ; lv2:symbol "pn1_8" ; lv2:name "Page name 9" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 67 ; lv2:symbol "pn1_9" ; lv2:name "Page name 10" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 68 ; lv2:symbol "pn1_10" ; lv2:name "Page name 11" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 69 ; lv2:symbol "pn1_11" ; lv2:name "Page name 12" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 70 ; lv2:symbol "pn1_12" ; lv2:name "Page name 13" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 71 ; lv2:symbol "pn1_13" ; lv2:name "Page name 14" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 72 ; lv2:symbol "pn1_14" ; lv2:name "Page name 15" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 73 ; lv2:symbol "pn1_15" ; lv2:name "Page name 16" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
     ] .
