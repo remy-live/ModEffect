@@ -1,0 +1,106 @@
+addr sw1
+addr sw2
+addr enc1
+addr enc2
+addr enc3
+addr hit_l
+addr hit_r
+show screen 1 128 64
+run 2.5
+set mode 3
+run 0.5
+snap empty
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.3
+snap emptyr
+set hit_r 1
+run 1.6
+snap nn0
+run 0.2
+set hit_r 0
+run 0.05
+snap nnr
+run 0.4
+run 0.9
+snap none
+set mode 1
+run 0.5
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.4
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.4
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.4
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.9
+set hit_r 1
+run 1.7
+set hit_r 0
+run 0.05
+snap xr
+run 0.5
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.3
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.5
+set fav_slot 3
+run 0.3
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.3
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.9
+snap seqsaved
+set mode 3
+run 2.5
+snap favs
+run 0.6
+snap favs2
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.05
+snap next
+run 0.9
+snap nextb
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.6
+snap stopped
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.4
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.4
+snap tap
+set hit_r 1
+run 1.6
+snap pc0
+run 0.2
+set hit_r 0
+run 0.05
+snap pcr
+run 0.4
+run 0.9
+snap choose

@@ -2621,6 +2621,7 @@ static void run(LV2_Handle h, uint32_t nframes)
     nav_run(t, dt);
     gui_out(t, dt);
     update_screen(t, nframes);
+    ts_name_ports(&t->scr, t);
     ts_tick(&t->scr, t, dt);
 }
 

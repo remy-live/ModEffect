@@ -1,0 +1,147 @@
+addr sw1
+addr sw2
+addr enc1
+addr enc2
+addr enc3
+addr hit_l
+addr hit_r
+show screen 1 128 64
+run 2.5
+set mode 0
+run 0.5
+set enc3 0.505
+run 0.03
+set enc3 0.51
+run 0.03
+run 0.15
+snap e3
+run 2
+snap e3b
+set enc1 0.505
+run 0.03
+run 0.2
+snap n00
+set enc1 0.51
+run 0.03
+run 0.2
+snap n01
+set enc1 0.515
+run 0.03
+run 0.2
+snap n02
+set enc1 0.52
+run 0.03
+run 0.2
+snap n03
+set enc1 0.525
+run 0.03
+run 0.2
+snap n04
+set enc1 0.53
+run 0.03
+run 0.2
+snap n05
+set enc1 0.535
+run 0.03
+run 0.2
+snap n06
+set enc1 0.54
+run 0.03
+run 0.2
+snap n07
+set enc1 0.545
+run 0.03
+run 0.2
+snap n08
+set enc1 0.55
+run 0.03
+run 0.2
+snap n09
+set enc1 0.555
+run 0.03
+run 0.2
+snap n10
+set enc1 0.56
+run 0.03
+run 0.2
+snap n11
+set enc1 0.565
+run 0.03
+run 0.2
+snap n12
+set enc1 0.57
+run 0.03
+run 0.2
+snap n13
+set enc1 0.575
+run 0.03
+run 0.2
+snap n14
+set enc1 0.58
+run 0.03
+run 0.2
+snap n15
+set enc1 0.585
+run 0.03
+run 0.2
+snap n16
+set enc1 0.59
+run 0.03
+run 0.2
+snap n17
+set enc1 0.595
+run 0.03
+run 0.2
+snap n18
+set enc1 0.6
+run 0.03
+run 0.2
+snap n19
+set enc1 0.605
+run 0.03
+run 0.2
+snap n20
+set enc1 0.61
+run 0.03
+run 0.2
+snap n21
+set enc1 0.615
+run 0.03
+run 0.2
+snap n22
+set enc1 0.62
+run 0.03
+run 0.2
+snap n23
+set enc1 0.625
+run 0.03
+run 0.2
+snap n24
+set enc1 0.63
+run 0.03
+run 0.2
+snap n25
+run 3
+snap rest
+run 6
+snap rest2
+set enc1 0.625
+run 0.03
+set enc1 0.62
+run 0.03
+set enc1 0.615
+run 0.03
+run 0.2
+snap back
+set enc2 0.505
+run 0.03
+set enc2 0.51
+run 0.03
+run 0.1
+snap val
+set enc2 0.505
+run 0.03
+run 0.1
+snap val2
+run 4
+snap after

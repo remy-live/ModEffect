@@ -1,0 +1,135 @@
+addr sw1
+addr sw2
+addr enc1
+addr enc2
+addr enc3
+addr hit_l
+addr hit_r
+show screen 1 128 64
+run 2.5
+set mode 1
+run 0.5
+snap idle
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.4
+snap tap1
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.1
+snap tap2
+run 0.6
+snap ready
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.05
+snap h1
+run 0.6
+snap run1
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.3
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.05
+snap snd
+run 0.4
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.2
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.6
+snap run2
+run 1.3
+snap run3
+set hit_l 1
+run 1
+snap un0
+run 0.6
+snap un1
+run 0.2
+set hit_l 0
+run 0.05
+snap unr
+run 0.4
+run 0.8
+snap undone
+set hit_l 1
+run 1.6
+snap re0
+run 0.2
+set hit_l 0
+run 0.05
+snap rer
+run 0.4
+run 0.8
+snap redone
+set hit_r 1
+run 0.6
+snap tr0
+run 1
+snap tr1
+run 0.2
+set hit_r 0
+run 0.05
+snap trr
+run 0.4
+run 0.8
+snap transp
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.05
+snap sv1
+run 0.5
+set hit_r 1
+run 0.05
+set hit_r 0
+run 0.05
+snap sv2
+run 1
+snap saved
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.05
+snap stop
+run 1
+snap stopped
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.3
+snap play
+set hit_l 1
+run 0.05
+set hit_l 0
+run 0.3
+set hit_l 1
+run 1.6
+snap clr0
+run 0.2
+set hit_l 0
+run 0.05
+snap clrr
+run 0.4
+run 1
+snap cleared
+set hit_r 1
+run 1.6
+snap ed0
+run 0.2
+set hit_r 0
+run 0.05
+snap edr
+run 0.4
+run 1
+snap edit

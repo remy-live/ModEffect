@@ -1,0 +1,60 @@
+addr sw1
+addr sw2
+addr enc1
+addr enc2
+addr enc3
+addr hit_l
+addr hit_r
+show screen 1 128 64
+run 2.5
+set mode 0
+run 0.5
+snap boot
+set snd_l 0
+run 0.25
+snap i00
+set snd_l 1
+run 0.25
+snap i01
+set snd_l 2
+run 0.25
+snap i02
+set snd_l 3
+run 0.25
+snap i03
+set snd_l 4
+run 0.25
+snap i04
+set snd_l 5
+run 0.25
+snap i05
+set snd_l 6
+run 0.25
+snap i06
+set snd_l 7
+run 0.25
+snap i07
+set snd_l 8
+run 0.25
+snap i08
+set snd_l 9
+run 0.25
+snap i09
+set snd_l 10
+run 0.25
+snap i10
+set snd_l 11
+run 0.25
+snap i11
+set snd_l 12
+run 0.25
+snap i12
+set snd_l 13
+run 0.25
+snap i13
+set snd_l 14
+run 0.25
+snap i14
+set snd_l 15
+run 0.25
+snap i15
