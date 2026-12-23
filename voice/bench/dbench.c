@@ -101,7 +101,7 @@ int main(int argc, char** argv)
     if (sscanf(line, "%39s", cmd) != 1 || cmd[0] == '#') continue;
     if (!strcmp(cmd, "tone")) { sscanf(line, "%*s %lf %lf", &tone_f, &tone_a); }
     else if (!strcmp(cmd, "set")) { int i; float v; sscanf(line, "%*s %d %f", &i, &v); if (i < np) ctl[i] = v; }
-    else if (!strcmp(cmd, "addr")) { int i; sscanf(line, "%*s %d", &i); static LV2_HMI_AddressingInfo inf; inf.caps = 7; inf.label = "X"; inf.max = 1; inf.steps = 201; if (pn && i < np) pn->addressed(h, i, (LV2_HMI_Addressing)(long)(1000 + i), &inf); }
+    else if (!strcmp(cmd, "addr")) { int i; sscanf(line, "%*s %d", &i); static LV2_HMI_AddressingInfo inf; inf.caps = getenv("CAPS") ? atoi(getenv("CAPS")) : 0;   /* what the control says it can show (LED 1, label 2, value 4, unit 8, gauge 16); 0, as the Dwarf sends it, is read as "everything" */ inf.label = "X"; inf.max = 1; inf.steps = 201; if (pn && i < np) pn->addressed(h, i, (LV2_HMI_Addressing)(long)(1000 + i), &inf); }
     else if (!strcmp(cmd, "show")) { long id; int w, hh; sscanf(line, "%*s %99s %ld %d %d", a1, &id, &w, &hh); ALABS_HMI_WidgetArea ar; ar.size = sizeof ar; ar.width = w; ar.height = hh; ar.pixelFormat = 0; fbw[id] = w; fbh[id] = hh; memset(fb[id], 0, sizeof fb[id]); if (wn) wn->widget_shown(h, a1, (ALABS_HMI_Widget)id, &ar); }
     else if (!strcmp(cmd, "save")) { sscanf(line, "%*s %99s", a1); const LV2_State_Interface* si = d->extension_data(LV2_STATE__interface); st_out = fopen(a1, "w"); if (si && st_out) si->save(h, st_store, NULL, 3, NULL); if (st_out) fclose(st_out); }
     else if (!strcmp(cmd, "load")) { sscanf(line, "%*s %99s", a1); const LV2_State_Interface* si = d->extension_data(LV2_STATE__interface); FILE* f = fopen(a1, "r"); st_n = 0; static char big[20000]; char ty[200];

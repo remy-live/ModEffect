@@ -75,6 +75,17 @@ vérifiée sur six scénarios seulement (`pn1`, `pn2`, `fz2`, `fz7`, `fz12`, `ga
 `make check` : 172 contrôles dans le code et dans les deux descripteurs. `make test` : 27 contrôles du
 cadre des pages (deux mutations détectées). `check_abi.sh` : aarch64, libc seule, GLIBC 2.17 au plus.
 
+## Correction du banc, et batterie refaite (23/12/2026, pendant TRIO)
+
+Le banc annonçait des contrôles qui ne savent afficher que LED, libellé et valeur (`caps = 7`). Voice
+n'écrit que ce qu'un contrôle annonce : **les unités et les jauges n'étaient donc ni émises ni comparées**,
+contrairement à ce que dit la liste plus haut. Le banc annonce maintenant 0, comme le Dwarf (« tout » ;
+`CAPS=` pour autre chose). Batterie complète refaite sur le bundle bâti par `make` (BUILD22, celui livré,
+correction de l'onglet du nom comprise) : **56 scénarios, tous identiques au B21** — 1 230 écrans,
+220 246 messages avec leur instant (dont 8 451 unités et 6 821 jauges), 5 904 bandes envoyées, les 19
+sorties ; pire écart de son 1,4e-6. Fichier des favoris et état : identiques, lecture croisée identique.
+Aucun écart nouveau n'est apparu.
+
 ## Ce qui est reproduit sans être compris, ou qui ressemble à un défaut du B21
 
 À trancher avec Rémy ; le code les signale par un commentaire.
