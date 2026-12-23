@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""calls.py : who calls whom in the B21 (functions by address, with their size)"""
+"""calls.py : who calls whom in the B47 (functions by address, with their size)"""
 import pickle, re, collections
 ref = pickle.load(open('/home/claude/dw/trio-ecran.lv2/trio.so.funcs.pkl', 'rb'))
 start = {f[0][0]: n for n, f in ref.items()}

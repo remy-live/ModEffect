@@ -1,4 +1,4 @@
-"""gen_fz.py seed [n] : a random session for TRIO - feet short, long and double, encoders, modes, pads, settings - a snapshot after each gesture"""
+"""gen_fz.py seed [n] : a random session for TRIO - feet short, long and double, encoders, modes, pads, settings, and from seed 30 a looper's clock (MIDI, CV) that comes and goes - a snapshot after each gesture"""
 import sys, random
 from g import *
 seed = int(sys.argv[1]); random.seed(seed)
@@ -24,6 +24,8 @@ def one():
     elif r < 0.84: s = random.choice(['acc_on', 'perc_midi', 'sel_on', 'mute_kick', 'mute_snare']); enc[s] = 1 - enc.get(s, 0); st(s, enc[s]); run(0.2)
     elif r < 0.87: st(random.choice(['master', 'metro_level', 'sel_vol', 'vol_kick', 'decay_snare', 'tone_hat']), random.random()); run(0.2)
     elif r < 0.90 and scr: hide(1); run(0.3); show(); run(0.3)
+    elif r < 0.93 and seed >= 30: W('clock %g' % random.choice([0, 0, 80, 100, 120, 160, -1])); run(random.choice([0.3, 1.2]))
+    elif r < 0.95 and seed >= 30: W('ramp %g' % random.choice([0, 1.6, 2.4, 3.2])); run(random.choice([0.4, 2.8]))
     else: run(random.choice([0.4, 1.3, 2.6]))
 for k in range(int(sys.argv[2]) if len(sys.argv) > 2 else 50): one(); snap()
 out('fz%d' % seed)

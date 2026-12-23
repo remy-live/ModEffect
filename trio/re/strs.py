@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""strs.py [f_addr] : every string a function of the B21 refers to, with the instruction index"""
+"""strs.py [f_addr] : every string a function of the B47 refers to, with the instruction index"""
 import sys, subprocess, re
 fs = sys.argv[1:] or ['f_19ac0']
 for f in fs:

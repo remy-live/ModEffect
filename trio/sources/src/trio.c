@@ -1,23 +1,40 @@
-/* TRIO - trois facons de faire de la percussion sur deux footswitches.
+/* TRIO ECRAN - percussion at the foot, four ways, on two footswitches.
  *
- *  1 PERCU     gauche = le son         droite courte = instrument suivant
- *              droite longue = mode PAIRE (gauche = son L, droite = son R),
- *              droite longue a nouveau = retour a la selection
- *  2 SEQ       droite : deux clics donnent le tempo, le 2e est le temps 1
- *              gauche = pose l'instrument   droite courte = change d'instrument
- *              droite longue = TRANSPORT : droite courte = stop / play (le play
- *              repart a 0), droite longue a l'arret = efface tout et revient a
- *              l'etat initial, droite longue en jeu = retour a l'edition
- *  3 RYTHME    droite : deux clics donnent le tempo
- *              gauche = lance / arrete   droite = change de style
+ * The switch that PLAYS is hit_l (or sw2, the same switch as a generic
+ * control); the switch that CHOOSES is hit_r (or sw1). On the pedal the
+ * choosing one sits on the left, and the screen draws them that way.
  *
- * Regle qui commande tout le reste : un switch qui FRAPPE agit a l'appui, donc
- * son appui long fait sonner quelque chose au passage, et c'est voulu. Un
- * switch qui ne frappe pas (le droit en transport) peut attendre le relache.
+ *  PERCU     play = the sound               choose, short = the next sound
+ *            choose held 1.5 s = PAIR, a sound a foot. The first time the two
+ *            sounds are chosen (each foot steps its own; hold either = LOCK);
+ *            after that the locked pair comes back. In the pair: choose held
+ *            = choose again, play held = back to one sound (SOLO).
+ *  SEQ       choose: two clicks give the tempo, the second is beat 1
+ *            play = lays the sound down      choose, short = the next sound
+ *            play held = undo / redo the lane of the sound
+ *            choose held 1.5 s = TRANSPORT: play = stop / play (play held from
+ *            a stop = clear everything), choose = save into the favourite the
+ *            encoder points at (twice: ask, then write); held again = EDIT.
+ *  RHYTHMS   choose: two clicks give the tempo and start
+ *            play = start / stop             choose = the next style
+ *            choose held 1.5 s = a PAIR of styles: play browses, choose takes
+ *            STYLE 1 then STYLE 2; then play = the first, choose = the second.
+ *  FAVS      the same with the favourites saved from SEQ.
  *
- * Contraintes machine : libc seule, aucune allocation ni boucle non bornee dans
- * run(), ecran en capitales ASCII, une ecriture par widget et par passe, barre
- * envoyee des l'assignation, caps nulles traitees comme "tout permis".
+ * The choosing switch decides at RELEASE, by how long it was held: under
+ * 1.5 s the short action, from 1.5 s the long one, from 3 s the next mode,
+ * over 5 s nothing. While it is held the screen says what letting go would
+ * do (trio-screen.h). A switch that HITS acts at the press: the sound cannot
+ * wait - so the short press of the choosing switch, where it makes a sound
+ * heard (the next sound, the tempo click), is done at the press, and a long
+ * hold begins by it. That is wanted.
+ *
+ * The machine: libc only, no allocation and no unbounded loop in run(), the
+ * text screen in ASCII capitals, one write a widget a pass, the gauge sent as
+ * soon as a control is assigned, null capabilities read as "everything".
+ *
+ * Build 48 is build 47 (installed on the Dwarf, 2026-11-23) written again
+ * from build 38's source and from what build 47 does: see ../NOTES.md.
  */
 
 #include <stdint.h>
@@ -38,7 +55,7 @@
 #include "trio-screen-types.h"
 
 __attribute__((used)) static const volatile char BUILD_TAG[] =
-    "BUILD_TAG=TRIOECRAN_BUILD38_AARCH64_20261104";
+    "BUILD_TAG=TRIOECRAN_BUILD48_AARCH64_20261223";
 
 #define G_NLANES 6
 #define TRIO_URI "http://moddevices.com/plugins/remy/trio-ecran"   /* BUILD36 : plugin a part */
@@ -51,8 +68,8 @@ enum {
     P_IN = 0,
     P_OUT,
     P_MASTER,
-    P_HIT_L,          /* footswitch gauche */
-    P_HIT_R,          /* footswitch droit  */
+    P_HIT_L,          /* the switch that plays */
+    P_HIT_R,          /* the switch that chooses */
     P_MODE,           /* encodeur, 4 scalePoints : le firmware l'affiche */
     P_TEMPO,          /* encodeur SANS scalePoint : porte la grille et la barre */
     P_SND_L,          /* encodeur, un scalePoint par son */
@@ -104,8 +121,8 @@ enum {
     P_G_SYNC,         /* BUILD35 : 0 seul, 1 MIDI, 2 CV */
     /* BUILD38 : les cinq commandes generiques, A LA FIN. On les assigne une
        fois ; la navigation est dans le code et l'ecran dit ce qu'elles font. */
-    P_SW1,            /* = switch gauche */
-    P_SW2,            /* = switch droit  */
+    P_SW1,            /* = hit_r, the switch that chooses */
+    P_SW2,            /* = hit_l, the switch that plays */
     P_ENC1,           /* choisit un reglage, lu au cran */
     P_ENC2,           /* regle sa valeur */
     P_ENC3,           /* le tempo */
@@ -139,6 +156,18 @@ enum { SUB_MAIN = 0, SUB_PAIRE, SUB_TRANSPORT, SUB_SELECT };
 #define DISP_COLS     8
 #define LONG_S        1.5         /* seuil d'appui long */
 #define LONG_CEIL_S   5.0
+/* Three messages build 47 still said in French. The bench builds with
+   -DTRIO_WORDS_B47 to say them as it does, so that everything else can be
+   compared to the pixel. */
+#ifdef TRIO_WORDS_B47
+#define WORD_SAVE     "SAUVER?"
+#define WORD_REPLACE  "ECRASE?"
+#define WORD_ALONE    "SEUL"
+#else
+#define WORD_SAVE     "SAVE?"        /* first press of SAVE on an empty favourite */
+#define WORD_REPLACE  "REPLACE?"     /* ... on one that is taken */
+#define WORD_ALONE    "ALONE"        /* the looper's clock is gone: TRIO goes on by itself */
+#endif
 #define MODE_S        3.0         /* right switch held this long : next mode at release */
 #define HINT_S        0.25        /* the screen says what release will do from here */
 /* what the right switch held would do if let go now */
@@ -346,11 +375,9 @@ typedef struct {
     /* gestes */
     float prev_l, prev_r;
     double held_r, held_l;
-    int fired_l;
     int r_stage;                 /* what letting go of the right switch would do now */
     float r_fill;                /* how far the hold has gone toward the next level */
-    int lock;                    /* PERCU : a pair has been locked */
-    int lock_l, lock_r;          /* the locked pair */
+    int fired_l;
     double now_s, tap_last;
     int tap_n;
     double tap_iv[3];
@@ -375,6 +402,8 @@ typedef struct {
     double posed_t;
     int sel_stage, sel_val;      /* choix des deux sons, facon MFX */
     int loop_mode;               /* la boucle qui joue : M_SEQ ou M_RYTHME (garde en PERCU) */
+    int lock;                    /* PERCU : a pair has been locked */
+    int lock_l, lock_r;          /* the locked pair */
     int style_a, style_b, style_before;   /* paire de styles du mode RYTHMES */
     int r_defer;                 /* le droit attend-il le relache ? fige a l'appui */
     /* BUILD28 : favoris, sauves dans l'etat de la pedalboard */
@@ -1350,7 +1379,7 @@ static void release_right_short(Trio* t)
         if (!any) { flash(t, "EMPTY"); t->save_arm_t = 0.0; return; }
         if (t->save_arm_t <= 0.0) {
             t->save_arm_t = 3.0;
-            flash(t, t->fav[f].used ? "ECRASE?" : "SAUVER?");
+            flash(t, t->fav[f].used ? WORD_REPLACE : WORD_SAVE);
         } else {
             t->save_arm_t = 0.0;
             memcpy(t->fav[f].pat, t->pattern, sizeof(t->fav[f].pat));
@@ -1797,10 +1826,10 @@ static void update_screen(Trio* t, uint32_t nframes)
         set_value(t, P_BARS, p2);          /* « M2/4 T3 » : mesure 2 sur 4, temps 3 */
         }
         n = 0;
-        if (t->posed_t > 0.0) {                 /* « POSE2.3 » tient en 7 signes */
+        if (t->posed_t > 0.0) {                 /* « SET2.3 » : where the hit was laid */
             int pb = ((t->posed_at % t->spbar) / t->spb) + 1;
             n = 0;
-            put_str(p2, &n, "POSE", 7);
+            put_str(p2, &n, "SET", 7);
             n += put_uint(p2 + n, 1, (unsigned)(t->posed_at / t->spbar + 1));
             p2[n++] = '.';
             n += put_uint(p2 + n, 1, (unsigned)pb);
@@ -2091,15 +2120,6 @@ static void on_step(Trio* t, int st, uint32_t frame)
    courant est la position du looper, multipliee par le reglage SYNC. */
 #define CLK_MAXEV 96
 
-static int sync_can_auto(Trio* t)
-{
-    int i, k;
-    if (t->mode == M_PERCU) return 0;
-    if (t->mode == M_RYTHME) return 1;
-    if (t->mode == M_FAV) return item_ok(t, t->fav_cur) || fav_first(t, t->fav_cur) >= 0;
-    for (i = 0; i < NSND; i++) for (k = 0; k < t->total_steps; k++) if (t->pattern[i][k]) return 1;
-    return 0;
-}
 
 static double sync_mult(const Trio* t, double bpm)
 {
@@ -2215,17 +2235,20 @@ static void sync_update(Trio* t)
         t->sync_src = src;
         t->step_pos = fmod_pos(t->ext_beat * t->ext_k * (double)t->spb, (double)t->total_steps);
         if (t->learn == 1) t->learn = 0;       /* un tempo a moitie tape n'a plus de sens */
-        if (was || sync_can_auto(t)) {
+        /* A loop that was running goes on, on the looper's time. One that
+           was not waits for the foot: the looper starting does not start
+           TRIO (build 38 did, whenever it had something to play). */
+        if (was) {
             if (t->mode == M_FAV && !item_ok(t, t->fav_cur)) player_can_start(t);
             start_from_zero(t);
-            flash(t, "SYNC");
-        } else flash(t, "SYNC");
+        }
+        flash(t, "SYNC");
         t->led_dirty = 1;
     } else if (!src && t->sync_src) {          /* le looper s'arrete, ou disparait */
         t->sync_src = 0;
         if (t->m_stopped || t->c_stopped_flag) {
             if (t->running) { t->running = 0; flash(t, "STOP"); }
-        } else flash(t, "SEUL");
+        } else flash(t, WORD_ALONE);
         t->led_dirty = 1;
     }
     t->m_stopped = 0; t->c_stopped_flag = 0;
@@ -2299,7 +2322,7 @@ static void activate(LV2_Handle h)
     int i;
     t->step_pos = 0.0; t->cur_step = 0; t->running = 0;
     t->prev_l = t->prev_r = 0.0f;
-    t->held_l = t->held_r = 0.0; t->fired_l = 0; t->r_stage = RS_NONE; t->r_fill = 0.0f;
+    t->held_l = t->held_r = 0.0; t->fired_l = 0;
     t->now_s = 0.0; t->tap_last = -10.0; t->tap_n = 0;
     t->tempo_set = 0; t->sub = SUB_MAIN; t->pend_mode = -1;
     t->ind_sent = 0; t->since_ind = t->since_cycle = t->since_refresh = 0.0;

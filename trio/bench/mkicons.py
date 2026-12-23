@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""mkicons.py > ../work/trio-icons.h : the sixteen instrument drawings, read off the screens of the B47
+"""mkicons.py > ../work/src/trio-icons.h : the sixteen instrument drawings, read off the screens of the B47
    (run gal_i : the solo page, one instrument a snapshot, drawn around (22, 36))"""
 import sys
 W, H, CX, CY = 45, 31, 22, 36

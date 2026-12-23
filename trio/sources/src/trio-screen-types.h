@@ -66,8 +66,6 @@ typedef struct {
 
     TsTag   tag;
     double  age;                         /* time since the last picture */
-
-    RuCanvas cv;                         /* the picture being drawn */
 } TrioScreen;
 
 #endif

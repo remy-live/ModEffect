@@ -1,0 +1,17 @@
+"""gen_state.py : st_save (two favourites saved from SEQ, a locked pair, then the state written) and st_load (a fresh start, the state read, the favourites played)"""
+from g import *
+boot(); st('mode', 1); run(0.5)
+press('hit_r', 0.05, 0.4); press('hit_r', 0.05, 0.4)
+for k in range(4): press('hit_l', 0.05, 0.25)
+press('hit_r', 0.05, 0.2); press('hit_l', 0.05, 0.3); press('hit_l', 0.05, 0.5)
+hold('hit_r', 1.6, 0.5); st('fav_slot', 2); run(0.3); press('hit_r', 0.05, 0.3); press('hit_r', 0.05, 0.6); snap('saved2')
+hold('hit_r', 1.6, 0.5); press('hit_r', 0.05, 0.2); press('hit_l', 0.05, 0.3); st('sig_num', 3); run(0.4); press('hit_l', 0.05, 0.4)
+hold('hit_r', 1.6, 0.5); st('fav_slot', 5); run(0.3); press('hit_r', 0.05, 0.3); press('hit_r', 0.05, 0.6); snap('saved5')
+st('mode', 0); run(3.5); hold('hit_r', 1.6, 0.5); press('hit_l', 0.05, 0.3); hold('hit_l', 1.6, 0.6); snap('locked')
+W('save st.txt'); run(0.2)
+out('st_save')
+boot(); run(0.3); W('load st_in.txt'); run(0.5); snap('loaded')
+st('mode', 3); run(0.5); snap('favs'); press('hit_r', 0.05, 0.4); press('hit_r', 0.05, 0.8); snap('play'); press('hit_r', 0.05, 0.8); snap('next'); run(1.0)
+press('hit_l', 0.05, 0.5); st('mode', 0); run(0.5); hold('hit_r', 1.6, 0.6); snap('pair'); st('mode', 1); run(0.5); snap('seq')
+W('save st2.txt'); run(0.2)
+out('st_load')

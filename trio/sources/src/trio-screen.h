@@ -82,9 +82,8 @@ static void ts_foot_word(char* out, size_t cap, int has, const char* label, cons
         snprintf(out, cap, "%s %s", label, value);
 }
 
-static void ts_feet(TrioScreen* s, const Trio* t)
+static void ts_feet(RuCanvas* c, const TrioScreen* s, const Trio* t)
 {
-    RuCanvas* c = &s->cv;
     SwTexts o;
     char play[40], choose[40], ask[16], go[24];
     const int lit_play = s->fl_l > 0.0;
@@ -212,9 +211,10 @@ static void ts_short4(char* d, size_t cap, const char* name)
 }
 
 /* One bar in squares: the name of the sound in front, a square a step,
-   empty = an outline, a hit = full, the steps grouped by beat. The play
-   head: the whole column of the step being played, inverted, from above the
-   first lane down to the rule of the feet. */
+   empty = an outline, a hit = full, the steps grouped by beat, the figure of
+   each beat under its first step. The play head: the whole column of the
+   step being played, inverted, from above the first lane down to the rule
+   of the feet. */
 #define TS_NAMEW 19
 static void ts_grid(RuCanvas* c, const Trio* t, int y0, int maxl, int mark_first)
 {
@@ -252,7 +252,6 @@ static void ts_grid(RuCanvas* c, const Trio* t, int y0, int maxl, int mark_first
         const int k2 = cs - bar * spbar - win0;
         if (k2 >= 0 && k2 < vis) ph = k2;
     }
-    if (ph >= 0) ru_rect(c, xs[ph] - 1, y0 - 2, sq + 2, SK_FOOT_Y - (y0 - 2), RU_LIT);
 
     for (l = 0; l < nl; l++) {
         char nm[8];
@@ -265,10 +264,9 @@ static void ts_grid(RuCanvas* c, const Trio* t, int y0, int maxl, int mark_first
         } else ru_text(c, RU_F4, 1, y + (sq - 6) / 2, nm, RU_LIT);
         for (k = 0; k < vis; k++) {
             const int st = bar * spbar + win0 + k;
-            const int ink = (k == ph) ? RU_DARK : RU_LIT;
             if (win0 + k >= spbar) break;
-            if (ts_hit(t, snd, st)) ru_rect(c, xs[k], y, sq, sq, ink);
-            else ru_frame(c, xs[k], y, sq, sq, ink);
+            if (ts_hit(t, snd, st)) ru_rect(c, xs[k], y, sq, sq, RU_LIT);
+            else ru_frame(c, xs[k], y, sq, sq, RU_LIT);
         }
     }
     /* the figures of the beats */
@@ -279,9 +277,11 @@ static void ts_grid(RuCanvas* c, const Trio* t, int y0, int maxl, int mark_first
             char d[8];
             if (k0 < 0 || k0 >= vis) continue;
             snprintf(d, sizeof d, "%d", win0 / spb + b + 1);
-            ru_text(c, RU_F4, xs[k0], yr, d, k0 == ph ? RU_DARK : RU_LIT);
+            ru_text(c, RU_F4, xs[k0], yr, d, RU_LIT);
         }
     }
+    /* the play head, over everything it crosses */
+    if (ph >= 0) ru_rect(c, xs[ph] - 1, y0 - 2, sq + 2, SK_FOOT_Y - (y0 - 2), RU_INVERT);
 }
 
 /* ----------------------------------------------------------- the bodies --- */
@@ -317,9 +317,8 @@ static void ts_loop_line(RuCanvas* c, const Trio* t)
 /* PERCU. One sound: its drawing, its name large, the next one under it.
    A pair (chosen, or being chosen): the two drawings side by side, each
    over its switch. */
-static void ts_body_percu(TrioScreen* s, const Trio* t)
+static void ts_body_percu(RuCanvas* c, const TrioScreen* s, const Trio* t)
 {
-    RuCanvas* c = &s->cv;
     char b[24], nx[24];
     if (t->sub == SUB_PAIRE || t->sub == SUB_SELECT) {
         const int snd[2] = { t->inst_r, t->inst_l };
@@ -380,9 +379,8 @@ static void ts_body_pair(RuCanvas* c, const Trio* t)
 }
 
 /* the settings, four at a time: encoder 1 walks them, encoder 2 sets the one pointed at */
-static void ts_settings(TrioScreen* s, const Trio* t)
+static void ts_settings(RuCanvas* c, const Trio* t)
 {
-    RuCanvas* c = &s->cv;
     char head[16], bpm[16], nm[12], val[24], v[20];
     int first = t->nav_sel - 1, i;
     snprintf(head, sizeof head, "SET %d/%d", t->nav_sel + 1, NAV_N);
@@ -401,9 +399,8 @@ static void ts_settings(TrioScreen* s, const Trio* t)
 
 /* -------------------------------------------------------------- the page --- */
 
-static void ts_page(TrioScreen* s, const Trio* t)
+static void ts_page(RuCanvas* c, const TrioScreen* s, const Trio* t)
 {
-    RuCanvas* c = &s->cv;
     char val[24], bpm[16], mid[16], right[16];
     const int spbar = ts_spbar(t);
     const int cs = t->cur_step < 0 ? 0 : t->cur_step;
@@ -443,7 +440,7 @@ static void ts_page(TrioScreen* s, const Trio* t)
 
     if (t->mode == M_PERCU && (t->sub == SUB_PAIRE || t->sub == SUB_SELECT)) {
         /* the two drawings take the whole height; only a message comes over them */
-        ts_body_percu(s, t);
+        ts_body_percu(c, s, t);
         if (lit) {
             ru_rect(c, 0, 10, RU_W, 11, RU_DARK);
             ts_head(c, t, mid, right, 1);
@@ -452,7 +449,7 @@ static void ts_page(TrioScreen* s, const Trio* t)
     }
     ts_head(c, t, mid, right, lit);
     if (t->sub == SUB_SELECT) ts_body_list(c, t);
-    else if (t->mode == M_PERCU) ts_body_percu(s, t);
+    else if (t->mode == M_PERCU) ts_body_percu(c, s, t);
     else if (t->mode == M_SEQ) ts_grid(c, t, 23, 3, t->sub != SUB_TRANSPORT);
     else if (t->sub == SUB_PAIRE) ts_body_pair(c, t);
     else if (t->mode == M_FAV && !item_ok(t, t->fav_cur)) {
@@ -462,7 +459,7 @@ static void ts_page(TrioScreen* s, const Trio* t)
 }
 
 /* the name of the page, on its tab over the picture (see TsTag) */
-static void ts_tag(TrioScreen* s)
+static void ts_tag(RuCanvas* c, TrioScreen* s)
 {
     TsTag* g = &s->tag;
     if (__atomic_exchange_n(&g->fresh, 0, __ATOMIC_ACQ_REL)) g->t = TS_NAME_S;
@@ -476,7 +473,7 @@ static void ts_tag(TrioScreen* s)
     }
     if (!(g->t > 0.0)) return;
     memcpy(g->under, s->cur, TS_TAG_H * TS_STRIDE);
-    sk_name_tag(&s->cv, g->name);
+    sk_name_tag(c, g->name);
     memcpy(g->over, s->cur, TS_TAG_H * TS_STRIDE);
     g->kept = 1; g->stride = TS_STRIDE; g->rows = TS_TAG_H;
     g->t -= s->age;
@@ -484,10 +481,11 @@ static void ts_tag(TrioScreen* s)
 
 static void ts_render(TrioScreen* s, const Trio* t)
 {
-    ru_begin(&s->cv, s->cur, NULL);
-    if (t->nav_show > 0.0) ts_settings(s, t); else ts_page(s, t);
-    ts_feet(s, t);
-    ts_tag(s);
+    RuCanvas c;
+    ru_begin(&c, s->cur, NULL);
+    if (t->nav_show > 0.0) ts_settings(&c, t); else ts_page(&c, s, t);
+    ts_feet(&c, s, t);
+    ts_tag(&c, s);
 }
 
 /* -------------------------------------------------------------- sending --- */
