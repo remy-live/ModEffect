@@ -879,11 +879,67 @@ static inline float xfade_mix(const Xfade *x, float dry, float wet)
 
 /* ------------------------------------------------------------- saturators */
 
+/* The fuzz without its aliasing (BUILD58 and later). The double tanh of the fuzz
+   folds a guitar's upper harmonics back under the note even four times
+   oversampled. First-order antiderivative anti-aliasing: instead of the curve
+   F at the sample, take the mean of F between the previous sample and this
+   one, which is (AD(x) - AD(x_prev)) / (x - x_prev), AD being the integral of
+   F. Both are tabulated once, in double: the difference of two close
+   antiderivatives leaves nothing of a float. */
+#define ADAA_N     4096             /* steps over -8 .. +8 */
+#define ADAA_STEP  (1.0 / 256.0)
+#define ADAA_SMALL 1e-6             /* under this the quotient is 0/0: read F itself, halfway */
+static double ADAA_F[ADAA_N + 1];
+static double ADAA_AD[ADAA_N + 1];
+static int    ADAA_READY = 0;
+
+static void adaa_build(void)
+{
+    if (ADAA_READY) return;
+    for (int i = 0; i <= ADAA_N; ++i) {
+        const float x = (float)((double)i * ADAA_STEP - 8.0);
+        ADAA_F[i] = (double)f_tanh_poly(2.5f * f_tanh_poly(1.5f * x));
+    }
+    double sum = 0.0, before = ADAA_F[0];
+    ADAA_AD[0] = 0.0;
+    for (int i = 1; i <= ADAA_N; ++i) {                    /* trapezoids */
+        const double here = ADAA_F[i];
+        sum += (before + here) * (0.5 * ADAA_STEP);
+        ADAA_AD[i] = sum;
+        before = here;
+    }
+    ADAA_READY = 1;
+}
+
+/* the integral of the fuzz curve; beyond the table the curve is flat, its integral a line */
+static inline double adaa_integral(double x)
+{
+    if (x <= -8.0) return ADAA_F[0] * (x + 8.0) + ADAA_AD[0];
+    if (x >= 8.0)  return ADAA_F[ADAA_N] * (x - 8.0) + ADAA_AD[ADAA_N];
+    const double p = (x + 8.0) * (1.0 / ADAA_STEP);
+    int i = (int)p;
+    if (i > ADAA_N - 1) i = ADAA_N - 1;
+    const double t = (p - (double)i) * ADAA_STEP;
+    const double half_slope = (ADAA_F[i + 1] - ADAA_F[i]) * (1.0 / ADAA_STEP) * 0.5;
+    return ADAA_AD[i] + t * ADAA_F[i] + t * (half_slope * t);
+}
+
+static inline double adaa_curve(double x)
+{
+    if (x <= -8.0) return ADAA_F[0];
+    if (x >= 8.0)  return ADAA_F[ADAA_N];
+    const double p = (x + 8.0) * (1.0 / ADAA_STEP);
+    int i = (int)p;
+    if (i > ADAA_N - 1) i = ADAA_N - 1;
+    const double t = (p - (double)i) * ADAA_STEP;
+    return ADAA_F[i] + t * ((ADAA_F[i + 1] - ADAA_F[i]) * (1.0 / ADAA_STEP));
+}
+
 typedef struct {
     Hpf1   tighten;
     Biquad character;
     bool   has_character;
-    Biquad up1, up2, down1, down2;   /* oversampling filters */
+    Biquad up1, up2, up3, down1, down2, down3;   /* oversampling filters */
     Hpf1   dc;
     Biquad presence;
     Biquad cab1, cab2;
@@ -896,7 +952,13 @@ typedef struct {
     int    type;                     /* drive: 0 crunch 1 lamp ; fuzz: 2 */
     float  tone_cached, amount_cached, level_cached;
     int    type_cached;
+    double adaa_x, adaa_ad;          /* the fuzz: the previous input and its integral */
 } Sat;
+
+static inline void bq_coefs(Biquad *f, float b0, float b1, float b2, float a1, float a2)
+{
+    f->b0 = b0; f->b1 = b1; f->b2 = b2; f->a1 = a1; f->a2 = a2;
+}
 
 static void sat_init(Sat *s, float fs, int type)
 {
@@ -906,6 +968,26 @@ static void sat_init(Sat *s, float fs, int type)
     float fcut = fs * 0.42f; if (fcut > 20000.0f) fcut = 20000.0f;
     bq_lpf(&s->up1, fcut, ofs, BW4_Q1);   bq_lpf(&s->up2, fcut, ofs, BW4_Q2);
     bq_lpf(&s->down1, fcut, ofs, BW4_Q1); bq_lpf(&s->down2, fcut, ofs, BW4_Q2);
+    s->up3.b0 = 1.0f; s->down3.b0 = 1.0f;          /* a third section that does nothing, unless below */
+    adaa_build();
+    s->adaa_ad = adaa_integral(0.0);
+    if (fs > 47990.0f && fs < 48010.0f) {
+        /* At 48 kHz, where the Dwarf runs: a sixth-order elliptic low-pass designed
+           for this rate (passband to 20 kHz at 192 kHz, 0.1 dB of ripple, the images
+           80 dB down), in place of the fourth-order Butterworth. */
+        static const float ELLIPTIC_48K[3][5] = {       /* b0, b1, b2, a1, a2 of each section */
+            { 0.0020059892f, 0.00261974451f, 0.0020059892f, -1.39023793f, 0.506961167f },
+            { 1.0f, -0.37414071f, 1.0f, -1.40929461f, 0.668964267f },
+            { 1.0f, -0.871834219f, 1.0f, -1.48109961f, 0.884748459f }
+        };
+        const float (*e)[5] = ELLIPTIC_48K;
+        bq_coefs(&s->up1, e[0][0], e[0][1], e[0][2], e[0][3], e[0][4]);
+        bq_coefs(&s->up2, e[1][0], e[1][1], e[1][2], e[1][3], e[1][4]);
+        bq_coefs(&s->up3, e[2][0], e[2][1], e[2][2], e[2][3], e[2][4]);
+        bq_coefs(&s->down1, e[0][0], e[0][1], e[0][2], e[0][3], e[0][4]);
+        bq_coefs(&s->down2, e[1][0], e[1][1], e[1][2], e[1][3], e[1][4]);
+        bq_coefs(&s->down3, e[2][0], e[2][1], e[2][2], e[2][3], e[2][4]);
+    }
     hp1_set(&s->dc, 10.0f, ofs);
     bq_peak(&s->presence, 2600.0f, fs, 1.0f, 3.0f);
     s->sag_att = 1.0f - f_exp(-1.0f / (0.003f * fs));
@@ -998,16 +1080,37 @@ static inline float sat_run(Sat *s, float x)
     float acc = 0.0f;
     for (int k = 0; k < OVERSAMPLE; ++k) {
         float u = (k == 0) ? x * (float)OVERSAMPLE : 0.0f;
-        u = bq_run(&s->up2, bq_run(&s->up1, u));
-        u = sat_shape(s, u, sag);
+        u = bq_run(&s->up3, bq_run(&s->up2, bq_run(&s->up1, u)));
+        if (s->type == 2) {
+            /* the fuzz: the mean of its curve since the last sample (see adaa_build) */
+            const double xd = (double)u + (double)(s->bias * (1.0f + 1.5f * sag));
+            const double ad = adaa_integral(xd);
+            const double dx = xd - s->adaa_x;
+            if (dx > ADAA_SMALL || dx < -ADAA_SMALL) u = (float)((ad - s->adaa_ad) / dx);
+            else u = (float)adaa_curve(0.5 * (xd + s->adaa_x));
+            s->adaa_x = xd; s->adaa_ad = ad;
+        } else {
+            u = sat_shape(s, u, sag);
+        }
         u = hp1_run(&s->dc, u);
-        u = bq_run(&s->down2, bq_run(&s->down1, u));
+        u = bq_run(&s->down3, bq_run(&s->down2, bq_run(&s->down1, u)));
         acc = u;
     }
     acc = bq_run(&s->presence, acc);
     acc = bq_run(&s->cab2, bq_run(&s->cab1, acc));
     return acc * sm_run(&s->makeup) * gv;
 }
+
+/* Levels evened out across the board (the sound pass of 2026-12-02): with every
+   effect at its default settings, switching one on no longer jumps the volume.
+   Measured on his guitar chords, set by ear; each is a gain on the effect's
+   own output, before its fade. */
+#define TRIM_FUZZ    0.6382635f    /* -3.9 dB */
+#define TRIM_DRIVE   0.8035262f    /* -1.9 dB */
+#define TRIM_AMP     0.7328246f    /* -2.7 dB */
+#define TRIM_OCTAVE  1.122018f     /* +1.0 dB */
+#define TRIM_CHORUS  1.202264f     /* +1.6 dB */
+#define TRIM_TREM    0.8035262f    /* -1.9 dB */
 
 enum { PRE_OCT, PRE_FUZZ, PRE_DRIVE, PRE_SOLO, PRE_AMP };
 #ifdef MFX_ACOUSTIC
@@ -3485,15 +3588,15 @@ static void run(LV2_Handle inst, uint32_t nframes)
             if (live_oct || m->xf_oct.pos > 0.0f) {
                 (void)oe_sample(&m->oct, x);
                 xfade_step(&m->xf_oct, xstep);
-                oct_wet = xfade_mix(&m->xf_oct, 0.0f, m->oct.o_wet);
-                x = xfade_mix(&m->xf_oct, x, m->oct.o_dry);
+                oct_wet = xfade_mix(&m->xf_oct, 0.0f, m->oct.o_wet * TRIM_OCTAVE);
+                x = xfade_mix(&m->xf_oct, x, m->oct.o_dry * TRIM_OCTAVE);
             }
                 STAGE(1, x);
             } break;
             case PRE_FUZZ: {
             /* --- fuzz --- */
             if (live_fuzz || m->xf_fuzz.pos > 0.0f) {
-                y = sat_run(&m->fuzz, x);
+                y = sat_run(&m->fuzz, x) * TRIM_FUZZ;
                 xfade_step(&m->xf_fuzz, xstep);
                 x = xfade_mix(&m->xf_fuzz, x, y);
             }
@@ -3502,7 +3605,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
             case PRE_DRIVE: {
             /* --- drive --- */
             if (live_drive || m->xf_drive.pos > 0.0f) {
-                y = sat_run(&m->drive, x);
+                y = sat_run(&m->drive, x) * TRIM_DRIVE;
                 xfade_step(&m->xf_drive, xstep);
                 x = xfade_mix(&m->xf_drive, x, y);
             }
@@ -3543,7 +3646,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
             if (m->amp_live || m->xf_amp.pos > 0.0f) {
                 float ya = amp_run(&m->ampb, x);
                 xfade_step(&m->xf_amp, xstep);
-                x = xfade_mix(&m->xf_amp, x, ya);
+                x = xfade_mix(&m->xf_amp, x, ya * TRIM_AMP);
             }
             } break;
             }
@@ -3562,7 +3665,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
         float mix = sm_run(&m->ch_mix);
         y = (x * (1.0f - 0.5f * mix) + wet * mix * 1.2f) * m->lv_ch;   /* 1.2: two voices partly cancel */
         xfade_step(&m->xf_chorus, xstep);
-        x = xfade_mix(&m->xf_chorus, x, y);
+        x = xfade_mix(&m->xf_chorus, x, y * TRIM_CHORUS);
         }
         STAGE(5, x);
 
@@ -3578,7 +3681,7 @@ static void run(LV2_Handle inst, uint32_t nframes)
             g *= 1.0f / (1.0f - 0.5f * dp);                            /* mean back to unity */
             y = x * g * m->lv_tr;
             xfade_step(&m->xf_trem, xstep);
-            x = xfade_mix(&m->xf_trem, x, y);
+            x = xfade_mix(&m->xf_trem, x, y * TRIM_TREM);
         }
         STAGE(6, x);
 
