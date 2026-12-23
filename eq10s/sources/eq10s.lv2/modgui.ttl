@@ -4,6 +4,7 @@
 <http://moddevices.com/plugins/remy/eq10s>
     modgui:gui [
         modgui:resourcesDirectory <modgui> ;
+        modgui:settingsTemplate <modgui/settings.html> ;
         modgui:iconTemplate       <modgui/icon-eq10.html> ;
         modgui:stylesheet         <modgui/stylesheet-eq10.css> ;
         modgui:screenshot         <modgui/screenshot-eq10.png> ;

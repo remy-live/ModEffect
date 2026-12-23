@@ -79,7 +79,12 @@ enum {
     PORT_CUR_Q,          /* 57 */
     PORT_W_STATE,        /* 58 */
     PORT_W_SENDS,        /* 59 */
-    PORT_COUNT           /* 60 */
+    PORT_FACT1,          /* 60  web page: a factory curve for input 1 (0 = none; goes back to 0 once taken) */
+    PORT_FACT2,          /* 61  the same for input 2                       */
+    PORT_PN_SHOW,        /* 62  show the page's name when the page appears */
+    PORT_PN1_0,          /* 63..78  the page's name, one character a port  */
+    PORT_PN1_15 = PORT_PN1_0 + 15,
+    PORT_COUNT           /* 79 */
 };
 #define N_IN 2
 #define PORT_OF_GAIN_IN(i,b) ((uint32_t)(((i) ? PORT_GAIN2_0 : PORT_GAIN1_0) + (b)))
@@ -99,6 +104,8 @@ static int addr_slot(uint32_t port)
 #define N_MEM       8
 #define N_FACTORY   8
 #define NAME_LEN    8
+#define CURSOR_OK      NAME_LEN        /* past the eight letters: OK, then CANCEL */
+#define CURSOR_CANCEL (NAME_LEN + 1)
 
 enum { POS_VOLUME = N_BANDS, POS_PRESET, POS_MEMORY, POS_LINK, N_POS };
 
@@ -250,6 +257,8 @@ static inline float biquad_run(Biquad* f, float x)
 
 /* Footswitches: momentary, so a press is 1 then 0. */
 #define LONG_MS      600.0
+#define MEMS_MS      2000.0      /* switch 1 kept down this long: the memories      */
+#define MEMS_IDLE_MS 12000.0     /* the memories close by themselves after this     */
 #define PENDING_MS  1000.0       /* how long a port write-back has to land     */
 
 /* ------------------------------------------------------------- instance -- */
@@ -318,6 +327,16 @@ typedef struct {
     int    factory[N_IN];        /* last factory curve each input took */
     int    first;
 
+    /* switch 1 held: what letting go would do (0 nothing yet, 1 STORE, 2 MEMS) and how far along */
+    int    hold_stage;
+    float  hold_fill;
+
+    /* the memories, walked at the foot: switch 1 next / previous, switch 2 loads */
+    int    mems;                 /* the list is open */
+    int    mems_idx;             /* the one in hand, 0..7 */
+    int    mems_held;            /* opened by a hold that has not been let go yet */
+    double mems_until;           /* it closes by itself then */
+
     /* renaming */
     int    editing;
     int    cursor;
@@ -336,6 +355,7 @@ typedef struct {
     /* host mirrors */
     Mirror m_g[N_IN][N_BANDS], m_q[N_IN][N_BANDS];
     Mirror m_vol, m_in, m_link, m_bypass, m_mem;
+    Mirror m_fact[N_IN];
     int    push_all;
 
     /* text caches for encoders and footswitches: [slot][label,value,unit] */
@@ -702,6 +722,42 @@ static int sw_read(Eq* s, int k, float v)
     return 0;
 }
 
+/* Switch 1 says more than a click: let go before LONG_MS it is a click (1); let go between LONG_MS
+   and MEMS_MS, while STORE fills, it stores (2); kept down to MEMS_MS it opens the memories, at once (3).
+   4 = nothing to do but the picture of the hold has moved (it is drawn in sixteenths). */
+static int sw1_read(Eq* s, float v)
+{
+    Sw* w = &s->sw[0];
+    const int st = (v > 0.5f) ? 1 : 0;
+    if (!w->have) { w->have = 1; w->state = st; w->long_done = 1; return 0; }
+    if (st != w->state) {
+        int g;
+        w->state = st;
+        if (st) { w->long_done = 0; w->down_ms = s->ms; s->hold_stage = 0; s->hold_fill = 0.f; return 0; }
+        if (w->long_done) g = s->hold_stage ? 4 : 0;
+        else g = (s->ms - w->down_ms < LONG_MS) ? 1 : 2;
+        w->long_done = 1;
+        s->mems_held = 0;
+        s->hold_stage = 0; s->hold_fill = 0.f;
+        return g;
+    }
+    if (!st) return 0;
+    {
+        const double held = s->ms - w->down_ms;
+        const int was = s->hold_stage;
+        const int old16 = (int)(s->hold_fill * 16.f);
+        int g, stage;
+        float fill;
+        if (held >= MEMS_MS)      { stage = 2; fill = 0.f; }
+        else if (held >= LONG_MS) { stage = 1; fill = (float)((held - LONG_MS) * (1.0 / (MEMS_MS - LONG_MS))); }
+        else                      { stage = 0; fill = 0.f; }
+        g = (stage != was || (int)(fill * 16.f) != old16) ? 4 : 0;
+        s->hold_stage = stage; s->hold_fill = fill;
+        if (stage == 2 && !w->long_done) { w->long_done = 1; return 3; }
+        return g;
+    }
+}
+
 static void flash(Eq* s, int what)
 {
     s->flash = what;
@@ -763,7 +819,7 @@ static int on_enc2(Eq* s, int n)
 {
     if (n == 0) return 0;
     if (s->editing) {
-        s->cursor = (int)clampf((float)(s->cursor + (n > 0 ? 1 : -1)), 0.f, (float)(NAME_LEN - 1));
+        s->cursor = (int)clampf((float)(s->cursor + (n > 0 ? 1 : -1)), 0.f, (float)CURSOR_CANCEL);
         return 1;
     }
     if (s->pos < N_BANDS) {
@@ -812,7 +868,12 @@ static int on_enc2(Eq* s, int n)
 static int on_enc3(Eq* s, int n)
 {
     if (n == 0) return 0;
-    if (s->editing) { edit_char(s, n); return 1; }
+    if (s->editing) {                    /* on OK or CANCEL, turning is saying so */
+        if (s->cursor == CURSOR_OK) edit_end(s, 1);
+        else if (s->cursor == CURSOR_CANCEL) edit_end(s, 0);
+        else edit_char(s, n);
+        return 1;
+    }
     if (s->pos < N_BANDS) {
         float* q = &s->live[s->in_sel].q[s->pos];
         const float v = clampf(round_tenth(*q + (float)accel(s, 2, n) * Q_STEP), Q_MIN, Q_MAX);
@@ -834,21 +895,45 @@ static void store_memory(Eq* s)
 
 static int on_sw1(Eq* s, int g)
 {
-    if (!g) return 0;
-    if (s->editing) { edit_end(s, 1); return 1; }
-    if (g == 1) {
+    int changed = 0;
+    if (g == 4) changed = 1;
+    else if (g && s->editing) { edit_end(s, 1); changed = 1; }
+    else if (g && s->mems) {
+        if (g == 3) s->mems = 0;                               /* held again: out */
+        else {
+            s->mems_idx = (s->mems_idx + (g == 1 ? 1 : N_MEM - 1)) % N_MEM;   /* click: next; a longer press: previous */
+            s->mems_until = s->ms + MEMS_IDLE_MS;
+        }
+        return 1;
+    }
+    else if (g == 3) {
+        s->mems = 1; s->mems_idx = s->mem; s->mems_held = 1;
+        s->mems_until = s->ms + MEMS_IDLE_MS;
+        return 1;
+    }
+    else if (g == 1) {
         s->in_sel ^= 1;
         push(s, PORT_INPUT, (float)s->in_sel, &s->m_in);
-    } else {
-        store_memory(s);
+        changed = 1;
     }
-    return 1;
+    else if (g == 2) { store_memory(s); changed = 1; }
+    if (s->mems && s->ms >= s->mems_until) { s->mems = 0; changed = 1; }
+    return changed;
 }
 
 static int on_sw2(Eq* s, int g)
 {
     if (!g) return 0;
     if (s->editing) { edit_end(s, 0); return 1; }
+    if (s->mems) {                                             /* click: the one in hand plays; held: out */
+        s->mems = 0;
+        if (g == 1) {
+            s->mem = s->mems_idx;
+            apply_curve(s, &s->store.mem[s->mem]);
+            push(s, PORT_MEMORY, (float)s->mem, &s->m_mem);
+        }
+        return 1;
+    }
     if (g == 1) {
         s->bypass ^= 1;
         push(s, PORT_BYPASS, (float)s->bypass, &s->m_bypass);
@@ -965,18 +1050,30 @@ static void refresh_hmi(Eq* s, int force)
 {
     char a[24], b[24], c[24];
 
-    /* footswitches: always visible, under the widget */
+    /* footswitches: their LEDs always; their text unless the drawn screen is up - it writes them itself */
+    const int drawn = __atomic_load_n(&s->cw.handle, __ATOMIC_ACQUIRE) && s->cw.full;
     if (s->editing) {
-        put_text(s, SLOT_SW1, 0, "NAME", force);   put_text(s, SLOT_SW1, 1, "OK", force);
-        put_text(s, SLOT_SW2, 0, "NAME", force);   put_text(s, SLOT_SW2, 1, "CANCEL", force);
+        if (!drawn) {
+            put_text(s, SLOT_SW1, 0, "NAME", force);   put_text(s, SLOT_SW1, 1, "OK", force);
+            put_text(s, SLOT_SW2, 0, "NAME", force);   put_text(s, SLOT_SW2, 1, "CANCEL", force);
+        }
         set_led(s, SLOT_SW1, LV2_HMI_LED_Colour_Green, 1);
         set_led(s, SLOT_SW2, LV2_HMI_LED_Colour_Red, 1);
+    } else if (s->mems && !drawn) {
+        snprintf(a, sizeof a, "MEM %d", s->mems_idx + 1);
+        mem_name(s, s->mems_idx, c, sizeof c);
+        put_text(s, SLOT_SW1, 0, a, force);        put_text(s, SLOT_SW1, 1, "NEXT", force);
+        put_text(s, SLOT_SW2, 0, c, force);        put_text(s, SLOT_SW2, 1, "GO", force);
+        set_led(s, SLOT_SW1, LV2_HMI_LED_Colour_Blue, 1);
+        set_led(s, SLOT_SW2, LV2_HMI_LED_Colour_Green, 0);
     } else {
-        snprintf(a, sizeof a, "IN %d", s->in_sel + 1);
-        put_text(s, SLOT_SW1, 0, "INPUT", force); put_text(s, SLOT_SW1, 1, a, force);
-        put_text(s, SLOT_SW2, 0, "EQ", force);
-        put_text(s, SLOT_SW2, 1, s->bypass ? "OFF" : "ON", force);
-        set_led(s, SLOT_SW1, s->in_sel ? LV2_HMI_LED_Colour_Blue : LV2_HMI_LED_Colour_Green, 0);
+        if (!drawn) {
+            snprintf(a, sizeof a, "IN %d", s->in_sel + 1);
+            put_text(s, SLOT_SW1, 0, "INPUT", force); put_text(s, SLOT_SW1, 1, a, force);
+            put_text(s, SLOT_SW2, 0, "EQ", force);
+            put_text(s, SLOT_SW2, 1, s->bypass ? "OFF" : "ON", force);
+        }
+        set_led(s, SLOT_SW1, LV2_HMI_LED_Colour_Blue, 0);
         set_led(s, SLOT_SW2, s->bypass ? LV2_HMI_LED_Colour_Red : LV2_HMI_LED_Colour_Green, 0);
     }
     send_leds(s, force);
@@ -990,10 +1087,12 @@ static void refresh_hmi(Eq* s, int force)
         put_text(s, SLOT_ENC1, 0, a, force);
         snprintf(b, sizeof b, "%s", s->edit_name);
         put_text(s, SLOT_ENC2, 0, "CURSOR", force);
-        snprintf(c, sizeof c, "%d/%d", s->cursor + 1, NAME_LEN);
+        if (s->cursor == CURSOR_OK) snprintf(c, sizeof c, "OK");
+        else if (s->cursor == CURSOR_CANCEL) snprintf(c, sizeof c, "CANCEL");
+        else snprintf(c, sizeof c, "%d/%d", s->cursor + 1, NAME_LEN);
         put_text(s, SLOT_ENC2, 1, c, force);
-        put_text(s, SLOT_ENC3, 0, "LETTER", force);
-        put_text(s, SLOT_ENC3, 1, b, force);
+        put_text(s, SLOT_ENC3, 0, s->cursor < NAME_LEN ? "LETTER" : "TURN", force);
+        put_text(s, SLOT_ENC3, 1, s->cursor == CURSOR_OK ? "= OK" : s->cursor == CURSOR_CANCEL ? "= CANCEL" : b, force);
         return;
     }
     put_text(s, SLOT_ENC1, 0, a, force);
@@ -1024,7 +1123,8 @@ static void draw_widget(Eq* s)
     if (s->editing) {
         char l[24];
         snprintf(l, sizeof l, "NAME MEM %d", (s->mem & 7) + 1);
-        cw_render_name(&s->cw, l, "SW1 OK", s->edit_name, NAME_LEN, s->cursor);
+        cw_render_name(&s->cw, l, s->cursor == CURSOR_OK ? "> OK" : s->cursor == CURSOR_CANCEL ? "> CANCEL" : "SW1 OK",
+                       s->edit_name, NAME_LEN, s->cursor);    /* on OK or CANCEL no letter is underlined */
     } else {
         char l[24], m[24], r[24];
         readings(s, l, m, r, sizeof l);
@@ -1124,7 +1224,7 @@ static void first_run(Eq* s)
     (void)enc_read(s, 0, *s->p[PORT_ENC1]);
     (void)enc_read(s, 1, *s->p[PORT_ENC2]);
     (void)enc_read(s, 2, *s->p[PORT_ENC3]);
-    (void)sw_read(s, 0, *s->p[PORT_SW1]);
+    (void)sw1_read(s, *s->p[PORT_SW1]);
     (void)sw_read(s, 1, *s->p[PORT_SW2]);
 }
 
@@ -1157,12 +1257,23 @@ static void run(LV2_Handle h, uint32_t nframes)
         if (st > 0.5f && s->prev_store <= 0.5f) { store_memory(s); changed = 1; }
         s->prev_store = st;
     }
+    /* the web page: a factory curve for one input. The port is a button: taken, it goes back to "-" */
+    for (int i = 0; i < N_IN; ++i) {
+        float v = *s->p[PORT_FACT1 + i];
+        v = (v < -0.5f) ? 0.f : (float)(int)(v + 0.5f > (float)N_FACTORY ? (float)N_FACTORY : v + 0.5f);
+        if (adopt(s, v, &s->m_fact[i], &v) && v >= 1.f) {
+            Curve c; factory_curve((int)v - 1, &c);
+            apply_curve_to(s, i, &c);
+            push(s, (uint32_t)(PORT_FACT1 + i), 0.f, &s->m_fact[i]);
+            changed = 1;
+        }
+    }
 
     /* the five controls */
     changed |= on_enc1(s, enc_read(s, 0, *s->p[PORT_ENC1]));
     changed |= on_enc2(s, enc_read(s, 1, *s->p[PORT_ENC2]));
     changed |= on_enc3(s, enc_read(s, 2, *s->p[PORT_ENC3]));
-    changed |= on_sw1(s, sw_read(s, 0, *s->p[PORT_SW1]));
+    changed |= on_sw1(s, sw1_read(s, *s->p[PORT_SW1]));
     changed |= on_sw2(s, sw_read(s, 1, *s->p[PORT_SW2]));
     if (s->flash && s->ms >= s->flash_until) { s->flash = FLASH_NONE; changed = 1; }
 
@@ -1292,10 +1403,15 @@ static void widget_shown(LV2_Handle h, const char* symbol,
                          ALABS_HMI_Widget widget, const ALABS_HMI_WidgetArea* area)
 {
     Eq* s = (Eq*)h;
-    if (!symbol || strcmp(symbol, CW_SYMBOL)) return;
-    if (area && area->size >= sizeof(ALABS_HMI_WidgetArea)
-             && area->pixelFormat != ALABS_HMI_PixelFormat_Mono1) return;
-    cw_shown(&s->cw, widget, area);
+    int full;
+    if (!symbol) return;
+    if (!strcmp(symbol, CW_SYMBOL)) full = 0;
+    else if (!strcmp(symbol, CW_SYMBOL_FULL)) full = 1;
+    else return;
+    if (!area) return;
+    if (area->size >= offsetof(ALABS_HMI_WidgetArea, pixelFormat) + sizeof area->pixelFormat
+        && area->pixelFormat != ALABS_HMI_PixelFormat_Mono1) return;
+    cw_shown(&s->cw, widget, area, full);
 }
 
 static void widget_hidden(LV2_Handle h, ALABS_HMI_Widget widget)

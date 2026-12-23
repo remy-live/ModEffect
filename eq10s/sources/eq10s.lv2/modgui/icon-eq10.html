@@ -1,167 +1,33 @@
-<!--
-  EQ10 pedal face. Two graphs, one per input, stacked.
-
-  Two rules this file obeys, both paid for in earlier builds:
-   - every element carries a FIXED class next to the {{{cns}}} one, and the
-     stylesheet only ever selects the fixed class. {{{cns}}} is replaced at
-     load time with a per-plugin identifier, so a stylesheet written against
-     it matches nothing.
-   - the jacks use mod-ui's official markup, are not wrapped in any positioned
-     div, and only their `top` is set. Everything else about their placement
-     comes from mod-ui's own pedals.css.
--->
-<div class="mod-pedal {{{cns}}} eq10-pedal">
-
-    <div class="mod-pedal-input">
-        <div class="mod-input mod-input-disconnected" title="Input 1"
-             mod-role="input-audio-port" mod-port-symbol="in">
-            <div class="mod-pedal-input-image"></div>
-        </div>
-        <div class="mod-input mod-input-disconnected" title="Input 2"
-             mod-role="input-audio-port" mod-port-symbol="in2">
-            <div class="mod-pedal-input-image"></div>
-        </div>
-    </div>
-
-    <div class="mod-pedal-output">
-        <div class="mod-output mod-output-disconnected" title="Output 1"
-             mod-role="output-audio-port" mod-port-symbol="out">
-            <div class="mod-pedal-output-image"></div>
-        </div>
-        <div class="mod-output mod-output-disconnected" title="Output 2"
-             mod-role="output-audio-port" mod-port-symbol="out2">
-            <div class="mod-pedal-output-image"></div>
-        </div>
-    </div>
-
-    <div class="{{{cns}}}-face eq10-face">
-
-        <div class="{{{cns}}}-head eq10-head">
-            <span class="{{{cns}}}-brand eq10-brand">REMY</span>
-            <span class="{{{cns}}}-title eq10-title">EQ10 S</span>
-            <span class="{{{cns}}}-sub eq10-sub">10 BANDES &middot; 2 ENTREES &middot; B27</span>
-        </div>
-
-        <!-- ============================ INPUT 1 ============================ -->
-        <div class="{{{cns}}}-chan eq10-chan" data-in="1">
-            <div class="{{{cns}}}-chanhead eq10-chanhead">
-                <span class="{{{cns}}}-channame eq10-channame">ENTREE 1</span>
-                <select class="{{{cns}}}-preset eq10-preset" data-in="1">
-                    <option value="-1">PR&Eacute;R&Eacute;GLAGE&hellip;</option>
-                    <option value="0">PLAT</option>
-                    <option value="1">GUITARE ACOUSTIQUE</option>
-                    <option value="2">GUITARE ANTI-LARSEN</option>
-                    <option value="3">PERCUSSION CAISSE</option>
-                    <option value="4">VOIX</option>
-                    <option value="5">VOIX GRAVE</option>
-                    <option value="6">MICRO DYNAMIQUE</option>
-                    <option value="7">MICRO STATIQUE</option>
-                </select>
-                <span class="{{{cns}}}-readout eq10-readout" data-in="1">&nbsp;</span>
-            </div>
-            <div class="{{{cns}}}-graph eq10-graph" data-in="1">
-                <div class="{{{cns}}}-grid eq10-grid"></div>
-                <div class="{{{cns}}}-zero eq10-zero"></div>
-                <div class="{{{cns}}}-cols eq10-cols" data-in="1"></div>
-                <svg class="{{{cns}}}-curve eq10-curve" data-in="1"
-                     viewBox="0 0 440 168" preserveAspectRatio="none">
-                    <polyline class="{{{cns}}}-line eq10-line" data-in="1"
-                              points="" />
-                </svg>
-            </div>
-            <div class="{{{cns}}}-scale eq10-scale">
-                <span>31</span><span>63</span><span>125</span><span>250</span>
-                <span>500</span><span>1k</span><span>2k</span><span>4k</span>
-                <span>8k</span><span>16k</span>
-            </div>
-        </div>
-
-        <!-- ============================ INPUT 2 ============================ -->
-        <div class="{{{cns}}}-chan eq10-chan" data-in="2">
-            <div class="{{{cns}}}-chanhead eq10-chanhead">
-                <span class="{{{cns}}}-channame eq10-channame">ENTREE 2</span>
-                <select class="{{{cns}}}-preset eq10-preset" data-in="2">
-                    <option value="-1">PR&Eacute;R&Eacute;GLAGE&hellip;</option>
-                    <option value="0">PLAT</option>
-                    <option value="1">GUITARE ACOUSTIQUE</option>
-                    <option value="2">GUITARE ANTI-LARSEN</option>
-                    <option value="3">PERCUSSION CAISSE</option>
-                    <option value="4">VOIX</option>
-                    <option value="5">VOIX GRAVE</option>
-                    <option value="6">MICRO DYNAMIQUE</option>
-                    <option value="7">MICRO STATIQUE</option>
-                </select>
-                <span class="{{{cns}}}-readout eq10-readout" data-in="2">&nbsp;</span>
-            </div>
-            <div class="{{{cns}}}-graph eq10-graph" data-in="2">
-                <div class="{{{cns}}}-grid eq10-grid"></div>
-                <div class="{{{cns}}}-zero eq10-zero"></div>
-                <div class="{{{cns}}}-cols eq10-cols" data-in="2"></div>
-                <svg class="{{{cns}}}-curve eq10-curve" data-in="2"
-                     viewBox="0 0 440 168" preserveAspectRatio="none">
-                    <polyline class="{{{cns}}}-line eq10-line" data-in="2"
-                              points="" />
-                </svg>
-            </div>
-            <div class="{{{cns}}}-scale eq10-scale">
-                <span>31</span><span>63</span><span>125</span><span>250</span>
-                <span>500</span><span>1k</span><span>2k</span><span>4k</span>
-                <span>8k</span><span>16k</span>
-            </div>
-        </div>
-
-        <!-- ============================ CONTROLS =========================== -->
-        <div class="{{{cns}}}-bar eq10-bar">
-
-            <div class="{{{cns}}}-group eq10-group">
-                <span class="{{{cns}}}-glab eq10-glab">MEMOIRE</span>
-                <div class="{{{cns}}}-mems eq10-mems">
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="0">1</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="1">2</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="2">3</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="3">4</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="4">5</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="5">6</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="6">7</button>
-                    <button class="{{{cns}}}-mem eq10-mem" data-mem="7">8</button>
-                    <button class="{{{cns}}}-store eq10-store">RANGER</button>
-                </div>
-            </div>
-
-            <div class="{{{cns}}}-group eq10-group">
-                <span class="{{{cns}}}-glab eq10-glab">ENCODEURS SUR</span>
-                <div class="{{{cns}}}-ins eq10-ins">
-                    <button class="{{{cns}}}-insbtn eq10-insbtn" data-sel="0">ENT 1</button>
-                    <button class="{{{cns}}}-insbtn eq10-insbtn" data-sel="1">ENT 2</button>
-                </div>
-            </div>
-
-            <div class="{{{cns}}}-group eq10-group">
-                <span class="{{{cns}}}-glab eq10-glab">STEREO</span>
-                <button class="{{{cns}}}-link eq10-link">SEPARE</button>
-            </div>
-
-            <div class="{{{cns}}}-group eq10-group eq10-group-vol">
-                <span class="{{{cns}}}-glab eq10-glab">VOLUME</span>
-                <div class="{{{cns}}}-vol eq10-vol">
-                    <div class="{{{cns}}}-volfill eq10-volfill"></div>
-                </div>
-                <span class="{{{cns}}}-volval eq10-volval">0.0 dB</span>
-            </div>
-
-        </div>
-
-        <div class="{{{cns}}}-foot eq10-foot">
-            <div class="mod-light {{{cns}}}-light eq10-light" mod-role="bypass-light"></div>
-            <div class="mod-footswitch {{{cns}}}-fsw eq10-fsw" mod-role="bypass"></div>
-            <span class="{{{cns}}}-footlab eq10-footlab">EQ ON</span>
-        </div>
-
-    </div>
-
-    <div class="mod-pedal-settings">
-        <div class="mod-pedal-settings-button js-settings"></div>
-    </div>
-
-    <div mod-role="drag-handle" class="mod-drag-handle {{{cns}}}-drag eq10-drag"></div>
+<!-- EQ10S B33e -- generated by tools/gen_gui.py, do not edit by hand.
+     Every setting is a real MOD widget: the ten columns of each graph ARE the
+     gain ports (drag up / down), the small knobs are the Q ports, the lists
+     are custom-select. The page script only draws the curve. -->
+<div class="mod-pedal {{{cns}}} eq-pedal" style="--rk-acc:#2dd4bf">
+  <div mod-role="drag-handle" class="mod-drag-handle"></div>
+  <div class="mod-pedal-input">
+    <div class="mod-input mod-input-disconnected" title="Input 1 (voix)" mod-role="input-audio-port" mod-port-symbol="in"><div class="mod-pedal-input-image"></div></div>
+    <div class="mod-input mod-input-disconnected" title="Input 2 (guitare)" mod-role="input-audio-port" mod-port-symbol="in2"><div class="mod-pedal-input-image"></div></div>
+  </div>
+  <div class="mod-pedal-output">
+    <div class="mod-output mod-output-disconnected" title="Output 1 (voix)" mod-role="output-audio-port" mod-port-symbol="out"><div class="mod-pedal-output-image"></div></div>
+    <div class="mod-output mod-output-disconnected" title="Output 2 (guitare)" mod-role="output-audio-port" mod-port-symbol="out2"><div class="mod-pedal-output-image"></div></div>
+  </div>
+  <div class="rk-edge"></div>
+  <div class="rk-face eq-face">
+  <div class="rk-head"><div class="rk-title"><span class="rk-dia"></span>EQ10S</div><div class="rk-sub">Voix + guitare · 10 bandes · 2 entrées</div></div>
+  <div class="rk-ctl rk-abs rk-chip rk-red" style="right:18px; top:20px" mod-role="input-control-port" mod-port-symbol="bypass" mod-widget="switch" title="Coupe l'égaliseur (le son passe tel quel)">EQ OFF</div>
+  <div class="eq-chan" data-in="1" style="top:70px"><span class="eq-dot"></span><span class="rk-lab eq-chname">IN 1 · VOIX</span><div class="rk-ctl rk-sel eq-fact rk-abs" style="left:200px; top:-5px; width:200px" mod-role="input-control-port" mod-port-symbol="fact_1" mod-widget="custom-select"><span mod-role="input-control-value" mod-port-symbol="fact_1"></span><div class="mod-enumerated-list rk-list"><div mod-role="enumeration-option" mod-port-value="0">CURVE…</div><div mod-role="enumeration-option" mod-port-value="1">FLAT</div><div mod-role="enumeration-option" mod-port-value="2">ACOUSTIC GUITAR</div><div mod-role="enumeration-option" mod-port-value="3">GUITAR ANTI-FEEDBACK</div><div mod-role="enumeration-option" mod-port-value="4">BODY PERCUSSION</div><div mod-role="enumeration-option" mod-port-value="5">VOICE</div><div mod-role="enumeration-option" mod-port-value="6">LOW VOICE</div><div mod-role="enumeration-option" mod-port-value="7">DYNAMIC MIC</div><div mod-role="enumeration-option" mod-port-value="8">CONDENSER MIC</div></div></div><span class="rk-val eq-readout" data-in="1"></span><div class="eq-graph" style="top:26px"><span class="eq-vline" style="left:29.8px"></span><span class="eq-vline" style="left:89.4px"></span><span class="eq-vline" style="left:149.0px"></span><span class="eq-vline" style="left:208.6px"></span><span class="eq-vline" style="left:268.2px"></span><span class="eq-vline" style="left:327.8px"></span><span class="eq-vline" style="left:387.4px"></span><span class="eq-vline" style="left:447.0px"></span><span class="eq-vline" style="left:506.6px"></span><span class="eq-vline" style="left:566.2px"></span><span class="eq-zero"></span><svg class="eq-svg" data-in="1" viewBox="0 0 440 168" preserveAspectRatio="none"><path class="eq-area" data-in="1" d=""/><polyline class="eq-line" data-in="1" points=""/></svg><div class="rk-ctl rk-abs eq-col" data-b="0" style="left:0.0px; width:60px" title="31 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_1" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:0.0px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_1"></span><div class="rk-ctl rk-abs eq-col" data-b="1" style="left:59.6px; width:60px" title="63 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_2" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:59.6px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_2"></span><div class="rk-ctl rk-abs eq-col" data-b="2" style="left:119.2px; width:60px" title="125 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_3" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:119.2px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_3"></span><div class="rk-ctl rk-abs eq-col" data-b="3" style="left:178.8px; width:60px" title="250 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_4" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:178.8px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_4"></span><div class="rk-ctl rk-abs eq-col" data-b="4" style="left:238.4px; width:60px" title="500 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_5" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:238.4px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_5"></span><div class="rk-ctl rk-abs eq-col" data-b="5" style="left:298.0px; width:60px" title="1K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_6" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:298.0px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_6"></span><div class="rk-ctl rk-abs eq-col" data-b="6" style="left:357.6px; width:60px" title="2K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_7" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:357.6px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_7"></span><div class="rk-ctl rk-abs eq-col" data-b="7" style="left:417.2px; width:60px" title="4K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_8" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:417.2px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_8"></span><div class="rk-ctl rk-abs eq-col" data-b="8" style="left:476.8px; width:60px" title="8K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_9" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:476.8px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_9"></span><div class="rk-ctl rk-abs eq-col" data-b="9" style="left:536.4px; width:60px" title="16K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain_10" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:536.4px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain_10"></span></div><div class="eq-scale"><span>31</span><span>63</span><span>125</span><span>250</span><span>500</span><span>1K</span><span>2K</span><span>4K</span><span>8K</span><span>16K</span></div><div class="eq-qrow"><span class="rk-lab eq-qlab">Q</span><div class="rk-k" style="left:0.0px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_1" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_1"></span></div><div class="rk-k" style="left:59.6px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_2" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_2"></span></div><div class="rk-k" style="left:119.2px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_3" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_3"></span></div><div class="rk-k" style="left:178.8px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_4" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_4"></span></div><div class="rk-k" style="left:238.4px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_5" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_5"></span></div><div class="rk-k" style="left:298.0px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_6" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_6"></span></div><div class="rk-k" style="left:357.6px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_7" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_7"></span></div><div class="rk-k" style="left:417.2px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_8" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_8"></span></div><div class="rk-k" style="left:476.8px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_9" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_9"></span></div><div class="rk-k" style="left:536.4px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q_10" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q_10"></span></div></div></div><div class="eq-chan" data-in="2" style="top:322px"><span class="eq-dot"></span><span class="rk-lab eq-chname">IN 2 · GUITARE</span><div class="rk-ctl rk-sel eq-fact rk-abs" style="left:200px; top:-5px; width:200px" mod-role="input-control-port" mod-port-symbol="fact_2" mod-widget="custom-select"><span mod-role="input-control-value" mod-port-symbol="fact_2"></span><div class="mod-enumerated-list rk-list"><div mod-role="enumeration-option" mod-port-value="0">CURVE…</div><div mod-role="enumeration-option" mod-port-value="1">FLAT</div><div mod-role="enumeration-option" mod-port-value="2">ACOUSTIC GUITAR</div><div mod-role="enumeration-option" mod-port-value="3">GUITAR ANTI-FEEDBACK</div><div mod-role="enumeration-option" mod-port-value="4">BODY PERCUSSION</div><div mod-role="enumeration-option" mod-port-value="5">VOICE</div><div mod-role="enumeration-option" mod-port-value="6">LOW VOICE</div><div mod-role="enumeration-option" mod-port-value="7">DYNAMIC MIC</div><div mod-role="enumeration-option" mod-port-value="8">CONDENSER MIC</div></div></div><span class="rk-val eq-readout" data-in="2"></span><div class="eq-graph" style="top:26px"><span class="eq-vline" style="left:29.8px"></span><span class="eq-vline" style="left:89.4px"></span><span class="eq-vline" style="left:149.0px"></span><span class="eq-vline" style="left:208.6px"></span><span class="eq-vline" style="left:268.2px"></span><span class="eq-vline" style="left:327.8px"></span><span class="eq-vline" style="left:387.4px"></span><span class="eq-vline" style="left:447.0px"></span><span class="eq-vline" style="left:506.6px"></span><span class="eq-vline" style="left:566.2px"></span><span class="eq-zero"></span><svg class="eq-svg" data-in="2" viewBox="0 0 440 168" preserveAspectRatio="none"><path class="eq-area" data-in="2" d=""/><polyline class="eq-line" data-in="2" points=""/></svg><div class="rk-ctl rk-abs eq-col" data-b="0" style="left:0.0px; width:60px" title="31 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_1" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:0.0px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_1"></span><div class="rk-ctl rk-abs eq-col" data-b="1" style="left:59.6px; width:60px" title="63 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_2" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:59.6px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_2"></span><div class="rk-ctl rk-abs eq-col" data-b="2" style="left:119.2px; width:60px" title="125 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_3" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:119.2px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_3"></span><div class="rk-ctl rk-abs eq-col" data-b="3" style="left:178.8px; width:60px" title="250 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_4" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:178.8px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_4"></span><div class="rk-ctl rk-abs eq-col" data-b="4" style="left:238.4px; width:60px" title="500 Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_5" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:238.4px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_5"></span><div class="rk-ctl rk-abs eq-col" data-b="5" style="left:298.0px; width:60px" title="1K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_6" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:298.0px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_6"></span><div class="rk-ctl rk-abs eq-col" data-b="6" style="left:357.6px; width:60px" title="2K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_7" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:357.6px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_7"></span><div class="rk-ctl rk-abs eq-col" data-b="7" style="left:417.2px; width:60px" title="4K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_8" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:417.2px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_8"></span><div class="rk-ctl rk-abs eq-col" data-b="8" style="left:476.8px; width:60px" title="8K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_9" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:476.8px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_9"></span><div class="rk-ctl rk-abs eq-col" data-b="9" style="left:536.4px; width:60px" title="16K Hz : glisser haut / bas" mod-role="input-control-port" mod-port-symbol="gain2_10" mod-widget="film"><span class="eq-bar"></span><span class="eq-pt"></span></div><span class="rk-val eq-gval" style="left:536.4px; width:59.6px" mod-role="input-control-value" mod-port-symbol="gain2_10"></span></div><div class="eq-scale"><span>31</span><span>63</span><span>125</span><span>250</span><span>500</span><span>1K</span><span>2K</span><span>4K</span><span>8K</span><span>16K</span></div><div class="eq-qrow"><span class="rk-lab eq-qlab">Q</span><div class="rk-k" style="left:0.0px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_1" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_1"></span></div><div class="rk-k" style="left:59.6px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_2" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_2"></span></div><div class="rk-k" style="left:119.2px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_3" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_3"></span></div><div class="rk-k" style="left:178.8px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_4" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_4"></span></div><div class="rk-k" style="left:238.4px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_5" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_5"></span></div><div class="rk-k" style="left:298.0px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_6" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_6"></span></div><div class="rk-k" style="left:357.6px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_7" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_7"></span></div><div class="rk-k" style="left:417.2px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_8" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_8"></span></div><div class="rk-k" style="left:476.8px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_9" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_9"></span></div><div class="rk-k" style="left:536.4px; width:59.6px"><div class="rk-knob rk-knob-s"><div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="q2_10" mod-widget="film" mod-widget-rotation="270"></div></div><span class="rk-val" mod-role="input-control-value" mod-port-symbol="q2_10"></span></div></div></div>
+  <div class="eq-bar-row">
+    <div class="eq-grp"><span class="rk-lab">Memory</span><div class="eq-line2"><div class="rk-ctl rk-sel rk-abs" style="left:0; top:0; width:92px" mod-role="input-control-port" mod-port-symbol="preset" mod-widget="custom-select"><span mod-role="input-control-value" mod-port-symbol="preset"></span><div class="mod-enumerated-list rk-list"><div mod-role="enumeration-option" mod-port-value="0">MEM 1</div><div mod-role="enumeration-option" mod-port-value="1">MEM 2</div><div mod-role="enumeration-option" mod-port-value="2">MEM 3</div><div mod-role="enumeration-option" mod-port-value="3">MEM 4</div><div mod-role="enumeration-option" mod-port-value="4">MEM 5</div><div mod-role="enumeration-option" mod-port-value="5">MEM 6</div><div mod-role="enumeration-option" mod-port-value="6">MEM 7</div><div mod-role="enumeration-option" mod-port-value="7">MEM 8</div></div></div>
+      <div class="rk-ctl rk-abs rk-chip rk-acc" style="left:100px; top:1px" mod-role="input-control-port" mod-port-symbol="store" mod-widget="switch" title="Range la courbe dans la mémoire choisie">STORE</div></div></div>
+    <div class="eq-grp" style="left:196px"><span class="rk-lab">Encoders on</span><div class="eq-line2"><div class="rk-ctl rk-sel rk-abs" style="left:0; top:0; width:74px" mod-role="input-control-port" mod-port-symbol="input" mod-widget="custom-select"><span mod-role="input-control-value" mod-port-symbol="input"></span><div class="mod-enumerated-list rk-list"><div mod-role="enumeration-option" mod-port-value="0">IN 1</div><div mod-role="enumeration-option" mod-port-value="1">IN 2</div></div></div></div></div>
+    <div class="eq-grp" style="left:290px"><span class="rk-lab">Stereo</span><div class="eq-line2">
+      <div class="rk-ctl rk-abs rk-chip" style="left:0; top:1px" mod-role="input-control-port" mod-port-symbol="link" mod-widget="switch" title="Allumé : les deux entrées partagent la même courbe">LINK</div></div></div>
+    <div class="eq-grp" style="left:362px"><span class="rk-lab">Volume</span><div class="eq-line2"><div class="rk-knob rk-knob-s rk-abs" style="position:absolute; left:2px; top:-3px">
+      <div class="rk-ctl rk-cap" mod-role="input-control-port" mod-port-symbol="volume" mod-widget="film" mod-widget-rotation="270"></div></div>
+      <span class="rk-val" style="position:absolute; left:40px; top:6px" mod-role="input-control-value" mod-port-symbol="volume"></span></div></div>
+    <div class="rk-foot" style="position:absolute; right:0; top:2px"><div class="mod-footswitch" mod-role="bypass"></div><span class="rk-flab">BYPASS</span></div>
+  </div>
+  <div class="rk-mark"><b>RÉMY</b><i>●</i><span class="rk-for">FOR MOD DWARF</span><span class="rk-build">B33e</span></div>
+</div>
 </div>

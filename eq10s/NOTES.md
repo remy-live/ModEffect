@@ -26,17 +26,41 @@ lecture en gros (31HZ +0.0 Q1.4), la ligne du 0 dB avec le curseur de bande (un 
 les barres des dix bandes quand une courbe est chargée, pieds « IN 1 | EQ ON » ; appui long pied 1 : STORE qui
 se remplit puis « MEM 1 SAVED » ; appui long pied 2 : CANCEL ; renommer : huit points, OK et CANCEL encadrés.
 
-## Fait
+## Lu dans le binaire et recodé (24/12)
 
-- Banc en place (`bench/one.sh`, `gen_gal.py`, `sheet.py`), outils de lecture rendus indépendants du plugin
-  (`re/refbin.py`).
-- Sans widget, B27 et B34 : **même son** (`a1`), mêmes messages à quatre lignes près une fois les textes
-  traduits (les LED ci-dessus).
-- 11 fonctions identiques sur 43, la plupart des autres à l'identique de structure ; les grosses différences
-  sont `run` (2 300 → 3 456 instructions), `refresh_hmi` (lu, à recoder), `readings`, `widget_shown`, et huit
-  fonctions nouvelles (le dessin de `screen`).
+- **Pied 1** (`sw1_read`, fonction à part dans le B34) : relâché avant 600 ms = clic (entrée 1 ↔ 2) ;
+  relâché entre 600 ms et 2 s, pendant que STORE se remplit = ranger dans la mémoire affichée ; tenu
+  2 s = ouvrir les **mémoires**, tout de suite. Le remplissage est dessiné par seizièmes.
+- **Mémoires au pied** : pied 1 clic = suivante, pression plus longue = précédente, tenu 2 s = sortir ;
+  pied 2 clic = GO (la mémoire en main joue, port `preset` suivi), tenu = sortir. Fermeture seule après
+  12 s. Les encodeurs ne sont pas bloqués.
+- **Renommer** : le curseur va jusqu'à OK (8) et CANCEL (9) ; y tourner l'encodeur 3 valide ou annule.
+- **`fact_1`, `fact_2`** : un bouton plus qu'un réglage — la courbe d'usine choisie est appliquée à cette
+  entrée, puis le port revient à « - ».
+- **LED** : pied 1 bleu (clignote dans les mémoires), pied 2 vert / rouge ; vert et rouge clignotants en
+  renommage.
+- **Textes des pieds** : non envoyés quand le widget `screen` est affiché (il les dessine).
+- **Widget `curve`** : « > OK » / « > CANCEL » à droite et plus de lettre soulignée quand le curseur y est ;
+  envoi « une image part entière ou attend » (≤ 1024 octets), comme TRIO.
+- `widget_shown` : `curve` ou `screen` (plein écran), format de pixel vérifié.
+
+## Vérifié au banc (B34 installé contre le source)
+
+| quoi | résultat |
+|---|---|
+| `a1`, `a2` (sans widget : tous les gestes, mémoires, renommage, `fact_*`, réglages) | identiques (son, messages et leurs instants, sorties) |
+| `gal_c`, `gal_c2` (widget `curve`, y compris les états nouveaux) | identiques (images, envois) |
+| widget `screen` | **pas encore écrit** |
 
 ## Reste à faire
 
-LED et `refresh_hmi`, mode mémoires, renommer avec OK/CANCEL, `fact_1/2`, widget `screen`, nom de page,
-les deux écarts du widget `curve` (`gal_c` : r10, r12), état, séances au hasard, Makefile/tests, livraison.
+Le widget `screen` (le rendu est dans `run` à partir de l'instruction 1892, plus les fonctions f_35b0,
+f_3740, f_3a00, f_2510, f_2630), l'onglet du nom de page (`pn_show`, `pn1_*` : la lecture des ports est
+dans `run` 714-768, même mécanique que TRIO), état, séances au hasard, Makefile/tests, livraison.
+
+Repères dans le binaire : ports à `s + 40 + 8·i` ; `in_sel` 8844, `link` 8848, `bypass` 8852, `pos` 8856,
+`mem` 8860, `hold_stage` 8876, `hold_fill` 8880, `mems` 8884, `mems_idx` 8888, `mems_held` 8892,
+`mems_until` 8896, `editing` 8904, `cursor` 8908, `edit_name` 8912, `flash` 8924, `flash_until` 8928 ;
+`cw` à 1344 (`full` +8, `w` +12, `h` +14, image +32, `dev` +0x420, `virgin` +2080, `next_ms` +2088) ;
+onglet : nom 5536, `show` 5556, `fresh` 5560 ; jetons 6984, `ms` 6976.
+

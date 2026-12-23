@@ -1,0 +1,310 @@
+addr sw1
+addr sw2
+addr enc1
+addr enc2
+addr enc3
+run 1.5
+tone 440 0.3
+set enc1 5001
+run 0.05
+set enc1 5002
+run 0.05
+set enc1 5003
+run 0.05
+run 0.3
+set enc2 5001
+run 0.05
+set enc2 5002
+run 0.05
+set enc2 5003
+run 0.05
+set enc2 5004
+run 0.05
+set enc2 5005
+run 0.05
+set enc2 5006
+run 0.05
+run 0.3
+set enc3 4999
+run 0.05
+set enc3 4998
+run 0.05
+set enc3 4997
+run 0.05
+set enc3 4996
+run 0.05
+run 0.3
+set sw1 1
+run 1
+set sw1 0
+run 0.5
+run 1.2
+set sw1 1
+run 2.4
+set sw1 0
+run 0.5
+set sw1 1
+run 0.08
+set sw1 0
+run 0.4
+set sw1 1
+run 0.08
+set sw1 0
+run 0.4
+set sw1 1
+run 0.9
+set sw1 0
+run 0.4
+set sw2 1
+run 0.08
+set sw2 0
+run 0.6
+set sw1 1
+run 2.4
+set sw1 0
+run 0.5
+set sw1 1
+run 2.4
+set sw1 0
+run 0.5
+set sw1 1
+run 2.4
+set sw1 0
+run 0.5
+set sw2 1
+run 0.9
+set sw2 0
+run 0.5
+set sw1 1
+run 2.4
+set sw1 0
+run 13
+set enc1 5004
+run 0.05
+set enc1 5005
+run 0.05
+set enc1 5006
+run 0.05
+set enc1 5007
+run 0.05
+set enc1 5008
+run 0.05
+set enc1 5009
+run 0.05
+set enc1 5010
+run 0.05
+set enc1 5011
+run 0.05
+set enc1 5012
+run 0.05
+run 0.3
+set enc3 4997
+run 0.05
+run 0.3
+set enc3 4998
+run 0.05
+set enc3 4999
+run 0.05
+set enc3 5000
+run 0.05
+run 0.3
+set enc2 5007
+run 0.05
+run 0.3
+set enc3 4999
+run 0.05
+set enc3 4998
+run 0.05
+run 0.3
+set enc2 5008
+run 0.05
+set enc2 5009
+run 0.05
+set enc2 5010
+run 0.05
+set enc2 5011
+run 0.05
+set enc2 5012
+run 0.05
+set enc2 5013
+run 0.05
+set enc2 5014
+run 0.05
+set enc2 5015
+run 0.05
+set enc2 5016
+run 0.05
+run 0.3
+set enc3 4999
+run 0.05
+run 0.3
+run 1.5
+set enc3 5000
+run 0.05
+run 0.3
+set enc2 5017
+run 0.05
+set enc2 5018
+run 0.05
+set enc2 5019
+run 0.05
+set enc2 5020
+run 0.05
+set enc2 5021
+run 0.05
+set enc2 5022
+run 0.05
+set enc2 5023
+run 0.05
+set enc2 5024
+run 0.05
+set enc2 5025
+run 0.05
+set enc2 5026
+run 0.05
+set enc2 5027
+run 0.05
+set enc2 5028
+run 0.05
+run 0.3
+set enc3 5001
+run 0.05
+run 0.3
+run 1.5
+set enc3 5002
+run 0.05
+run 0.3
+set sw1 1
+run 0.08
+set sw1 0
+run 0.5
+set enc3 5003
+run 0.05
+run 0.3
+set sw2 1
+run 0.08
+set sw2 0
+run 0.5
+run 1.2
+set fact_1 3
+run 0.5
+set fact_2 8
+run 0.5
+set fact_1 0
+run 0.3
+set fact_1 5
+run 0.4
+set enc1 5011
+run 0.05
+run 0.3
+set enc2 5029
+run 0.05
+set enc2 5030
+run 0.05
+set enc2 5031
+run 0.05
+run 0.3
+set enc2 5030
+run 0.05
+set enc2 5029
+run 0.05
+set enc2 5028
+run 0.05
+set enc2 5027
+run 0.05
+set enc2 5026
+run 0.05
+set enc2 5025
+run 0.05
+set enc2 5024
+run 0.05
+set enc2 5023
+run 0.05
+set enc2 5022
+run 0.05
+run 0.3
+set enc1 5010
+run 0.05
+run 0.3
+set enc2 5021
+run 0.05
+set enc2 5020
+run 0.05
+set enc2 5019
+run 0.05
+set enc2 5018
+run 0.05
+set enc2 5017
+run 0.05
+set enc2 5016
+run 0.05
+set enc2 5015
+run 0.05
+set enc2 5014
+run 0.05
+set enc2 5013
+run 0.05
+set enc2 5012
+run 0.05
+set enc2 5011
+run 0.05
+set enc2 5010
+run 0.05
+set enc2 5009
+run 0.05
+set enc2 5008
+run 0.05
+set enc2 5007
+run 0.05
+set enc2 5006
+run 0.05
+set enc2 5005
+run 0.05
+set enc2 5004
+run 0.05
+set enc2 5003
+run 0.05
+set enc2 5002
+run 0.05
+set enc2 5001
+run 0.05
+set enc2 5000
+run 0.05
+set enc2 4999
+run 0.05
+set enc2 4998
+run 0.05
+set enc2 4997
+run 0.05
+set enc2 4996
+run 0.05
+set enc2 4995
+run 0.05
+set enc2 4994
+run 0.05
+set enc2 4993
+run 0.05
+set enc2 4992
+run 0.05
+run 0.3
+set enc1 5011
+run 0.05
+set enc1 5012
+run 0.05
+set enc1 5013
+run 0.05
+run 0.3
+set enc2 4993
+run 0.05
+run 0.3
+set enc2 4992
+run 0.05
+run 0.3
+set sw2 1
+run 0.08
+set sw2 0
+run 0.5
+set sw2 1
+run 0.9
+set sw2 0
+run 1.5

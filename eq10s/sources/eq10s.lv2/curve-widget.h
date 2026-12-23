@@ -19,7 +19,8 @@
 
 #include "alabs-hmi-widgets.h"
 
-#define CW_SYMBOL   "curve"
+#define CW_SYMBOL      "curve"
+#define CW_SYMBOL_FULL "screen"   /* BUILD28: the whole display, to the common charter */
 #define CW_COLUMNS  3
 
 #define CW_MAXW     128
@@ -52,6 +53,7 @@
    the shared budget, enforced here until the host enforces it for everyone. */
 #define CW_PERIOD_MS   50.0     /* 20 pictures a second at most */
 #define CW_BYTES_TOKEN 256      /* a token buys this many bytes of bitmap */
+#define CW_WHOLE_MAX   1024     /* a picture up to this many bytes is never sent in pieces */
 
 /* ----------------------------------------------------------------- state -- */
 
@@ -61,6 +63,7 @@ typedef struct {
        only ever touched once the handle has been read as non-NULL. */
     ALABS_HMI_Widget handle;
 
+    int      full;               /* the whole display (widget "screen"), not the three-column curve */
     uint16_t w, h;
     int      curve_y;            /* first row of the curve */
     int      curve_h;            /* rows the curve itself gets */
@@ -424,19 +427,20 @@ static int cw_flush(CurveW* cw, ALABS_HMI_Widget wh,
     int width = stride * 8;
     if (x + width > (int)cw->w) width = (int)cw->w - x;
 
-    /* Pay by the row. A whole area costs more than the bucket can ever hold
-       at once while the labels are drinking from it too, so instead of
-       sending nothing the widget sends the rows it can afford and leaves the
-       rest dirty for the next period -- the picture arrives in two or three
-       passes rather than never. The first frame of a showing is mandatory:
-       until it lands the area is blank, which is worse than going into debt
-       for one frame. */
+    /* Pay by the row - but a picture leaves whole or waits: sent in pieces it tears on the
+       screen. Only one that is more than the bucket will ever hold (the labels drink from it too)
+       goes out by the rows it can afford, the rest staying dirty for the next period. The first
+       frame of a showing is mandatory: until it lands the area is blank, which is worse than
+       going into debt for one frame. */
     int rows = r1 - r0 + 1;
     if (!mandatory) {
         const double per_row = (double)stride / (double)CW_BYTES_TOKEN;
         int afford = (per_row > 0.0) ? (int)(*tokens / per_row) : 0;
         if (afford <= 0) return 0;
-        if (afford < rows) rows = afford;
+        if (afford < rows) {
+            if (stride * rows <= CW_WHOLE_MAX) return 0;
+            rows = afford;
+        }
     }
     *tokens -= (double)(stride * rows) / (double)CW_BYTES_TOKEN;
     if (*tokens < 0.0) *tokens = 0.0;
@@ -460,7 +464,7 @@ static int cw_flush(CurveW* cw, ALABS_HMI_Widget wh,
 /* Called from widget_shown(), on a non real-time thread. The handle is stored
    last and with a release, so run() never sees it before the geometry. */
 static void cw_shown(CurveW* cw, ALABS_HMI_Widget wh,
-                     const ALABS_HMI_WidgetArea* area)
+                     const ALABS_HMI_WidgetArea* area, int full)
 {
     uint16_t w = area ? area->width  : 0;
     uint16_t h = area ? area->height : 0;
@@ -468,6 +472,7 @@ static void cw_shown(CurveW* cw, ALABS_HMI_Widget wh,
     if (w > CW_MAXW) w = CW_MAXW;
     if (h > CW_MAXH) h = CW_MAXH;
 
+    cw->full = full;
     cw->w = w;
     cw->h = h;
     /* header on top (7 rows), two blank rows, then the curve to the bottom.
