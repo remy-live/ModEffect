@@ -132,7 +132,9 @@ taille que 128 × 64.
    qu'un contrôle annonce : unités et jauges n'étaient donc jamais émises ni comparées. C'est en corrigeant
    ça qu'est apparu `POSE1.2` (B38) là où le B47 dit `SET1.2`. Le banc annonce maintenant 0, comme le Dwarf
    (« tout »). **Voice et MFX ont été vérifiés avec le même défaut** : leurs unités et jauges n'avaient pas
-   été comparées, contrairement à ce que disaient leurs notes ; refait depuis (voir leurs NOTES).
+   été comparées, contrairement à ce que disaient leurs notes. Refait depuis : Voice 56/56 identiques ; MFX
+   51/51 dans les deux éditions avec l'écran dessiné, mais son écran TEXTE (sans l'écran dessiné) n'est pas
+   celui du B77 — voir `mfx/NOTES.md`.
 2. L'horloge du looper n'était pas simulée. En l'ajoutant au banc (`clock`, `ramp`) est apparu le point 8
    ci-dessus (TRIO ne démarre plus seul).
 
