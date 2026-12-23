@@ -153,7 +153,7 @@ static void draw_note(RuCanvas* c, int midi, int y, int* bx, int* bw)
     const int w = 5 * NOTE_K, x = 64 - w / 2;
     int o = midi / 12 - 1;
     glyph(c, (unsigned char)nm[0], x, y, NOTE_K);
-    if (nm[1]) glyph(c, '#', x + w + 2, y, 2);
+    if (nm[1]) glyph(c, '#', x + w + 3, y, 1);      /* small, above the octave (MFX B77 and B32) */
     if (o < 0) o = 0;
     if (o > 9) o = 9;
     const char oc[2] = { (char)('0' + o), 0 };

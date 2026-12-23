@@ -293,10 +293,10 @@ static void sg_back(MfxScreen* s, const Mfx* m)
    each. The band names them; the one last turned is lit, and its line too. */
 static void sg_fine_direct(MfxScreen* s, const Mfx* m)
 {
-    const int nx = extra_count(m), sel = m->extra_sel_of[m->sel] % nx;
+    const int nx = extra_count(m), sel = back_row_eff(m);   /* the line in hand, as the long form counts it: past the settings, none is lit */
     const char* name[3] = { "", "", "" };
     int lit[3] = { 0, 0, 0 };
-    for (int i = 0; i < nx && i < 3; ++i) { name[i] = extra_at(m, i)->label; lit[i] = (i == sel); }
+    for (int i = 0; i < 3; ++i) { if (i < nx) name[i] = extra_at(m, i)->label; lit[i] = (i == sel); }   /* the cell of the line in hand is lit, named or not */
     sg_top(s, name, lit);
     for (int i = 0; i < nx && i < SG_ROWS; ++i) sg_fine_row(s, m, i, extra_at(m, i), i == sel);
 }

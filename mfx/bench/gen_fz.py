@@ -1,4 +1,4 @@
-"""gen_fz.py seed [n] [ports.txt] : a random session for MFX - feet short, held and let go at every length, encoders,
+"""gen_fz.py seed [n] [ports.txt] [prefix] : a random session for MFX - feet short, held and let go at every length, encoders,
 settings, chain, scenes, pair, tap, the two drawn screens coming and going, a note for the tuner - with a snapshot after
 each gesture and in the middle of each hold. Writes fz<seed>.txt (port numbers, for fz.sh)."""
 import sys, random
@@ -42,7 +42,7 @@ def one():
     elif r < 0.66: turn(random.choice(ENC), random.choice([-5, -2, -1, 1, 1, 2, 4, 9]))
     elif r < 0.71: st('select', random.randint(1, 10)); run(0.3)
     elif r < 0.75: s = random.choice(FLOATS); st(s, P[s][1] + random.random() * (P[s][2] - P[s][1])); run(0.2)
-    elif r < 0.81: s = random.choice(INTS); st(s, random.randint(int(P[s][1]), int(min(P[s][2], 12)))); run(0.25)
+    elif r < 0.81: s = random.choice(INTS); st(s, random.randint(int(P[s][1]), int(max(P[s][1], min(P[s][2], 12))))); run(0.25)
     elif r < 0.86: s = random.choice(TOGS); st(s, 1 - cur[s]); run(0.25)
     elif r < 0.88: st('pair_mode', 1 - cur['pair_mode']); run(0.3)
     elif r < 0.92:
@@ -53,4 +53,4 @@ def one():
     elif r < 0.95: W('tone %g %g' % (random.choice([0, 82.4, 110, 146.8, 196, 247, 329.6, 331.5]), random.choice([0.05, 0.3]))); run(0.6)
     else: run(random.choice([0.4, 1.3, 2.6]))
 for _ in range(n): one(); snap()
-open('fz%d.txt' % seed, 'w').write('\n'.join(L) + '\n')
+open('%s%d.txt' % (sys.argv[4] if len(sys.argv) > 4 else 'fz', seed), 'w').write('\n'.join(L) + '\n')

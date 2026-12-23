@@ -1,0 +1,313 @@
+addr 2
+addr 25
+addr 35
+addr 36
+addr 37
+run 1.6
+show screen 1 128 64
+run 0.4
+set 25 1
+run 0.45
+snap s001
+run 0.45
+set 25 0
+run 0.4
+snap s002
+set 2 1
+run 0.08
+set 2 0
+run 0.4
+snap s003
+set 24 -51.9002
+run 0.2
+snap s004
+set 2 1
+run 0.08
+set 2 0
+run 0.4
+snap s005
+set 118 1
+run 0.15
+set 118 0
+run 0.25
+snap s006
+set 25 1
+run 0.15
+set 25 0
+run 0.25
+snap s007
+set 2 1
+run 0.15
+set 2 0
+run 0.4
+snap s008
+set 36 0.505
+run 0.05
+set 36 0.51
+run 0.05
+set 36 0.515
+run 0.05
+set 36 0.52
+run 0.05
+set 36 0.525
+run 0.05
+set 36 0.53
+run 0.05
+set 36 0.535
+run 0.05
+set 36 0.54
+run 0.05
+set 36 0.545
+run 0.05
+run 0.2
+snap s009
+set 69 0.505
+run 0.05
+run 0.2
+snap s010
+run 1.3
+snap s011
+set 2 1
+run 0.225
+snap s012
+run 0.225
+set 2 0
+run 0.4
+snap s013
+set 2 1
+run 0.1
+set 25 1
+run 0.2
+snap s014
+set 2 0
+run 0.1
+set 25 0
+run 0.3
+snap s015
+set 25 1
+run 0.15
+snap s016
+run 0.15
+set 25 0
+run 0.4
+snap s017
+set 2 1
+run 0.08
+set 2 0
+run 0.25
+snap s018
+set 25 1
+run 0.225
+snap s019
+run 0.225
+set 25 0
+run 0.15
+snap s020
+set 3 1
+run 0.3
+snap s021
+set 138 1
+run 0.05
+set 138 0
+run 0.08
+set 138 1
+run 0.05
+set 138 0
+run 0.3
+snap s022
+set 25 1
+run 0.1
+set 2 1
+run 1
+snap s023
+set 25 0
+run 0.1
+set 2 0
+run 0.3
+snap s024
+set 6 1
+run 0.25
+snap s025
+set 2 1
+run 0.1
+set 25 1
+run 0.2
+snap s026
+set 2 0
+run 0.1
+set 25 0
+run 0.3
+snap s027
+show screen2 2 128 64
+run 0.3
+snap s028
+set 2 1
+run 0.15
+set 2 0
+run 0.4
+snap s029
+set 25 1
+run 1.15
+snap s030
+run 1.15
+set 25 0
+run 0.15
+snap s031
+set 25 1
+run 0.15
+set 25 0
+run 0.12
+snap s032
+set 35 0.495
+run 0.05
+set 35 0.49
+run 0.05
+set 35 0.485
+run 0.05
+set 35 0.48
+run 0.05
+set 35 0.475
+run 0.05
+run 0.2
+snap s033
+set 2 1
+run 0.225
+snap s034
+run 0.225
+set 2 0
+run 0.15
+snap s035
+tone 329.6 0.05
+run 0.6
+snap s036
+hide 2
+run 0.3
+snap s037
+set 137 1
+run 0.04
+set 137 0
+run 0.12
+snap s038
+set 142 0.495
+run 0.05
+set 142 0.49
+run 0.05
+run 0.2
+snap s039
+set 2 1
+run 0.08
+set 2 0
+run 0.25
+snap s040
+set 2 1
+run 1.15
+snap s041
+run 1.15
+set 2 0
+run 0.4
+snap s042
+set 2 1
+run 0.05
+set 2 0
+run 0.08
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap s043
+set 118 1
+run 0.04
+set 118 0
+run 0.25
+snap s044
+set 3 9
+run 0.3
+snap s045
+set 135 1
+run 0.375
+snap s046
+run 0.375
+set 135 0
+run 0.15
+snap s047
+set 25 1
+run 0.45
+snap s048
+run 0.45
+set 25 0
+run 0.15
+snap s049
+set 2 1
+run 0.05
+set 2 0
+run 0.08
+set 2 1
+run 0.05
+set 2 0
+run 0.3
+snap s050
+set 56 1
+run 0.25
+snap s051
+set 2 1
+run 0.08
+set 2 0
+run 0.25
+snap s052
+set 35 0.47
+run 0.05
+run 0.2
+snap s053
+set 25 1
+run 0.3
+snap s054
+run 0.3
+set 25 0
+run 0.4
+snap s055
+set 2 1
+run 0.04
+set 2 0
+run 0.25
+snap s056
+set 2 1
+run 0.225
+snap s057
+run 0.225
+set 2 0
+run 0.15
+snap s058
+set 183 11
+run 0.25
+snap s059
+set 25 1
+run 0.1
+set 2 1
+run 1
+snap s060
+set 25 0
+run 0.1
+set 2 0
+run 0.3
+snap s061
+set 36 0.54
+run 0.05
+set 36 0.535
+run 0.05
+run 0.2
+snap s062
+set 82 2
+run 0.25
+snap s063
+set 3 1
+run 0.3
+snap s064
+set 135 1
+run 0.05
+set 135 0
+run 0.08
+set 135 1
+run 0.05
+set 135 0
+run 0.3
+snap s065

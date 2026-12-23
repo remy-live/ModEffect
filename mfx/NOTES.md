@@ -249,3 +249,17 @@ reste « à l'image » et n'est garanti que par le banc aléatoire.
 14. *Sortie de la paire* : toujours là où le mode a été ouvert (la reconstruction revenait sur le dernier
     effet joué quand on était parti de l'un des deux).
 15. *Scènes* : une ligne vide dit `EMPTY` même si c'est la dernière demandée.
+16. *Forme courte du dos* (un réglage par encodeur) : la case allumée est celle de la ligne en main telle que
+    la forme longue la compte ; au-delà des réglages, la troisième case s'allume sans nom et aucune ligne.
+17. *Accordeur* : le dièse est petit, au-dessus de l'octave.
+
+**État des sessions aléatoires (électrique, contre le B77).** Graines 0 à 27 (40 gestes) : toutes identiques.
+Graines 28 à 59 (60 gestes) : 29 identiques ; les 3 autres (35, 54, 55) ont le son, tous les messages, tous
+les écrans photographiés identiques, et UNE image qui part un pas d'écran (40 ms) plus tard dans le B77,
+juste après l'ouverture d'une paire ou son retour au choix. Pas encore expliqué : en scénario simple
+(`pr5`, `pr6`) les deux versions sont à l'heure l'une de l'autre.
+
+**Fichier de référence abîmé puis rétabli.** Pendant ce travail j'ai vidé par erreur
+`mfx-acoustic-screen.ttl` dans mon dossier de référence (un outil lancé avec un joker a pris ce fichier pour
+sa sortie). Rétabli depuis `installes-2026-12-23/` du dépôt, vérifié identique octet pour octet ; l'outil
+refuse maintenant d'écrire dans un `.ttl`. Rien sur le Dwarf ni dans le dépôt n'a été touché.
