@@ -1,0 +1,94 @@
+addr 2
+addr 25
+show screen 1 128 64
+run 1.5
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v01
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v02
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v03
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v04
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v05
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v06
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v07
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v08
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v09
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+set 25 1
+run 0.05
+set 25 0
+run 0.8
+snap v10
+set 2 1
+run 0.05
+set 2 0
+run 0.8

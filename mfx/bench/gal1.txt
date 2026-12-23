@@ -1,0 +1,55 @@
+addr 2
+addr 25
+show screen 1 128 64
+run 1.5
+snap s00
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s01
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s02
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s03
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s04
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s05
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s06
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s07
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s08
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s09
+set 2 1
+run 0.05
+set 2 0
+run 0.8
+snap s10

@@ -1,0 +1,132 @@
+/* mfx-stage.h — the screen of MFX in the layout every pedal of the board shares
+ * (BUILD58 and later), the one the Stage Looper draws:
+ *
+ *     rows  0..9    three cells, one per encoder: the name of what it sets
+ *     rows 10..51   the body: the three values in figures, their bars, the effect
+ *     rows 52..63   two cells, one per footswitch: what a press does
+ *
+ * Drawn with the looper's four fonts (stage-fonts.h). Included by mfx-screen.h,
+ * after the pixel helpers and the readers of the plugin's state.
+ */
+#ifndef MFX_STAGE_H
+#define MFX_STAGE_H
+#include "stage-fonts.h"
+
+#define SG_CELL_W   42          /* an encoder cell; the three sit at 0, 43, 86 */
+#define SG_TOP_H    8
+#define SG_TOP_RULE 9
+#define SG_FOOT_Y   52          /* the rule above the two switch cells */
+
+static const int SG_CELL_X[3] = { 0, 43, 86 };
+
+/* what a word covers: the last letter does not carry its gap */
+static int sg_width(const StFont* F, const char* t) { const int n = (int)strlen(t); return n ? n * F->adv - 1 : 0; }
+
+static void sg_text(MfxScreen* s, const StFont* F, int x, int y, const char* t, int ink)
+{
+    for (; *t; ++t, x += F->adv) {
+        int c = (unsigned char)*t;
+        if (c >= 'a' && c <= 'z') c -= 32;
+        if (c < 32 || c > 95) c = 32;
+        const uint8_t* g = F->rows + (c - 32) * F->h;
+        for (int r = 0; r < F->h; ++r)
+            for (int k = 0; k < 8; ++k)
+                if (g[r] & (0x80 >> k)) ms_px(s, x + k, y + r, ink);
+    }
+}
+static void sg_text_c(MfxScreen* s, const StFont* F, int cx, int y, const char* t, int ink)
+{
+    sg_text(s, F, cx - sg_width(F, t) / 2, y, t, ink);
+}
+
+/* the encoder band: three names, a cell inverted whole when `lit` says so */
+static void sg_top(MfxScreen* s, const char* const name[3], const int lit[3])
+{
+    for (int c = 0; c < 3; ++c) {
+        if (lit[c]) ms_fill(s, SG_CELL_X[c], 0, SG_CELL_W, SG_TOP_H, 1);
+        sg_text_c(s, &ST_F4, SG_CELL_X[c] + SG_CELL_W / 2, 1, name[c], !lit[c]);
+    }
+    ms_vl(s, SG_CELL_X[1] - 1, 0, SG_TOP_H, 1);
+    ms_vl(s, SG_CELL_X[2] - 1, 0, SG_TOP_H, 1);
+    ms_hl(s, 0, SG_TOP_RULE, MS_W, 1);
+}
+
+/* the switch band: two words, as the Dwarf writes its own footers; a cell
+   inverted when what it names is on */
+static void sg_bottom(MfxScreen* s, const char* left, const char* right, int lit_left, int lit_right)
+{
+    const char* word[2] = { left, right };
+    const int x[2] = { 0, 64 }, w[2] = { 63, 64 }, lit[2] = { lit_left, lit_right };
+    ms_hl(s, 0, SG_FOOT_Y, MS_W, 1);
+    ms_vl(s, 63, SG_FOOT_Y + 1, 11, 1);
+    for (int k = 0; k < 2; ++k) {
+        char t[12];
+        snprintf(t, sizeof t, "%s", word[k]);
+        while ((int)strlen(t) * 6 - 1 > w[k] - 2) t[strlen(t) - 1] = '\0';
+        if (lit[k]) ms_fill(s, x[k] + 1, SG_FOOT_Y + 2, w[k] - 1, 10, 1);
+        if (t[0]) sg_text(s, &ST_F57, x[k] + (w[k] - ((int)strlen(t) * 6 - 1)) / 2, SG_FOOT_Y + 3, t, !lit[k]);
+    }
+}
+
+/* a value as a bar: a frame, filled from the left */
+static void sg_bar(MfxScreen* s, int x, int y, int w, int h, float frac)
+{
+    if (frac < 0.0f) frac = 0.0f;
+    if (frac > 1.0f) frac = 1.0f;
+    ms_rect(s, x, y, w, h, 1);
+    int fill = (int)((float)(w - 2) * frac);
+    if (fill < 1) fill = 1;
+    ms_fill(s, x + 1, y + 1, fill, h - 2, 1);
+}
+
+/* a small framed word */
+static void sg_tag(MfxScreen* s, int x, int y, const char* t)
+{
+    const int w = sg_width(&ST_F4, t) + 6;
+    ms_rect(s, x, y, w, 9, 1);
+    sg_text(s, &ST_F4, x + 3, y + 2, t, 1);
+}
+
+/* ---- the page of one effect ---- */
+#define SG_VALUE_Y  11
+#define SG_BAR_Y    26
+#define SG_BAR_H    13
+#define SG_BAR_W    36
+#define SG_NAME_Y   44
+
+static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
+{
+    Knobs3 k;
+    ms_knobs_of_slot(m, sl, &k);
+    const char* const name[3] = { k.lab[0], k.lab[1], k.lab[2] };
+    static const int none[3] = { 0, 0, 0 };
+    sg_top(s, name, none);
+    for (int e = 0; e < 3; ++e) {
+        const int cx = SG_CELL_X[e] + SG_CELL_W / 2;
+        sg_text_c(s, &ST_FB, cx, SG_VALUE_Y, k.val[e], 1);
+        sg_bar(s, SG_CELL_X[e] + 3, SG_BAR_Y, SG_BAR_W, SG_BAR_H, k.v[e]);
+    }
+    if (ms_follows(m, sl)) sg_tag(s, 0, 43, "LP");          /* the looper switches this one */
+    if (sl == SLOT_AMP) {
+        if (!m->amp_on) {
+            const int w = sg_width(&ST_F5, "BYPASS") + 4;
+            ms_fill(s, 64 - w / 2, 43, w, 9, 1);
+            sg_text_c(s, &ST_F5, 64, SG_NAME_Y, "BYPASS", 0);
+        } else {
+            char t[20];
+            snprintf(t, sizeof t, "< %s >", amp_foot_name(m->amp_cur));
+            sg_text_c(s, &ST_F5, 64, SG_NAME_Y, t, 1);
+        }
+    } else {
+        sg_text_c(s, &ST_F5, 64, SG_NAME_Y, slot_name(sl), 1);
+    }
+}
+
+static void sg_feet(MfxScreen* s, const Mfx* m)
+{
+    char next[20];
+    snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+    sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
+}
+
+#endif

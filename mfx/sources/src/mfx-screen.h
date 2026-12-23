@@ -986,6 +986,8 @@ static int ms_page2_ok(const Mfx* m)
 #endif
 }
 
+#include "mfx-stage.h"
+
 static void ms_render(MfxScreen* s, const Mfx* m)
 {
     memset(s->cur, 0, MS_BYTES);
@@ -994,45 +996,9 @@ static void ms_render(MfxScreen* s, const Mfx* m)
 
     if (m->pair_state == PAIR_LIVE) {
         ms_body_pair(s, m);
-    } else if (s->zoom < 0.999f) {
-        /* zoomed out: the chain, and the pedal growing out of it */
-        ms_board(s, m);
-        if (s->zoom > 0.001f) {
-            const float e = ms_ease(s->zoom);
-            const int x0 = 64 - MB_W / 2;
-            memset(s->full, 0, MS_BYTES);
-            s->fb = s->full; s->cy1 = 57;
-            ms_body_of(s, m, m->sel);
-            s->fb = s->cur; s->cy1 = MS_H;
-            {
-                int x = ms_round((float)x0 * (1.0f - e)), y = ms_round((float)MB_Y * (1.0f - e));
-                int w = ms_round(MB_W + (MS_W - MB_W) * e), h = ms_round(MB_H + (57 - MB_H) * e);
-                ms_blit_scaled(s, x, y, w, h);
-                if (e < 0.99f) ms_rect(s, x, y, w, h, 1);
-            }
-        }
-        ms_fill(s, 0, 56, MS_W, 8, 0);
-    } else if (s->scr_t > 0.0 && s->scr_from >= 0) {
-        /* scrolling: the old one leaves, the new one comes in */
-        const float e = ms_ease(1.0f - (float)(s->scr_t / MS_SCROLL_S));
-        s->cy1 = 57;
-        s->ox = ms_round(-(float)s->scr_dir * e * (float)MS_W);
-        ms_body_of(s, m, s->scr_from);
-        s->ox = ms_round((float)s->scr_dir * (1.0f - e) * (float)MS_W);
-        ms_body_of(s, m, m->sel);
-        s->ox = 0; s->cy1 = MS_H;
-    } else if (s->pg > 0.001f) {
-        /* page 2 slides up over the pedal */
-        const int d = ms_round(ms_ease(s->pg) * (float)MS_H);
-        if (d < MS_H) {                               /* the front, footer and all, going up */
-            s->oy = -d;
-            ms_body_of(s, m, m->sel);
-            ms_footer(s, m);
-        }
-        s->oy = MS_H - d;                             /* the back, with its own footer */
-        ms_page2(s, m);
-        s->oy = 0;
-        ms_overlays(s, m);
+    } else if (m->sel != SLOT_TUNER) {
+        sg_effect(s, m, m->sel);
+        sg_feet(s, m);
         return;
     } else {
         ms_body_of(s, m, m->sel);

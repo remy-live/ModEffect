@@ -60,6 +60,15 @@ Lu dans le code machine du B77 puis vérifié à l'oreille du banc (`bench/fxaud
   Delay, solo et gate sont identiques au bit près. L'écart restant est de l'arrondi (ordre des
   opérations), à résorber en rendant `run` identique.
 
+## Écran 1 (en cours)
+
+Le B77 dessine avec les quatre polices du Stage Looper (`stage-fonts.h`) et la même mise en page :
+3 cellules d'encodeur en haut, corps, 2 cellules de pied en bas. Nouveau fichier `mfx-stage.h`.
+Fait : la page d'un effet (les neuf, éteints et allumés, ampli compris) est identique au pixel près
+(`bench/gal1.txt`, `gal2.txt`). Les animations de zoom, de défilement et de retournement du B57
+n'existent plus dans le B77.
+Reste : page accordeur, mode paire, liste, tap, barre d'appui long, messages, scènes, noms de page.
+
 ## Observé, pas encore reproduit
 
 - VALIDATE agit au **relâchement** (barre de progression `=....` pendant l'appui) ; le B57 agit à l'appui.
