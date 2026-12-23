@@ -4069,6 +4069,8 @@ screen:
         }
         wm_send(&m->web, m->scr.web, &m->port[P_SCR0], dt, period);
     }
+    sync_on_ports(m);                /* what this block switched: the host's buttons follow */
+
     /* --- HMI, paced at ~25 Hz --- */
     m->tick_acc += nframes;
     if (m->tick_acc >= m->tick_smp) {
@@ -4123,7 +4125,6 @@ screen:
     }
     *m->port[P_DL_TIME_OUT] = m->dl_time_target_ms;
     m->now += nframes;
-    sync_on_ports(m);
     mc_feedback(m);
 
     m->cpu_nframes = nframes;
