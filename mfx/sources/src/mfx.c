@@ -429,6 +429,7 @@ static const char *value_name(uint32_t port, float v)
 
 #define EXTRA_MAX 8
 #define N_SCENE 4
+#define SCENE_NAME_N 8                   /* letters of a scene's name */
 #ifdef MFX_SCREEN_ED
 #define HUB_N (N_FX + 2 + N_SCENE)       /* the tuner's list: the nine, then the four scenes */
 #else
@@ -642,6 +643,7 @@ static const Prst FX_PRESET[N_FX][6] = {
 #define LATCH_MS      1000.0f
 #define LONG_MS        500.0f        /* NAV: past this, "previous" fires at once */
 #define VAL_LONG_MS   2000.0f        /* VALIDATE: the foot door of the pair mode */
+#define NAV_SCENES_MS 2000.0f        /* NAV held this long: the page of the scenes */
 #define HOLD_SHOWN_MS   50.0f        /* a press this short is a tap: nothing is drawn for it */
 #define AMP_LONG_MS    800.0f        /* on the amp slot the hold has one meaning only */
 #define ANNOUNCE_FRAC  0.45f         /* the announcement starts at this share of the hold */
@@ -1334,6 +1336,9 @@ typedef struct Mfx {
     int      cfg_fx;                 /* the effect the setup page points at */
     float    lv_ch, lv_tr, lv_dl;    /* the three levels, glided */
     int      scene_cur;              /* 0 none, 1..4 the last recalled or saved */
+    bool     scn_open;               /* the page of the scenes (switch 1 held two seconds) */
+    int      scn_row;                /* the line under the bar, 0..N_SCENE-1 */
+    char     scene_name[N_SCENE][SCENE_NAME_N + 1];   /* written on the pedal; kept with the pedalboard's state */
     uint64_t tap_press_t;            /* the Tap footswitch: held = next scene */
     bool     tap_held, tap_hold_fired;
     uint32_t tick_smp, tick_acc;
@@ -1571,6 +1576,7 @@ static void render_cpu(Mfx *m)
 
 static const ParamSpec *enc_spec(const Mfx *m, int page, int e);
 static bool slot_on(const Mfx *m, int s);
+static bool scene_stored(const Mfx *m, int k);
 static int slot_colour(int s);
 
 /* ----------------------------------------------------------- display impl */
@@ -2593,26 +2599,35 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 m->display_dirty = true;
             } else if (dur >= (uint64_t)(NAV_LATCH_MS * 0.001f * m->fs)) {
                 set_sel(m, slot_step(m, m->sel, +1));          /* latched source: click-off steps too */
+            } else if (m->scn_open) {
+                m->scn_row = (m->scn_row + 1) % N_SCENE;   /* in the scenes: the next line */
+                m->display_dirty = true;
             } else if (!long_press) {
                 set_sel(m, slot_step(m, m->sel, +1));      /* short: next */
 #ifdef MFX_SCREEN_ED
                 m->back = false;
                 m->display_dirty = true;
 #endif
-            }                                            /* long already fired while held */
+            } else {
+                set_sel(m, slot_step(m, m->sel, -1));      /* held half a second, let go before two: previous */
+                m->display_dirty = true;
+            }
             m->disp[D_NAV].led_dirty = true;
         }
     }
     m->last[P_NAV] = v;
     /* "previous" fires the moment the threshold is crossed, foot still down:
        no waiting for the release (BUILD12) */
-    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_OFF) {
-        float full = LONG_MS * 0.001f * m->fs;
-        float held = (float)(m->now + nframes - m->nav_press_time);
-        if (held >= full) {
+    /* NAV kept down: past half a second it means "previous" (done at the release),
+       and at two seconds it opens the scenes instead. The cell fills meanwhile. */
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_OFF && !m->scn_open) {
+        const float held = (float)(m->now + nframes - m->nav_press_time);
+        if (held >= NAV_SCENES_MS * 0.001f * m->fs) {
             m->nav_hold_fired = true;
-            set_sel(m, slot_step(m, m->sel, -1));     /* held: previous (all editions) */
+            m->scn_open = true;
+            m->scn_row = m->scene_cur > 0 ? m->scene_cur - 1 : 0;
         }
+        if (held >= LONG_MS * 0.001f * m->fs) m->display_dirty = true;
     }
     /* the pair: switch 1 held locks the choice (either switch does), and gives
        it back once locked */
@@ -2979,7 +2994,12 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     slot_toggle(m, m->pair_val); m->pair_last = m->pair_val;
                     break;
                 default:
-                    if (m->sel == SLOT_TUNER) tuner_open(m);
+                    if (m->scn_open) {                       /* a line of the scenes: play it, or fill it */
+                        if (scene_stored(m, m->scn_row)) scene_load(m, m->scn_row);
+                        else scene_save(m, m->scn_row);
+                        m->scn_open = false;
+                    }
+                    else if (m->sel == SLOT_TUNER) tuner_open(m);
                     else if (m->sel == SLOT_AMP && m->amp_pick) amp_next(m);
                     else if (m->sel == SLOT_AMP) { m->amp_on = !m->amp_on; m->display_dirty = true; }
                     else if (m->sel == SLOT_REVERB) { m->rev_on = !m->rev_on; m->display_dirty = true; }

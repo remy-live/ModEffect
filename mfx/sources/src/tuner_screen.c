@@ -95,7 +95,7 @@ static const char kString[6] = { 'E', 'A', 'D', 'G', 'B', 'E' };
 /* a message, framed twice like every notice of the board */
 static void band_banner(TunerScreen* s, const char* msg, int filled)
 {
-    const int w = fw(&ST_FB, msg) + 12, x = 63 - w / 2;
+    const int w = fw(&ST_FB, msg) + 12, x = 64 - (w + 1) / 2;
     (void)filled;
     fill(s, x - 1, MSG_Y - 1, w + 2, MSG_H + 2, 0);
     frame(s, x, MSG_Y, w, MSG_H, 1);

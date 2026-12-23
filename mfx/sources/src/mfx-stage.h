@@ -89,6 +89,16 @@ static void sg_tag(MfxScreen* s, int x, int y, const char* t)
     sg_text(s, &ST_F4, x + 3, y + 2, t, 1);
 }
 
+/* A switch kept down: its cell fills from the left as the hold comes due, the
+   word under it turning white. */
+static void sg_hold_fill(MfxScreen* s, int right, float done)
+{
+    const int x = right ? 65 : 1, room = right ? 63 : 62;
+    if (done <= 0.0f) return;
+    if (done > 1.0f) done = 1.0f;
+    ms_invert(s, x, SG_FOOT_Y + 2, ms_round((float)room * done), 10);
+}
+
 /* ---- the page of one effect ---- */
 #define SG_VALUE_Y  11
 #define SG_BAR_Y    26
@@ -109,6 +119,11 @@ static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
         sg_bar(s, SG_CELL_X[e] + 3, SG_BAR_Y, SG_BAR_W, SG_BAR_H, k.v[e]);
     }
     if (ms_follows(m, sl)) sg_tag(s, 0, 43, "LP");          /* the looper switches this one */
+    if (m->scene_cur > 0) {                                  /* the scene last played or saved */
+        const char tag[3] = { 'S', (char)('0' + m->scene_cur), 0 };
+        ms_fill(s, 117, 44, 11, 7, 1);
+        sg_text(s, &ST_F4, 119, 45, tag, 0);
+    }
     if (sl == SLOT_AMP) {
         if (!m->amp_on) {
             const int w = sg_width(&ST_F5, "BYPASS") + 4;
@@ -128,11 +143,68 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
 {
     char next[20];
     snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed) {
+        /* switch 1 kept down: "previous" from half a second on, and the cell
+           fills until the scenes open */
+        const float held = (float)(m->now + m->block - m->nav_press_time);
+        const float from = LONG_MS * 0.001f * m->fs, to = NAV_SCENES_MS * 0.001f * m->fs;
+        if (held >= from) {
+            sg_bottom(s, "PREV", ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
+            sg_hold_fill(s, 0, (held - from) / (to - from));
+            return;
+        }
+    }
     if (m->hold_what != HOLD_NONE) {                 /* a hold in progress: its bar, in the cell held */
         sg_bottom(s, next, m->disp[D_VALIDATE].value, 0, 0);
         return;
     }
     sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
+}
+
+/* ---- the scenes: four lines, what each holds ---- */
+#define SG_ROW_Y   11
+#define SG_ROW_H   10
+
+/* what a scene switches on, in a few words */
+static void sg_scene_words(const Mfx* m, int k, char* out, size_t cap)
+{
+    const int mask = (int)(m->pval[P_SCENE_MASK0 + k] + 0.5f);
+    size_t n = 0;
+    out[0] = 0;
+    for (int sl = 0; sl <= N_FX + 1; ++sl) {
+        const int bit = sl < N_FX ? sl : (sl == SLOT_AMP ? 7 : 8);
+        if (!((mask >> bit) & 1)) continue;
+        n += (size_t)snprintf(out + n, n < cap ? cap - n : 0, "%s%s", n ? " " : "", slot_name(sl));
+        if (n >= cap) break;
+    }
+    if (!out[0]) snprintf(out, cap, "ALL OFF");
+}
+
+static void sg_scenes(MfxScreen* s, const Mfx* m)
+{
+    char head[16];
+    snprintf(head, sizeof head, "SCENE %d/%d", m->scn_row + 1, N_SCENE);
+    const char* const name[3] = { head, "SCENES", "NAME" };
+    static const int none[3] = { 0, 0, 0 };
+    sg_top(s, name, none);
+    for (int k = 0; k < N_SCENE; ++k) {
+        const int y = SG_ROW_Y + k * SG_ROW_H, sel = (k == m->scn_row), stored = scene_stored(m, k);
+        char num[2] = { (char)('1' + k), 0 }, what[40] = "";
+        if (sel) ms_fill(s, 0, y, MS_W, SG_ROW_H, 1);
+        sg_text(s, &ST_F5, 3, y + 1, num, !sel);
+        if (stored) {
+            char words[28];
+            sg_scene_words(m, k, words, sizeof words);
+            if (m->scene_name[k][0]) snprintf(what, sizeof what, "%s %s", m->scene_name[k], words);
+            else snprintf(what, sizeof what, "%s", words);
+            sg_text(s, &ST_F4, 13, y + 2, what, !sel);
+        }
+        const char* state = m->scene_cur == k + 1 ? "PLAYING" : (stored ? "" : "EMPTY");
+        sg_text(s, &ST_F4, 124 - sg_width(&ST_F4, state), y + 2, state, !sel);
+    }
+    /* the foot that opened the page is still down: it says where it brought you */
+    const int opening = m->nav_held && m->nav_hold_fired;
+    sg_bottom(s, opening ? "SCENES" : "NEXT", scene_stored(m, m->scn_row) ? "GO" : "SAVE", opening, 0);
 }
 
 /* ---- the pair: two effects, one under each switch ---- */
@@ -176,17 +248,6 @@ static void sg_pair_half(MfxScreen* s, const Mfx* m, int right, int sl, int lit,
     sg_icon(s, sg_icon_of(sl), right ? 76 : 11, SG_BODY_Y, !lit);
     sg_text_c(s, &ST_F5, cx, 42, ms_slot_short(m, sl), !lit);
     if (followed) ms_hl(s, cx - 15, 50, 31, !lit);
-}
-
-/* A switch held, in the pair: its cell fills from the left as the hold comes
-   due, the word under it turning white. (No notice over the drawings: the two
-   effects must stay readable while the foot is down.) */
-static void sg_hold_fill(MfxScreen* s, int right, float done)
-{
-    const int x = right ? 65 : 1, room = right ? 63 : 62;
-    if (done <= 0.0f) return;
-    if (done > 1.0f) done = 1.0f;
-    ms_invert(s, x, SG_FOOT_Y + 2, ms_round((float)room * done), 10);
 }
 
 static void sg_pair(MfxScreen* s, const Mfx* m)

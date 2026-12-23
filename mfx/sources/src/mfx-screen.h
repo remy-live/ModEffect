@@ -676,7 +676,7 @@ static void ms_banner(MfxScreen* s, const char* title, const char* body, const c
 {
     (void)sub;
     const int wt = sg_width(&ST_FB, title), wb = sg_width(&ST_F5, body);
-    const int w = (wt > wb ? wt : wb) + 12, x = 63 - w / 2;
+    const int w = (wt > wb ? wt : wb) + 12, x = 64 - (w + 1) / 2;
     ms_fill(s, x - 1, 15, w + 2, 32, 0);
     ms_rect(s, x, 16, w, 30, 1);
     ms_rect(s, x + 2, 18, w - 4, 26, 1);
@@ -692,10 +692,6 @@ static void ms_overlays(MfxScreen* s, const Mfx* m)
 {
     /* the looper holds the effects that follow it: say so in a corner */
     if (m->cut_active && s->zoom >= 0.999f && m->pair_state == PAIR_OFF) ms_badge(s, "CUT", 12, 0, 1);
-    if (m->scene_cur > 0 && s->zoom >= 0.999f && m->pair_state == PAIR_OFF && s->pg < 0.001f && m->sel != SLOT_TUNER) {
-        char b[4] = { 'S', (char)('0' + m->scene_cur), 0, 0 };
-        ms_badge(s, b, 117, 0, 1);
-    }
     if (m->hold_what != HOLD_NONE && m->hold_what < 8 && m->pair_state == PAIR_OFF) {
         ms_banner(s, "HOLD", HOLD_WORD[m->hold_what], NULL, m->hold_prog);
         return;
@@ -1003,6 +999,10 @@ static void ms_render(MfxScreen* s, const Mfx* m)
     s->fb = s->cur;
     s->ox = 0; s->oy = 0; s->cx0 = 0; s->cy0 = 0; s->cx1 = MS_W; s->cy1 = MS_H;
 
+    if (m->scn_open) {
+        sg_scenes(s, m);
+        return;
+    }
     if (m->pair_state != PAIR_OFF) {
         sg_pair(s, m);
         ms_overlays(s, m);
