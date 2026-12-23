@@ -1,0 +1,55 @@
+ledb 1002 0 0
+ledb 1025 0 0
+led 1025 3 -3 -3
+--- snap p_choose0 @442496
+led 1025 3 -3 -3
+--- snap p_choose1 @685568
+led 1025 3 -3 -3
+--- snap p_choose2 @928640
+led 1025 3 -3 -3
+--- snap p_choose3 @1171712
+led 1025 3 -3 -3
+--- snap p_choose4 @1414784
+led 1025 3 -3 -3
+--- snap p_choose5 @1657856
+led 1025 3 -3 -3
+--- snap p_choose6 @1900928
+led 1025 3 -3 -3
+--- snap p_choose7 @2144000
+ledb 1002 0 0
+ledb 1002 0 0
+--- snap p_nav1 @2387072
+led 1025 0 0 0
+ledb 1025 0 0
+--- snap p_live @2685312
+ledb 1002 0 0
+req 6 1.000 @56.00
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+--- snap p_live_l @2928384
+req 5 1.000 @61.06
+ledb 1025 2 -3
+ledb 1002 2 -3
+ledb 1025 2 -3
+ledb 1002 2 -3
+ledb 1025 2 -3
+ledb 1002 2 -3
+ledb 1025 2 -3
+ledb 1002 2 -3
+ledb 1025 2 -3
+ledb 1002 2 -3
+ledb 1025 2 -3
+--- snap p_live_lr @3171456
+--- snap p_hold @3185920
+req 5 0.000 @66.38
+ledb 1025 0 0
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+ledb 1002 2 -3
+--- snap p_after @3426560

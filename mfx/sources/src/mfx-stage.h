@@ -160,33 +160,50 @@ static void sg_effect(MfxScreen* s, const Mfx* m, int sl)
     sg_looper_tags(s, m, sl);
 }
 
+/* What a switch says, from the two words the plugin writes for it on the
+   text faces (a name, a state): both when they fit the cell, else the one
+   that tells more - the name for a plain ON/OFF, "1 NAME" for "PICK 1" and a
+   name, the state otherwise. */
+static void sg_face(char out[20], const char* label, const char* value, int room)
+{
+    char both[40];
+    if (!value[0]) { snprintf(out, 20, "%s", label); return; }
+    snprintf(both, sizeof both, "%s %s", label, value);
+    const int n = (int)strlen(both);
+    if (n == 0 || 6 * n - 1 <= room) { snprintf(out, 20, "%s", both); return; }
+    if (!strcmp(value, "ON") || !strcmp(value, "OFF")) { snprintf(out, 20, "%s", label); return; }
+    const int l = (int)strlen(label);
+    if (l > 0 && label[l - 1] >= '0' && label[l - 1] <= '9') {
+        snprintf(both, sizeof both, "%c %s", label[l - 1], value);
+        const int k = (int)strlen(both);
+        if (k == 0 || 6 * k - 1 <= room) { snprintf(out, 20, "%s", both); return; }
+    }
+    snprintf(out, 20, "%s", value);
+}
+
+/* The two feet of the board. Switch 1 tells where it goes next; switch 2 is
+   the effect in hand when nothing else is going on, and otherwise what the
+   plugin itself writes for it (tuner, tempo, pair, a hold under way). */
 static void sg_feet(MfxScreen* s, const Mfx* m)
 {
-    char next[20];
-    snprintf(next, sizeof next, ">%s", ms_slot_short(m, slot_step(m, m->sel, 1)));
-    if (m->tuner_on) {
-        /* the tuner plays (second screen): switch 2 says what the tuner
-           itself writes for it, name and state, lit as its LED is */
-        const Disp* d = &m->disp[D_VALIDATE];
-        char r[24];
-        snprintf(r, sizeof r, "%s%s%s", d->label, d->value[0] ? " " : "", d->value);
-        sg_bottom(s, "NAV EXIT", r, 0, d->led_colour != LV2_HMI_LED_Colour_Off);
-        return;
+    const Disp *dn = &m->disp[D_NAV], *dv = &m->disp[D_VALIDATE];
+    char left[20], right[20];
+    int lit_l = 0, lit_r, own = 0;                   /* own: switch 2 shows the effect in hand */
+    int page2 = 0;
+    if (m->tuner_on) snprintf(left, sizeof left, "NAV EXIT");
+    else if (m->pair_state == PAIR_LIVE) {
+        sg_face(left, dn->label, dn->value, 61);
+        lit_l = dn->led_colour != LV2_HMI_LED_Colour_Off;
+        page2 = 0;
+    } else {
+        if (m->tap_mode || m->amp_pick) snprintf(left, sizeof left, "NAV OK");
+        else {
+            snprintf(left, sizeof left, ">%.18s", ms_slot_short(m, slot_step(m, m->sel, 1)));
+            own = m->pair_state == PAIR_OFF && m->hold_what == HOLD_NONE;
+        }
+        page2 = m->on_page2 && !s->second && m->pair_state == PAIR_OFF;
     }
-    if (s->second && m->pair_state == PAIR_LIVE) {   /* the second screen keeps its page, the feet are the pair's */
-        sg_pair_feet(s, m);
-        return;
-    }
-    if (s->second && m->pair_state == PAIR_CHOOSE) {
-        /* AS THE B77 SHOWS IT, not understood: while a pair is being chosen the
-           second screen marks the effect in hand "1 NAME", lit. Kept for
-           identity; to be settled with Rémy (see NOTES.md). */
-        char r[20];
-        snprintf(r, sizeof r, "1 %s", ms_slot_short(m, m->sel));
-        sg_bottom(s, next, r, 0, 1);
-        return;
-    }
-    if (m->on_page2 && !s->second && !m->tap_mode) { /* the Dwarf is on its second page: there the feet are Tap and Scene */
+    if (page2) {                                     /* the Dwarf is on its second page: there the feet are Tap and Scene */
         char tap[24], scene[24];
         snprintf(tap, sizeof tap, "TAP %d", (int)(m->dl_time_target_ms + 0.5f));
         if (m->scene_cur > 0) snprintf(scene, sizeof scene, "SCENE %d>", m->scene_cur);
@@ -194,31 +211,20 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
         sg_bottom(s, tap, scene, m->tap_held, 0);
         return;
     }
-    if (m->nav_held && m->nav_hold_fired) {          /* the hold just closed the scenes: the foot is still down */
-        sg_bottom(s, "SCENES", ms_slot_short(m, m->sel), 1, slot_on(m, m->sel));
-        return;
+    if (own) {
+        snprintf(right, sizeof right, "%.19s", ms_slot_short(m, m->sel));
+        lit_r = slot_on(m, m->sel);
+    } else {
+        sg_face(right, dv->label, dv->value, 62);
+        lit_r = dv->led_colour != LV2_HMI_LED_Colour_Off;
     }
-    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed) {
-        /* switch 1 kept down: "previous" from half a second on, and the cell
-           fills until the scenes open */
-        const float held = (float)(m->now + m->block - m->nav_press_time);
-        const float from = LONG_MS * 0.001f * m->fs, to = NAV_SCENES_MS * 0.001f * m->fs;
-        if (held >= from) {
-            sg_bottom(s, "PREV", ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
-            sg_hold_fill(s, 0, (held - from) / (to - from));
-            return;
-        }
+    if (m->nav_held && !m->tuner_on && m->pair_state == PAIR_OFF && !m->nav_consumed) {
+        /* switch 1 kept down: "previous" from half a second on, the cell
+           filling until the scenes open */
+        if (m->nav_stage == 1) { sg_bottom(s, "PREV", right, 0, lit_r); sg_hold_fill(s, 0, m->nav_prog); return; }
+        if (m->nav_stage == 2) { sg_bottom(s, "SCENES", right, 1, lit_r); return; }
     }
-    if (m->tap_mode) {                               /* tapping: NAV keeps the tempo, the other foot taps it */
-        const Disp* tap = &m->disp[D_VALIDATE];
-        sg_bottom(s, "NAV OK", tap->value, 0, tap->led_colour != LV2_HMI_LED_Colour_Off);
-        return;
-    }
-    if (m->hold_what != HOLD_NONE) {                 /* a hold in progress: its bar, in the cell held */
-        sg_bottom(s, next, m->disp[D_VALIDATE].value, 0, slot_on(m, m->sel));
-        return;
-    }
-    sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
+    sg_bottom(s, left, right, lit_l, lit_r);
 }
 
 /* ---- the fine settings of an effect, one line each ----
@@ -388,21 +394,18 @@ static void sg_scenes(MfxScreen* s, const Mfx* m)
         const char* state = m->scene_cur == k + 1 ? "PLAYING" : (stored ? "" : "EMPTY");
         ru_text(&s->cv, RU_F4, 124 - ru_width(RU_F4, state), y + 2, state, !sel);
     }
-    const char* right = scene_stored(m, m->scn_row) ? "GO" : "SAVE";
-    if (m->nav_held && m->nav_hold_fired) {
-        /* the foot that opened the page is still down: it says where it brought you */
-        sg_bottom(s, "SCENES", right, 1, 0);
-    } else if (m->nav_held) {
-        /* a press in the page: NEXT, then PREV once it lasts, the cell filling
-           until the page closes */
-        const float held = (float)(m->now + m->block - m->nav_press_time);
-        const float from = LONG_MS * 0.001f * m->fs, to = NAV_SCENES_MS * 0.001f * m->fs;
-        if (held < from) sg_bottom(s, "NEXT", right, 1, 0);
-        else {
-            sg_bottom(s, "PREV", right, 0, 0);
-            sg_hold_fill(s, 0, (held - from) / (to - from));
-        }
-    } else sg_bottom(s, "NEXT", right, 0, 0);
+    /* switch 2 kept down on a scene that exists saves over it: the word
+       changes once the hold is under way, and its cell fills */
+    const int stored = scene_stored(m, m->scn_row), holding = m->scn_hold > 0.2f;
+    const char* right = (holding || !stored) ? "SAVE" : "GO";
+    if (!m->nav_held) sg_bottom(s, "NEXT", right, 0, 0);
+    else {
+        const char* left = m->nav_stage > 1 ? (m->scn_by_press ? "SCENES" : "EXIT")
+                         : m->nav_stage == 1 ? "PREV" : "NEXT";
+        sg_bottom(s, left, right, m->nav_stage != 1, 0);
+        if (m->nav_stage == 1) sg_hold_fill(s, 0, m->nav_prog);
+    }
+    if (stored && holding) sg_hold_fill(s, 1, (m->scn_hold - 0.2f) / 0.8f);
 }
 
 /* the name of a scene, being written: eight places, a dot where nothing is yet */
@@ -553,15 +556,8 @@ static void sg_pair(MfxScreen* s, const Mfx* m)
     sg_pair_half(s, m, 1, m->pair_val, on_r, live && m->pair_last == m->pair_val);
     if (live) sg_pair_feet(s, m);
     else sg_bottom(s, "NEXT", "NEXT", 0, 0);
-    /* time is read at the end of the block being played, as the gestures do */
-    const float door = AMP_LONG_MS * 0.001f * m->fs;
-    const float shown_after = HOLD_SHOWN_MS * 0.001f * m->fs;
-    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed) {
-        const float held = (float)(m->now + m->block - m->nav_press_time);
-        if (held >= shown_after) sg_hold_fill(s, 0, held / door);
-    }
-    if (m->hold_what != HOLD_NONE)
-        sg_hold_fill(s, 1, (float)(m->now + m->block - m->val_press_time) / door);
+    if (m->pair_hold_nav > 0.05f) sg_hold_fill(s, 0, m->pair_hold_nav);
+    if (m->pair_hold_val > 0.05f) sg_hold_fill(s, 1, m->pair_hold_val);
 }
 
 #endif

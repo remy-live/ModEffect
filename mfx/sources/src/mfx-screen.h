@@ -154,8 +154,7 @@ static void ms_banner(MfxScreen* s, const char* title, const char* body, const c
     ru_text_c(&s->cv, RU_FB, 64, 20, title, 1);
     ru_text_c(&s->cv, RU_F5, 64, 34, body, 1);
     if (bar >= 0.0f) {
-        ru_frame(&s->cv, 30, 46, 68, 5, 1);
-        ru_rect(&s->cv, 31, 47, (int)((bar > 1.0f ? 1.0f : bar) * 66.0f), 3, 1);
+        sg_bar(s, 30, 46, 68, 5, bar);        /* the board's own gauge: never empty */
     }
 }
 
@@ -220,12 +219,18 @@ static void ms_page(MfxScreen* s, const Mfx* m)
         ms_overlays(s, m);
         return;
     } else if (m->sel != SLOT_TUNER) {
-        if (m->back && extra_count(m) > 0) sg_back(s, m);
+        /* the pedal turns round in MS_BACK_MOVE: the side drawn is the one more than half in view */
+        if (s->pg >= 0.5f && extra_count(m) > 0) {
+            /* the back that came up under the second page's encoders shows what
+               they hold: one setting each when there are three or fewer */
+            if (m->back_enc && extra_count(m) <= 3) sg_fine_direct(s, m);
+            else sg_back(s, m);
+        }
         else sg_effect(s, m, m->sel);
         sg_feet(s, m);
         ms_overlays(s, m);
         return;
-    } else if (m->back && !m->tuner_on) {            /* behind the tuner: the board */
+    } else if (s->pg >= 0.5f && !m->tuner_on) {      /* behind the tuner: the board */
         sg_board(s, m);
         sg_feet(s, m);
         ms_overlays(s, m);

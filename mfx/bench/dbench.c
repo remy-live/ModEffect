@@ -39,11 +39,11 @@ static LV2_ControlInputPort_Change_Status rq(LV2_ControlInputPort_Change_Request
 
 static void sl(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_LED_Colour c, int on, int off) { if (hlog) { fprintf(hlog, "led %ld %d %d %d", (long)a, (int)c, on, off); if (getenv("LEDTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
 static void sb(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_LED_Colour c, int b) { if (hlog) { fprintf(hlog, "ledb %ld %d %d", (long)a, (int)c, b); if (getenv("LEDTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
-static void sla(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) fprintf(hlog, "label %ld %s\n", (long)a, t); }
-static void sva(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) fprintf(hlog, "value %ld %s\n", (long)a, t); }
-static void sun(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) fprintf(hlog, "unit %ld %s\n", (long)a, t); }
-static void si(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, float v) { if (hlog) fprintf(hlog, "ind %ld %.3f\n", (long)a, v); }
-static void sp(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_Popup_Style s, const char* t, const char* m) { if (hlog) fprintf(hlog, "popup %ld %s|%s\n", (long)a, t, m); }
+static void sla(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) { fprintf(hlog, "label %ld %s", (long)a, t); if (getenv("TEXTTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
+static void sva(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) { fprintf(hlog, "value %ld %s", (long)a, t); if (getenv("TEXTTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
+static void sun(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, const char* t) { if (hlog) { fprintf(hlog, "unit %ld %s", (long)a, t); if (getenv("TEXTTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
+static void si(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, float v) { if (hlog) { fprintf(hlog, "ind %ld %.3f", (long)a, v); if (getenv("TEXTTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
+static void sp(LV2_HMI_WidgetControl_Handle h, LV2_HMI_Addressing a, LV2_HMI_Popup_Style s, const char* t, const char* m) { if (hlog) { fprintf(hlog, "popup %ld %s|%s", (long)a, t, m); if (getenv("TEXTTIME")) fprintf(hlog, " @%.4f", ts / SR); fprintf(hlog, "\n"); } }
 static unsigned rnd = 777; static float fr(void) { rnd = rnd * 1664525u + 1013904223u; return ((rnd >> 8) & 0xFFFF) / 32768.0f - 1.0f; }
 
 #define KS 1024

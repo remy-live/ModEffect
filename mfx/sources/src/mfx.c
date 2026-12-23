@@ -634,7 +634,7 @@ static const Prst FX_PRESET[N_FX][6] = {
 #define LONG_MS        500.0f        /* NAV: past this, "previous" fires at once */
 #define VAL_LONG_MS   2000.0f        /* VALIDATE: the foot door of the pair mode */
 #define NAV_SCENES_MS 2000.0f        /* NAV held this long: the page of the scenes */
-#define HOLD_SHOWN_MS   50.0f        /* a press this short is a tap: nothing is drawn for it */
+#define SCN_IDLE_S     12.0f        /* the scenes page, left alone this long, closes */
 #define AMP_LONG_MS    800.0f        /* on the amp slot the hold has one meaning only */
 #define ANNOUNCE_FRAC  0.45f         /* the announcement starts at this share of the hold */
 #define CURWIN_S       0.50f         /* screen editions: encoder 1 moves the cursor this long after switch 1 */
@@ -1189,6 +1189,7 @@ typedef struct Mfx {
        back = the pedal turned round (page 2 on encoders 1-3, switch 1 held);
        curwin_end = until then, right after switch 1, encoder 1 is the cursor */
     bool     back;
+    bool     back_enc;               /* the back came up by itself, under an encoder of the second page: a turn of the first page's gives the front back */
     uint64_t curwin_end;                      /* unused since BUILD52 */
     /* the line of the back, per slot: the fine settings first, then the
        three chain lines (CHAIN, CYCLE, LOOPER) */
@@ -1244,8 +1245,10 @@ typedef struct Mfx {
     enum { PAIR_OFF = 0, PAIR_CHOOSE, PAIR_LIVE } pair_state;
     bool   pair_known;               /* a pair was locked once: the mode reopens on it */
     int    pair_nav, pair_val;       /* the effect under each switch */
+    int    pair_known_nav, pair_known_val;   /* the last pair locked: the mode opens on it again */
     int    pair_last;                /* the one whose switch was pressed last: the encoders follow it */
     int    pair_saved_sel;           /* where the cursor was when the mode opened */
+    float  pair_hold_nav, pair_hold_val;   /* in the pair, how far each held switch is from its door (0..1) */
 
     /* tuner (dwarf-tuner v18 core, used whole) */
     TunerCore *tuner;
@@ -1343,6 +1346,11 @@ typedef struct Mfx {
     float    lv_ch, lv_tr, lv_dl;    /* the three levels, glided */
     int      scene_cur;              /* 0 none, 1..4 the last recalled or saved */
     bool     scn_open;               /* the page of the scenes (switch 1 held two seconds) */
+    float    scn_idle;               /* seconds left before the scenes page closes by itself */
+    float    scn_hold;               /* switch 2 kept down on a scene: how far from SAVE (0..1) */
+    bool     scn_by_press;           /* the page was opened by the press still under the foot */
+    int      nav_stage;              /* switch 1 kept down: 0 next, 1 previous, 2 the scenes */
+    float    nav_prog;               /* stage 1: how far from the scenes (0..1) */
     int      scn_row;                /* the line under the bar, 0..N_SCENE-1 */
     char     scene_name[N_SCENE][SCENE_NAME_N + 1];   /* written on the pedal; kept with the pedalboard's state */
     bool     scn_edit;               /* writing the name of the line under the bar */
@@ -1353,14 +1361,17 @@ typedef struct Mfx {
     /* the Dwarf's second page: encoders 4-6, and the footswitches Tap and
        Scene. The first screen names its two feet after the page last touched. */
     bool     on_page2;
+    bool     scr2_seen;              /* the Dwarf has shown the second screen once: the pedal no longer turns round by itself */
     /* the web page of the pedal: its two feet (any change of the port is one
        short press, held here for one block) and its three encoders (40
        detents a turn; the knob is put back in the middle when it rests near
        an end, so it never runs out) */
-    uint64_t web_foot_until[2];      /* the click is a press that lasts until then */
-    bool     web_foot[2];
-    float    web_enc_at[N_ENC];      /* the knob's position already taken into account */
-    uint64_t web_enc_moved[N_ENC];   /* when the knob last moved, however little */
+    float    web_foot_last[2];       /* the page's two feet: what each port read last */
+    uint32_t web_foot_left[2];       /* a click is a press: the samples it still lasts */
+    float    web_enc_last[N_ENC];    /* the page's three knobs: what each port read last */
+    float    web_enc_acc[N_ENC];     /* the travel not yet turned into detents */
+    double   web_enc_still[N_ENC];   /* seconds since the knob last moved */
+    double   web_enc_wait[N_ENC];    /* seconds left for our own recentring to reach the port */
     bool     scn_next_held, scn_next_fired;
     uint64_t scn_next_press_t;
     uint32_t tick_smp, tick_acc;
@@ -1681,15 +1692,16 @@ static void render_displays(Mfx *m)
     /* ---- composing or playing a pair ---- */
     if (m->pair_state == PAIR_CHOOSE) {
         Disp *dn = &m->disp[D_NAV], *dv = &m->disp[D_VALIDATE];
-        snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->pair_nav));
-        snprintf(dn->value, sizeof dn->value, "NEXT");
+        /* The text faces of the firmware were left as build 57 wrote them: they
+           tell the effect in hand and "PICK 1", not the two effects being
+           walked - that is drawn on the screen alone. Kept as the B77 has it. */
+        snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->sel));
+        snprintf(dn->value, sizeof dn->value, "%s", marks);
         dn->unit[0] = 0;
-        /* while choosing, switch 1's light still tells the effect the pair was
-           opened from (as the B77 and the B32 do), not the one being walked */
-        dn->led_colour = slot_on(m, m->sel) ? slot_colour(m->sel) : (int)LV2_HMI_LED_Colour_Off;
+        dn->led_colour = (m->sel < N_FX && m->fx_on[m->sel]) ? (int)FX_COLOUR[m->sel] : (int)LV2_HMI_LED_Colour_Off;
         dn->led_blink = false; dn->led_blink_ms = 0;
-        snprintf(dv->label, sizeof dv->label, "%s", slot_name(m->pair_val));
-        snprintf(dv->value, sizeof dv->value, "NEXT");
+        snprintf(dv->label, sizeof dv->label, "PICK 1");
+        snprintf(dv->value, sizeof dv->value, "%s", slot_name(m->sel));
         dv->unit[0] = 0;
         dv->led_colour = LV2_HMI_LED_Colour_Blue;        /* blue: a choice is being made */
         dv->led_blink = true; dv->led_blink_ms = 0;      /* preset Fast: something is expected of you */
@@ -2062,7 +2074,7 @@ static void set_sel(Mfx *m, int s)
         if (m->tuner_on && s != SLOT_TUNER) tuner_close(m);
         if (m->amp_pick && s != SLOT_AMP) m->amp_pick = false;
         m->sel = s;
-        m->back = false;                      /* another effect: its front */
+        m->back = m->back_enc = false;                      /* another effect: its front */
         remap_encoders(m);
     }
 }
@@ -2282,9 +2294,12 @@ static int pair_next(const Mfx *m, int from, int other)
 static void pair_open(Mfx *m)
 {
     m->pair_saved_sel = m->sel;
-    if (m->pair_known) {
+    if (m->pair_known && m->pair_known_nav != m->pair_known_val
+        && pair_can_hold(m, m->pair_known_nav, -1) && pair_can_hold(m, m->pair_known_val, -1)) {
         m->pair_state = PAIR_LIVE;
-        m->pair_last = m->sel == m->pair_val ? m->pair_val : m->pair_nav;   /* the encoders: the effect in hand if it is one of the two */
+        m->pair_nav = m->pair_known_nav;
+        m->pair_val = m->pair_known_val;
+        m->pair_last = m->pair_nav;                /* the encoders: switch 1's effect */
     } else {
         m->pair_nav = pair_can_hold(m, m->sel, -1) ? m->sel : pair_next(m, m->sel, -1);
         m->pair_val = pair_next(m, m->pair_nav, m->pair_nav);
@@ -2297,6 +2312,8 @@ static void pair_lock(Mfx *m)
 {
     m->pair_state = PAIR_LIVE;
     m->pair_known = true;
+    m->pair_known_nav = m->pair_nav;
+    m->pair_known_val = m->pair_val;
     m->pair_last = m->pair_nav;
     m->display_dirty = true;
 }
@@ -2308,6 +2325,7 @@ static void pair_close(Mfx *m)
     if (m->pair_state == PAIR_LIVE && from_inside) set_sel(m, m->pair_last);
     else if (m->pair_state != PAIR_OFF) set_sel(m, m->pair_saved_sel);
     m->pair_state = PAIR_OFF;
+    m->pair_hold_nav = m->pair_hold_val = 0.0f;
     m->display_dirty = true;
 }
 
@@ -2540,7 +2558,7 @@ static void scene_name_keep(Mfx *m)
     memcpy(m->scene_name[m->scn_row], m->scn_draft, (size_t)n);
     m->scene_name[m->scn_row][n] = 0;
     m->scn_edit = false;
-    request_popup(m, D_VALIDATE, "SCENE", n ? m->scene_name[m->scn_row] : "NO NAME");
+    request_popup(m, D_NAV, "SCENE", n ? m->scene_name[m->scn_row] : "NO NAME");
     m->display_dirty = true;
 }
 /* an encoder turned while the scenes are on screen */
@@ -2642,7 +2660,7 @@ static void rev_apply(Mfx *m, int idx)
 static float foot_port(const Mfx *m, uint32_t first, uint32_t second)
 {
     const float a = *m->port[first], b = *m->port[second];
-    if (m->web_foot[first == P_NAV ? 0 : 1]) return 1.0f;      /* a click on the web page */
+    if (m->web_foot_left[first == P_NAV ? 0 : 1]) return 1.0f; /* a click on the web page */
     return a > b ? a : b;
 }
 
@@ -2682,26 +2700,45 @@ static void extra_turn(Mfx *m, int e, const ParamSpec *xs, int dir, int detents)
 static void encoder_turned(Mfx *m, int e, int dir, int n, int enc_fx)
 {
     const int slot = e % N_ENC;
-    const int page = (e / N_ENC) || m->back;     /* encoders 1-3 also work the back of an effect */
-    if (e < N_ENC && m->on_page2) { m->on_page2 = false; m->display_dirty = true; }   /* a hand back on the first page */
+    /* does this encoder work a list (pick a line, set it)? Those of the first
+       page do on a back that was asked for; those of the second do when the
+       effect has more fine settings than they are. Decided on what was true
+       before this detent. */
+    const int list = e < N_ENC ? (m->back && !m->back_enc)
+                               : (extra_count(m) > N_ENC && m->sel != SLOT_TUNER);
     if (m->scn_open && e < N_ENC) {            /* the scenes take the three encoders */
-        scenes_turn(m, slot, dir * n);
+        m->scn_idle = SCN_IDLE_S;
+        scenes_turn(m, slot, dir);                 /* one step a move, however fast the hand */
         return;
     }
-    if (page) {
+    if (e >= N_ENC && !list) {
+        /* three fine settings or fewer: one encoder each, no picking */
+        const int nx = extra_count(m);
+        m->on_page2 = true;
+        if (nx > 0 && m->sel != SLOT_TUNER) {
+            int idx = slot;
+            if (nx > m->back_row[m->sel]) idx += (m->back_row[m->sel] / N_ENC) * N_ENC;
+            if (nx > idx) {
+                m->back_row[m->sel] = idx;
+                m->extra_sel_of[m->sel] = idx;
+                extra_turn(m, e, extra_at(m, idx), dir, n);
+            }
+            if (!m->back && !m->scr2_seen) m->back = m->back_enc = true;   /* with no second screen, the pedal shows its back */
+        }
+        m->display_dirty = true;
+        return;
+    }
+    if (e >= N_ENC) {
+        m->on_page2 = true;
+        if (!m->back && !m->scr2_seen) m->back = m->back_enc = true;
+    } else {
+        /* a hand back on the first page: the back that came by itself goes */
+        if (m->back && m->back_enc) { m->back = m->back_enc = false; m->display_dirty = true; }
+        if (m->on_page2) { m->on_page2 = false; m->display_dirty = true; }
+    }
+    if (list) {
         /* encoder 4 picks, 5 sets, 6 takes in or out of the chain */
         const int nx = extra_count(m);
-        if (e >= N_ENC) m->on_page2 = true;
-        if (e >= N_ENC && nx > 0 && nx <= N_ENC) {
-            /* three fine settings or fewer: one encoder each, no picking */
-            if (slot < nx) {
-                m->extra_sel_of[m->sel] = slot;
-                m->back_row[m->sel] = slot;
-                extra_turn(m, e, extra_at(m, slot), dir, n);
-            }
-            m->display_dirty = true;
-            return;
-        }
         const int brow = back_row_eff(m);
         if (m->back && nx > 0 && slot == 0) {
             const int tot = nx + 3;
@@ -2752,7 +2789,7 @@ static void encoder_turned(Mfx *m, int e, int dir, int n, int enc_fx)
         m->display_dirty = true;
         return;
     }
-    const ParamSpec *s = enc_spec(m, page, slot);
+    const ParamSpec *s = enc_spec(m, 0, slot);
     uint64_t since = m->now - m->enc_last_detent[e];
     if (s->accel && since < (uint64_t)(FAST_MS * 0.001f * m->fs)) n *= FAST_MULT;
     m->enc_last_detent[e] = m->now;
@@ -2763,49 +2800,67 @@ static void encoder_turned(Mfx *m, int e, int dir, int n, int enc_fx)
     m->display_dirty = true;
 }
 
-#define WEB_CLICK_MS    60.0f      /* a click on the page: the switch down this long */
+#define WEB_CLICK_S     0.06f      /* a click on the page: the switch down this long */
 #define WEB_DETENT      0.025f     /* 40 detents for the knob's whole travel */
-#define WEB_REST_MS     400.0f     /* still for this long: it rests */
+#define WEB_REST_S      0.4        /* still for this long: it rests */
 #define WEB_NEAR_END    0.1f       /* closer than this to an end: back to the middle */
+#define WEB_WAIT_S      1.0        /* our recentring is given this long to come back by the port */
 
-/* the web page's feet: a change of the port is a short press of the switch */
-static void web_feet(Mfx *m)
+/* the web page's feet: ANY change of the port is a short press of the switch
+   (a second change during the click makes it last from there) */
+static void web_feet(Mfx *m, uint32_t nframes)
 {
     static const uint32_t PORT[2] = { P_WEB_NAV, P_WEB_VALIDATE };
+    const uint32_t click = (uint32_t)(m->fs * WEB_CLICK_S);
     for (int k = 0; k < 2; ++k) {
         const float v = *m->port[PORT[k]];
-        if (!m->first_run && v != m->last[PORT[k]] && !m->web_foot[k])
-            m->web_foot_until[k] = m->now + (uint64_t)(WEB_CLICK_MS * 0.001f * m->fs);
-        m->web_foot[k] = m->now < m->web_foot_until[k];
-        m->last[PORT[k]] = v;
+        if (v != m->web_foot_last[k]) { m->web_foot_last[k] = v; m->web_foot_left[k] = click; }
+        else m->web_foot_left[k] = nframes >= m->web_foot_left[k] ? 0 : m->web_foot_left[k] - nframes;
     }
 }
 
-/* the web page's encoders: the detents turned since last time, a few a block */
-static void web_encoders(Mfx *m, int enc_fx)
+/* The web page's encoders. The knob of the page is an absolute port; its
+   travel is counted in detents and handed to the encoder of the Dwarf it
+   stands for, by moving what that encoder "read last": the reader below then
+   sees a hand turning it, and everything an encoder does follows. A knob left
+   near an end is sent back to the middle once it rests. */
+static void web_encoders(Mfx *m, uint32_t nframes)
 {
     for (int e = 0; e < N_ENC; ++e) {
         const uint32_t p = P_WEB_ENC1 + (uint32_t)e;
         const float v = clampf(*m->port[p], 0.0f, 1.0f);
-        if (m->first_run) { m->web_enc_at[e] = v; m->last[p] = v; continue; }
-        if (v != m->last[p]) { m->web_enc_moved[e] = m->now; m->last[p] = v; }
-        if (m->pending[p]) {                                /* our own recentring is on its way to the port */
-            if (v == m->shadow[p] || m->now >= m->pending[p]) m->pending[p] = 0;
-            else continue;
+        if (m->first_run) { m->web_enc_last[e] = v; continue; }
+        if (m->web_enc_wait[e] > 0.0) {                     /* our own recentring is on its way to the port */
+            const float off = v > 0.5f ? v - 0.5f : 0.5f - v;
+            double left = 0.0;
+            if (!(off < 0.0001f)) left = m->web_enc_wait[e] - (double)nframes / (double)m->fs;
+            if (left > 0.0) { m->web_enc_wait[e] = left; continue; }
+            m->web_enc_wait[e] = 0.0;
+            m->web_enc_acc[e] = 0.0f;
+            m->web_enc_last[e] = v;
+            continue;
         }
-        const float away = v - m->web_enc_at[e];
-        int n = (int)((away < 0.0f ? -away : away) / WEB_DETENT + 0.5f);
-        if (n > 0) {
-            const int dir = away < 0.0f ? -1 : 1;
-            if (n > MAX_DETENTS) n = MAX_DETENTS;
-            encoder_turned(m, e, dir, n, enc_fx);
-            m->web_enc_at[e] += (float)(dir * n) * WEB_DETENT;
-            m->shadow[p] = v;                               /* the hand's value, not ours any more */
-        } else if ((v < WEB_NEAR_END || v > 1.0f - WEB_NEAR_END) &&
-                   m->now - m->web_enc_moved[e] > (uint64_t)(WEB_REST_MS * 0.001f * m->fs)) {
+        if (v != m->web_enc_last[e]) {
+            m->web_enc_acc[e] += v - m->web_enc_last[e];
+            m->web_enc_last[e] = v;
+            m->web_enc_still[e] = 0.0;
+        } else m->web_enc_still[e] += (double)nframes / (double)m->fs;
+        int n = (int)(m->web_enc_acc[e] / WEB_DETENT + (m->web_enc_acc[e] < 0.0f ? -0.001f : 0.001f));
+        if (n > MAX_DETENTS) n = MAX_DETENTS;
+        if (n < -MAX_DETENTS) n = -MAX_DETENTS;
+        if (n != 0) {
+            const uint32_t ep = DISP_PORT[D_ENC1 + e];
+            const float ev = clampf(*m->port[ep], 0.0f, 1.0f);
+            float was = ev - m->enc_notch[e] * (float)n;
+            if (was == ev) was = ev - (n <= 0 ? -0.0001f : 0.0001f);
+            m->web_enc_acc[e] -= (float)n * WEB_DETENT;
+            m->last[ep] = was;
+        }
+        if (m->web_enc_still[e] > WEB_REST_S && (v < WEB_NEAR_END || v > 1.0f - WEB_NEAR_END)) {
+            m->shadow[p] = v;
             push_port(m, p, 0.5f);
-            m->web_enc_at[e] = 0.5f;
-            m->last[p] = 0.5f;
+            m->web_enc_wait[e] = WEB_WAIT_S;
+            m->web_enc_acc[e] = 0.0f;
         }
     }
 }
@@ -2814,7 +2869,8 @@ static void read_controls(Mfx *m, uint32_t nframes)
 {
     float v;
 
-    web_feet(m);
+    web_feet(m, nframes);
+    web_encoders(m, nframes);
 
     /* ---- delay time: adopted only when the port CHANGES ---- */
     if (m->first_run) {
@@ -2827,7 +2883,8 @@ static void read_controls(Mfx *m, uint32_t nframes)
 
     /* ---- NAV ---- */
     v = foot_port(m, P_NAV, P_NAV2);
-    if (!m->first_run && v != m->last[P_NAV]) {
+    const bool nav_moved = !m->first_run && v != m->last[P_NAV];
+    if (nav_moved) {
         if (v > 0.5f) {                                    /* press */
             m->nav_held = true; m->nav_hold_fired = false;
             m->nav_press_time = m->now;
@@ -2838,7 +2895,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 tuner_close(m); m->nav_consumed = true;
             } else if (m->tap_mode) {
                 set_tap_mode(m, false);                     /* the back closes, NAV goes on as NAV */
-                m->back = false;
+                m->back = m->back_enc = false;
                 m->nav_press_was_tempo = has_tempo(m->sel);
             } else if (m->amp_pick) {
                 /* picking an amp: NAV validates and stays on the amp, the same
@@ -2855,6 +2912,9 @@ static void read_controls(Mfx *m, uint32_t nframes)
             m->disp[D_NAV].led_dirty = true;
         } else {                                            /* release */
             m->nav_held = false;
+            m->nav_stage = 0; m->nav_prog = 0.0f;
+            m->scn_by_press = false;
+            m->pair_hold_nav = 0.0f;
             uint64_t dur = m->now - m->nav_press_time;
             bool long_press = dur >= (uint64_t)(LONG_MS * 0.001f * m->fs);
             if (m->nav_consumed || m->nav_hold_fired) {
@@ -2866,16 +2926,18 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 m->display_dirty = true;
             } else if (dur >= (uint64_t)(NAV_LATCH_MS * 0.001f * m->fs)) {
                 set_sel(m, slot_step(m, m->sel, +1));          /* latched source: click-off steps too */
-            } else if (m->scn_edit) {
-                m->scn_edit = false;                       /* writing a name: CANCEL */
-                m->display_dirty = true;
             } else if (m->scn_open) {
-                /* in the scenes: the next line, or the one before after a long press */
-                m->scn_row = (m->scn_row + (long_press ? N_SCENE - 1 : 1)) % N_SCENE;
+                if (m->scn_edit) m->scn_edit = false;      /* writing a name: CANCEL */
+                else {
+                    /* the next line, or the one before after a long press */
+                    const int row = m->scn_row < 0 ? (long_press ? 0 : -1) : m->scn_row;
+                    m->scn_row = (row + (long_press ? -1 : 1)) & (N_SCENE - 1);
+                }
+                m->scn_idle = SCN_IDLE_S;
                 m->display_dirty = true;
             } else if (!long_press) {
                 set_sel(m, slot_step(m, m->sel, +1));      /* short: next */
-                m->back = false;
+                m->back = m->back_enc = false;
                 m->display_dirty = true;
             } else {
                 set_sel(m, slot_step(m, m->sel, -1));      /* held half a second, let go before two: previous */
@@ -2885,33 +2947,50 @@ static void read_controls(Mfx *m, uint32_t nframes)
         }
     }
     m->last[P_NAV] = v;
-    /* "previous" fires the moment the threshold is crossed, foot still down:
-       no waiting for the release (BUILD12) */
-    /* NAV kept down: past half a second it means "previous" (done at the release),
-       and at two seconds it opens the scenes instead. The cell fills meanwhile. */
-    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_OFF) {
+    /* NAV kept down: past half a second it means "previous" (done at the
+       release), and at two seconds it opens the scenes instead - or closes
+       them. The cell fills meanwhile, a twentieth at a time. */
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_OFF && (m->first_run || !nav_moved)) {
         const float held = (float)(m->now + nframes - m->nav_press_time);
-        if (held >= NAV_SCENES_MS * 0.001f * m->fs) {
+        if (m->fs + m->fs <= held) {
+            if (m->nav_stage != 2 || (int)(m->nav_prog * 20.0f)) m->display_dirty = true;
+            m->nav_stage = 2; m->nav_prog = 0.0f;
             m->nav_hold_fired = true;
-            if (m->scn_open) {                              /* the same hold closes them */
-                m->scn_open = m->scn_edit = false;
-            } else {
+            if (m->scn_open) m->scn_open = false;           /* the same hold closes them */
+            else {
+                m->scn_by_press = true;
+                m->scn_edit = false;
+                m->scn_idle = SCN_IDLE_S;
+                m->scn_row = (m->scene_cur > 0 ? m->scene_cur : 1) - 1;
                 m->scn_open = true;
-                m->scn_row = m->scene_cur > 0 ? m->scene_cur - 1 : 0;
             }
+            m->display_dirty = true;
+        } else if (m->fs * 0.5f <= held) {
+            const float prog = (held - m->fs * 0.5f) / (m->fs + m->fs - m->fs * 0.5f);
+            if (m->nav_stage != 1 || (int)(prog * 20.0f) != (int)(m->nav_prog * 20.0f)) m->display_dirty = true;
+            m->nav_stage = 1; m->nav_prog = prog;
+        } else {
+            if (m->nav_stage != 0 || (int)(m->nav_prog * 20.0f)) m->display_dirty = true;
+            m->nav_stage = 0; m->nav_prog = 0.0f;
         }
-        if (held >= LONG_MS * 0.001f * m->fs) m->display_dirty = true;
+    } else if ((nav_moved || !m->nav_held) && m->scn_open && !m->scn_edit) {
+        /* nothing asked of the scenes for a while: the page goes */
+        m->scn_idle -= (float)nframes / m->fs;
+        if (m->scn_idle <= 0.0f) { m->scn_open = false; m->display_dirty = true; }
     }
     /* the pair: switch 1 held locks the choice (either switch does), and gives
-       it back once locked */
+       it back once locked. Its cell fills while the foot stays down: the
+       screen is drawn again at each twentieth of the way. */
     if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state != PAIR_OFF) {
-        if ((float)(m->now + nframes - m->nav_press_time) >= AMP_LONG_MS * 0.001f * m->fs) {
+        const float prog = (float)(m->now + nframes - m->nav_press_time) / (AMP_LONG_MS * 0.001f * m->fs);
+        if ((int)(prog * 20.0f) != (int)(m->pair_hold_nav * 20.0f)) m->display_dirty = true;
+        if (prog >= 1.0f) {
             m->nav_hold_fired = true;
-            if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); request_popup(m, D_NAV, "PAIR", "LOCKED"); }
+            m->pair_hold_nav = 0.0f;
+            if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); request_popup(m, D_VALIDATE, "PAIR", "LOCKED"); }
             else { m->pair_state = PAIR_CHOOSE; request_popup(m, D_NAV, "PAIR", "CHOOSE"); }
             m->display_dirty = true;
-        }
-        m->display_dirty = true;                 /* the cell fills while the foot stays down */
+        } else m->pair_hold_nav = prog;
     }
     if (m->tap_mode && (m->now - m->tap_last_activity) > (uint64_t)(TAP_SAFETY_S * m->fs))
         set_tap_mode(m, false);
@@ -3045,7 +3124,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
         }
         m->last[p] = ev;
     }
-    web_encoders(m, enc_fx);
 
     /* ---- SELECT (encoder, absolute 1..N, reacts to changes only) ---- */
     v = *m->port[P_SELECT];
@@ -3071,6 +3149,40 @@ static void read_controls(Mfx *m, uint32_t nframes)
         bool rising = !m->first_run && vv > 0.5f && m->last[P_VALIDATE] <= 0.5f;
         bool falling = !m->first_run && vv <= 0.5f && m->last[P_VALIDATE] > 0.5f;
         if (rising) { m->val_press_time = m->now; m->val_fired = false; m->on_page2 = false; m->display_dirty = true; }
+        if (vv <= 0.5f || m->val_fired) m->pair_hold_val = 0.0f;
+        if (m->scn_open) {
+            /* On the scenes page switch 2 has its own grammar. Writing a name:
+               the press is OK. On a line: let go plays it (or fills it if it
+               is empty), kept down it saves over it. */
+            if (vv <= 0.5f) {
+                if (!m->scn_edit && falling && !m->val_fired) {
+                    if (m->scn_row <= N_SCENE - 1) {
+                        if (scene_stored(m, m->scn_row)) scene_load(m, m->scn_row);
+                        else scene_save(m, m->scn_row);
+                    }
+                    m->scn_open = false;
+                    m->display_dirty = true;
+                }
+                m->scn_hold = 0.0f;
+            } else if (m->val_fired) {
+                /* the press already did its work */
+            } else if (m->scn_edit) {
+                if (rising) { scene_name_keep(m); m->val_fired = true; m->display_dirty = true; }
+            } else if (!m->first_run) {
+                const float full = AMP_LONG_MS * 0.001f * m->fs;
+                const float held = (float)(m->now + nframes - m->val_press_time);
+                const float prog = held / full;
+                if ((int)(prog * 20.0f) != (int)(m->scn_hold * 20.0f)) m->display_dirty = true;
+                m->scn_hold = prog > 1.0f ? 1.0f : prog;
+                if (full <= held) {
+                    m->val_fired = true;
+                    m->scn_hold = 0.0f;
+                    if (m->scn_row <= N_SCENE - 1) scene_save(m, m->scn_row);
+                    m->scn_open = false;
+                    m->display_dirty = true;
+                }
+            }
+        } else {
         if (vv > 0.5f && !m->val_fired && !m->first_run && !m->tuner_on) {
             /* the amp's door is shorter, so the wait bar must be scaled to it
                or it vanishes at 40 % just as the door opens */
@@ -3082,12 +3194,19 @@ static void read_controls(Mfx *m, uint32_t nframes)
                    or the gesture is a trap instead of a shortcut */
                 /* BUILD55: TUNER opens ALL EFFECTS, DELAY / TREM the tap,
                    every other slot the pair (the amp included) */
+                if (m->pair_state != PAIR_OFF) {
+                    /* in the pair nothing is written on the text faces: the
+                       cell of the drawn screen fills, a twentieth at a time */
+                    const float prog = held / full;
+                    if ((int)(prog * 20.0f) != (int)(m->pair_hold_val * 20.0f)) m->display_dirty = true;
+                    m->pair_hold_val = prog > 1.0f ? 1.0f : prog;
+                } else {
                 int what = m->tap_mode                ? HOLD_TEMPO
-                         : m->pair_state != PAIR_OFF  ? HOLD_NAVMODE
                          : m->sel == SLOT_TUNER       ? (m->back ? HOLD_FRONT : HOLD_BACK)
                          : has_tempo(m->sel)          ? HOLD_TEMPO
                                                       : HOLD_PAIR;
                 set_hold(m, what, (held - ANNOUNCE_FRAC * full) / (full * (1.0f - ANNOUNCE_FRAC)));
+                }
             }
         }
 
@@ -3113,7 +3232,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 /* held: on TUNER the list of all effects; elsewhere tempo or
                    pair as in MFX (the amp is chosen on its page 2, line AMP) */
                 m->display_dirty = true;
-                if (m->pair_state == PAIR_OFF && m->sel == SLOT_TUNER) m->back = !m->back;
+                if (m->pair_state == PAIR_OFF && m->sel == SLOT_TUNER) { m->back = !m->back; m->back_enc = false; }
                 else if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); request_popup(m, D_VALIDATE, "PAIR", "LOCKED"); }
                 else if (m->pair_state == PAIR_LIVE) { pair_close(m); request_popup(m, D_VALIDATE, "MODE", "NAV"); }
                 else if (has_tempo(m->sel)) { m->back = false; set_tap_mode(m, true); m->tap_last_activity = m->now; }
@@ -3132,17 +3251,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                     slot_toggle(m, m->pair_val); m->pair_last = m->pair_val;
                     break;
                 default:
-                    if (m->scn_open) {                       /* the scenes page: the light is not this foot's to refresh */
-                        if (m->scn_edit) scene_name_keep(m);                 /* writing a name: OK */
-                        else {                                               /* a line: play it, or fill it */
-                            if (scene_stored(m, m->scn_row)) scene_load(m, m->scn_row);
-                            else scene_save(m, m->scn_row);
-                            m->scn_open = false;
-                        }
-                        m->display_dirty = true;
-                        refresh_led = false;
-                    }
-                    else if (m->sel == SLOT_TUNER) tuner_open(m);
+                    if (m->sel == SLOT_TUNER) tuner_open(m);
                     else if (m->sel == SLOT_AMP && m->amp_pick) amp_next(m);
                     else if (m->sel == SLOT_AMP) { m->amp_on = !m->amp_on; m->display_dirty = true; }
                     else if (m->sel == SLOT_REVERB) { m->rev_on = !m->rev_on; m->display_dirty = true; }
@@ -3152,6 +3261,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 m->display_dirty = true;
                 if (refresh_led) m->disp[D_VALIDATE].led_dirty = true;
             }
+        }
         }
         if (vv <= 0.5f) { m->val_fired = false; set_hold(m, HOLD_NONE, 0.0f); }
         m->last[P_VALIDATE] = vv;
@@ -3236,7 +3346,7 @@ static void read_controls(Mfx *m, uint32_t nframes)
         if (!m->first_run && gv != m->last[P_PAGE2] && !m->tuner_on && !echo) {
             if (m->pair_state != PAIR_OFF) pair_close(m);
             if (m->tap_mode) set_tap_mode(m, false);
-            m->back = !m->back;
+            { m->back = !m->back; m->back_enc = false; }
             m->display_dirty = true;
         }
         m->last[P_PAGE2] = gv;
@@ -4001,9 +4111,11 @@ screen:
             m->display_dirty = true;
         }
         m->scr.was_visible = vis;
-        if (!vis) { m->scr.msg_t = 0.0; m->scr.p2_t = 0.0; }   /* nothing stale on the next showing */
+        /* nothing stale on the next showing: each screen forgets its banner when it goes */
+        if (!ms_visible(&m->scr)) { m->scr.msg_t = 0.0; m->scr.p2_t = 0.0; }
+        if (!ms_visible(&m->scr2)) { m->scr2.msg_t = 0.0; m->scr2.p2_t = 0.0; }
         if (ms_visible(&m->scr)) ms_tick(&m->scr, m, (double)nframes / (double)fs);
-        if (ms_visible(&m->scr2)) ms_tick(&m->scr2, m, (double)nframes / (double)fs);
+        if (ms_visible(&m->scr2)) { m->scr2_seen = true; ms_tick(&m->scr2, m, (double)nframes / (double)fs); }
     }
     /* --- the same screen on the web page: fast while the page beats --- */
     {
@@ -4071,8 +4183,9 @@ screen:
     after_popup: ;
     }
     *m->port[P_DL_TIME_OUT] = m->dl_time_target_ms;
+    mc_feedback(m);                             /* its clock is the start of the block, as the B77's */
+    *m->port[P_MC_DIAG] = (float)m->mc6.sent;   /* counted in the block that sent */
     m->now += nframes;
-    mc_feedback(m);
 
     m->cpu_nframes = nframes;
     { bool show = *m->port[P_CPU_SHOW] > 0.5f;

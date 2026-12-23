@@ -4,6 +4,11 @@ import sys, pickle, struct, re
 ref = pickle.load(open('/home/claude/dw/mfx-screen.lv2/mfx-screen.so.funcs.pkl', 'rb'))
 f = ref[sys.argv[1]]; a = int(sys.argv[2]) if len(sys.argv) > 2 else 0; b = int(sys.argv[3]) if len(sys.argv) > 3 else len(f)
 base = f[0][0]; pend = {}
+BIN = open('/home/claude/dw/mfx-screen.lv2/mfx-screen.so', 'rb').read(); page = {}
+def cstr(v):
+    if not (0x3a2b0 <= v < 0x3dff0): return None
+    e = BIN.index(b'\0', v); t = BIN[v:e]
+    return t.decode('latin1') if 1 <= len(t) <= 40 and all(32 <= c < 127 for c in t) else None
 for k, (ad, mn, op) in enumerate(f):
     note = ''
     m = re.match(r'(w\d+), #(0x[0-9a-f]+)$', op)
@@ -12,6 +17,12 @@ for k, (ad, mn, op) in enumerate(f):
     if mn == 'movk' and m:
         v = (pend.get(m.group(1), 0) & 0xFFFF) | (int(m.group(2), 16) << 16); pend[m.group(1)] = v
         note = '   ; %.7g' % struct.unpack('<f', struct.pack('<I', v))[0]
+    m = re.match(r'(x\d+), ([0-9a-f]+) ', op)
+    if mn == 'adrp' and m: page[m.group(1)] = int(m.group(2), 16)
+    m = re.match(r'(x\d+), (x\d+), #(0x[0-9a-f]+)$', op)
+    if mn == 'add' and m and m.group(2) in page:
+        t = cstr(page[m.group(2)] + int(m.group(3), 16))
+        if t: note = '   ; "%s"' % t
     if mn in ('b', 'bl', 'cbz', 'cbnz', 'tbz', 'tbnz') or mn.startswith('b.'):
         t = op.split(',')[-1].split()[0]
         try:

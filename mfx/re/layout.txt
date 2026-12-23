@@ -1,0 +1,118 @@
+call_weak_fn                    20   3120 ->   350c (+1004)
+f_exp                          224   3210 ->   3720 (+1296)
+p_step                         296   32f0 ->   3800 (+1296)
+hmi_unaddressed                384   3420 -> ?
+ms_px                          120   35a0 -> ?
+pair_close                     144   3620 -> ?
+connect_port                    36   36b0 -> ?
+oe_reset                       204   36d4 ->   3b90 (+1212)
+sp_begin_search                660   37a0 -> ?
+ms_flush                      2076   3a34 -> ?
+mfx_restore                   1204   4250 -> ?
+send_display                   852   4704 -> ?
+widget_hidden                   36   4a60 -> ?
+widget_shown                   244   4a84 -> ?
+p_format                       700   4b80 ->   5720 (+2976)
+request_popup                  260   4e40 -> ?
+tempo_popup                    172   4f44 -> ?
+sp_consider                   1916   4ff0 -> ?
+sp_step_search                 964   5770 -> ?
+activate                       212   5b34 -> ?
+slot_visible                   104   5c10 -> ?
+push_port                      160   5c80 -> ?
+tun_set_label                   76   5d20 -> ?
+tun_set_value                   76   5d70 -> ?
+tun_set_led                     56   5dc0 -> ?
+mfx_save                       416   5e00 -> ?
+extension_data                 144   5fa0 -> ?
+ms_cat.constprop.1             156   6030 -> ?
+ms_cat.constprop.3             156   60d0 -> ?
+sp_reset.part.0                316   6170 ->   72c0 (+4432)
+ms_text.part.0.constprop.0.isra.0  1036   62b0 -> ?
+ms_ctext.constprop.0            84   66c0 -> ?
+ms_ctext.constprop.1           788   6714 -> ?
+bq_lpf                         660   6a30 ->   7400 (+2512)
+cleanup                        152   6cc4 -> ?
+ms_disc.constprop.0            220   6d60 -> ?
+ms_disc.constprop.1            220   6e40 -> ?
+hmi_addressed                  236   6f20 -> ?
+ms_fill.constprop.1            168   7010 -> ?
+ms_pat.part.0                 1496   70c0 -> ?
+ms_line.constprop.0            484   76a0 -> ?
+ms_line                        640   7884 -> ?
+ms_rect.part.0.constprop.0     592   7b04 -> ?
+ms_banner                     2700   7d54 -> ?
+ms_knobs_of                    804   87e0 -> ?
+ms_knobs_of_slot               900   8b04 -> ?
+ms_rect.part.0                1204   8e90 -> ?
+render_cpu                    1000   9344 -> ?
+bq_peak                        924   9730 ->   9ff0 (+2240)
+amp_voice_set                 1528   9ad0 -> ?
+amp_cab                        296   a0d0 ->   a990 (+2240)
+rv_run                        1600   a200 -> ?
+ms_rrect.constprop.0          1100   a840 -> ?
+ms_rrect.constprop.1          1596   ac90 -> ?
+ms_circle.constprop.0         1020   b2d0 -> ?
+ms_speakers                    748   b6d0 -> ?
+apply_menu                     292   b9c0 -> ?
+sat_update                    1100   bae4 -> ?
+sat_init                      1496   bf30 -> ?
+amp_run                       2080   c510 -> ?
+sat_run                       2948   cd30 -> ?
+ms_badge.constprop.0           368   d8b4 -> ?
+oe_control                    2552   da24 -> ?
+ms_amp_knobs.constprop.0      2096   e420 -> ?
+ms_curve.constprop.1          4512   ec50 -> ?
+ms_curve.constprop.0          4488   fdf0 -> ?
+ms_curve                      4360  10f80 -> ?
+chain_set                      468  12090 -> ?
+oe_sample.isra.0              7696  12264 -> ?
+ms_icon                       3512  14074 -> ?
+render_cfg                    3604  14e30 -> ?
+render_displays               8388  15c44 -> ?
+instantiate                   8300  17d10 -> ?
+ms_overlays                   1972  19d80 -> ?
+scene_load                    1000  1a534 -> ?
+read_controls                24040  1a920 -> ?
+ms_page2                     12032  20710 -> ?
+ms_footer                     2580  23610 -> ?
+ms_draw_amp.constprop.0      12216  24024 -> ?
+ms_body_of                    5188  26fe0 -> ?
+ms_render.constprop.0        13600  28424 -> ?
+run                          23080  2b944 -> ?
+lv2_descriptor                  24  31370 -> ?
+t_sincos                       368  31390 ->  2e260 (-12592)
+prefer_shorter                 664  31500 ->  2e3d0 (-12592)
+build_needle_label             592  317a0 ->  2e670 (-12592)
+push_surface                   400  319f0 ->  2e8c0 (-12592)
+build_tuner_label              596  31b80 ->  2ea50 (-12592)
+gesture_short                  276  31dd4 ->  2eca4 (-12592)
+tuner_new                     1168  31ef0 ->  2edc0 (-12592)
+tuner_free                       4  32380 ->   3518 (-192104)
+tuner_set_ui                   152  32384 ->  2f254 (-12592)
+tuner_activate                 256  32420 ->  2f2f0 (-12592)
+tuner_run                    13628  32520 -> ?
+tuner_last_label                28  35a60 ->  328e0 (-12672)
+tuner_last_value                28  35a80 ->  32900 (-12672)
+tuner_source                    20  35aa0 ->  32920 (-12672)
+tuner_selection                 36  35ab4 ->  32934 (-12672)
+tuner_is_muted                  20  35ae0 ->  32960 (-12672)
+tuner_latching                  20  35af4 ->  32974 (-12672)
+tuner_note_midi                 72  35b10 ->  32990 (-12672)
+tuner_mode_is_auto              20  35b60 ->  329e0 (-12672)
+tuner_target_index              20  35b74 ->  329f4 (-12672)
+tuner_last_freq                 16  35b90 ->  32a10 (-12672)
+tuner_label_writes              20  35ba0 ->  32a20 (-12672)
+tuner_view                     252  35bb4 ->  32a34 (-12672)
+glyph.constprop.2              952  35cb0 ->  32c20 (-12432)
+text.constprop.2              1352  36070 ->  32fe0 (-12432)
+glyph.constprop.0             1028  365c0 ->  33b40 (-10880)
+needle                        1016  369c4 ->  33f44 (-10880)
+frame.constprop.0              288  36dc0 ->  34410 (-10672)
+band_banner                    524  36ee0 ->  35650 (-6288)
+tsc_render                    6204  370f0 -> ?
+tsc_init                        64  38930 ->  37420 (-5392)
+tsc_visible                     32  38970 ->  37460 (-5392)
+tsc_tick                      2284  38990 ->  37480 (-5392)
+tsc_shown                      152  39280 ->  37d70 (-5392)
+tsc_hidden                      24  39320 ->   71b0 (-205168)
