@@ -675,9 +675,11 @@ static void ms_body_pair(MfxScreen* s, const Mfx* m)
 static void ms_banner(MfxScreen* s, const char* title, const char* body, const char* sub, float bar)
 {
     (void)sub;
-    ms_fill(s, 45, 15, 37, 32, 0);
-    ms_rect(s, 46, 16, 35, 30, 1);
-    ms_rect(s, 48, 18, 31, 26, 1);
+    const int wt = sg_width(&ST_FB, title), wb = sg_width(&ST_F5, body);
+    const int w = (wt > wb ? wt : wb) + 12, x = 63 - w / 2;
+    ms_fill(s, x - 1, 15, w + 2, 32, 0);
+    ms_rect(s, x, 16, w, 30, 1);
+    ms_rect(s, x + 2, 18, w - 4, 26, 1);
     sg_text_c(s, &ST_FB, 64, 20, title, 1);
     sg_text_c(s, &ST_F5, 64, 34, body, 1);
     if (bar >= 0.0f) {
@@ -1002,8 +1004,10 @@ static void ms_render(MfxScreen* s, const Mfx* m)
     s->fb = s->cur;
     s->ox = 0; s->oy = 0; s->cx0 = 0; s->cy0 = 0; s->cx1 = MS_W; s->cy1 = MS_H;
 
-    if (m->pair_state == PAIR_LIVE) {
-        ms_body_pair(s, m);
+    if (m->pair_state != PAIR_OFF) {
+        sg_pair(s, m);
+        ms_overlays(s, m);
+        return;
     } else if (m->sel != SLOT_TUNER) {
         sg_effect(s, m, m->sel);
         ms_overlays(s, m);

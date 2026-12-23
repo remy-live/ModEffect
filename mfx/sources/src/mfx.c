@@ -1232,8 +1232,10 @@ typedef struct Mfx {
     /* menus */
     int    menu_shown[N_FX];         /* what each menu port currently reads */
 
-    /* two-effect mode: PAIR_PICK1/2 compose it, PAIR_LIVE plays it */
-    enum { PAIR_OFF = 0, PAIR_PICK1, PAIR_PICK2, PAIR_LIVE } pair_state;
+    /* two effects, one under each switch. CHOOSE: each switch walks its own side
+       through the effects; LIVE (locked): each switch plays its effect. */
+    enum { PAIR_OFF = 0, PAIR_CHOOSE, PAIR_LIVE } pair_state;
+    bool   pair_known;               /* a pair was locked once: the mode reopens on it */
     int    pair_nav, pair_val;       /* the effect under each switch */
     int    pair_last;                /* the one whose switch was pressed last: the encoders follow it */
     int    pair_saved_sel;           /* where the cursor was when the mode opened */
@@ -1646,17 +1648,17 @@ static void render_displays(Mfx *m)
     }
 
     /* ---- composing or playing a pair ---- */
-    if (m->pair_state == PAIR_PICK1 || m->pair_state == PAIR_PICK2) {
+    if (m->pair_state == PAIR_CHOOSE) {
         Disp *dn = &m->disp[D_NAV], *dv = &m->disp[D_VALIDATE];
-        snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->sel));
-        snprintf(dn->value, sizeof dn->value, "%s", marks);
+        snprintf(dn->label, sizeof dn->label, "%s", slot_name(m->pair_nav));
+        snprintf(dn->value, sizeof dn->value, "NEXT");
         dn->unit[0] = 0;
-        dn->led_colour = m->sel < N_FX && (m->sel < N_FX && m->fx_on[m->sel]) ? (int)FX_COLOUR[m->sel] : (int)LV2_HMI_LED_Colour_Off;
+        dn->led_colour = LV2_HMI_LED_Colour_Off;
         dn->led_blink = false; dn->led_blink_ms = 0;
-        snprintf(dv->label, sizeof dv->label, m->pair_state == PAIR_PICK1 ? "PICK 1" : "PICK 2");
-        snprintf(dv->value, sizeof dv->value, "%s", slot_name(m->sel));
+        snprintf(dv->label, sizeof dv->label, "%s", slot_name(m->pair_val));
+        snprintf(dv->value, sizeof dv->value, "NEXT");
         dv->unit[0] = 0;
-        dv->led_colour = m->sel < N_FX ? (int)FX_COLOUR[m->sel] : (int)TUNER_COLOUR;
+        dv->led_colour = LV2_HMI_LED_Colour_Blue;        /* blue: a choice is being made */
         dv->led_blink = true; dv->led_blink_ms = 0;      /* preset Fast: something is expected of you */
     } else if (m->pair_state == PAIR_LIVE) {
         Disp *dn = &m->disp[D_NAV], *dv = &m->disp[D_VALIDATE];
@@ -2221,18 +2223,47 @@ static void tuner_close(Mfx *m)
 
 /* --------------------------------------------------- two-effect mode */
 
+/* what a side of the pair may hold: an effect or the reverb, shown, and not
+   the one the other side already has (the amp and the tuner are not pedals
+   you stamp on in a song) */
+static bool pair_can_hold(const Mfx *m, int s, int other)
+{
+    return (s < N_FX || s == SLOT_REVERB) && s != other && slot_visible(m, s);
+}
+static int pair_next(const Mfx *m, int from, int other)
+{
+    int s = from;
+    for (int k = 0; k <= N_FX + 2; ++k) {
+        s = slot_step(m, s, +1);
+        if (pair_can_hold(m, s, other)) return s;
+    }
+    return from;
+}
+/* The mode opens on the last pair locked. The first time there is none: it
+   opens on the choice, with the effect shown and the one after it. */
 static void pair_open(Mfx *m)
 {
-    m->pair_state = PAIR_PICK1;
     m->pair_saved_sel = m->sel;
-    if (m->sel == SLOT_TUNER) set_sel(m, 0);
+    if (m->pair_known) {
+        m->pair_state = PAIR_LIVE;
+    } else {
+        m->pair_nav = pair_can_hold(m, m->sel, -1) ? m->sel : pair_next(m, m->sel, -1);
+        m->pair_val = pair_next(m, m->pair_nav, m->pair_nav);
+        m->pair_last = m->pair_nav;
+        m->pair_state = PAIR_CHOOSE;
+    }
+    m->display_dirty = true;
+}
+static void pair_lock(Mfx *m)
+{
+    m->pair_state = PAIR_LIVE;
+    m->pair_known = true;
+    m->pair_last = m->pair_nav;
     m->display_dirty = true;
 }
 static void pair_close(Mfx *m)
 {
-    /* whatever the step, the same click returns to navigation; a half-made
-       pair simply changes nothing */
-    if (m->pair_state == PAIR_LIVE) set_sel(m, m->pair_val);
+    if (m->pair_state == PAIR_LIVE) set_sel(m, m->pair_last);
     else if (m->pair_state != PAIR_OFF) set_sel(m, m->pair_saved_sel);
     m->pair_state = PAIR_OFF;
     m->display_dirty = true;
@@ -2541,8 +2572,6 @@ static void read_controls(Mfx *m, uint32_t nframes)
                 request_popup(m, D_NAV, "AMP", amp_foot_name(m->amp_cur));
                 m->nav_consumed = true;
                 m->display_dirty = true;
-            } else if (m->pair_state == PAIR_LIVE) {
-                slot_toggle(m, m->pair_nav); m->pair_last = m->pair_nav; m->nav_consumed = true;
             } else {
                 /* nothing is decided at the press any more: the release
                    tells next from previous (BUILD11) */
@@ -2555,6 +2584,11 @@ static void read_controls(Mfx *m, uint32_t nframes)
             bool long_press = dur >= (uint64_t)(LONG_MS * 0.001f * m->fs);
             if (m->nav_consumed || m->nav_hold_fired) {
                 /* the press already did its work while held */
+            } else if (m->pair_state == PAIR_LIVE) {
+                slot_toggle(m, m->pair_nav); m->pair_last = m->pair_nav;
+            } else if (m->pair_state == PAIR_CHOOSE) {
+                m->pair_nav = pair_next(m, m->pair_nav, m->pair_val);
+                m->display_dirty = true;
             } else if (dur >= (uint64_t)(NAV_LATCH_MS * 0.001f * m->fs)) {
                 set_sel(m, slot_step(m, m->sel, +1));          /* latched source: click-off steps too */
             } else if (!long_press) {
@@ -2576,6 +2610,15 @@ static void read_controls(Mfx *m, uint32_t nframes)
         if (held >= full) {
             m->nav_hold_fired = true;
             set_sel(m, slot_step(m, m->sel, -1));     /* held: previous (all editions) */
+        }
+    }
+    /* a locked pair: holding switch 1 gives the choice back */
+    if (m->nav_held && !m->nav_hold_fired && !m->nav_consumed && m->pair_state == PAIR_LIVE) {
+        if ((float)(m->now + nframes - m->nav_press_time) >= AMP_LONG_MS * 0.001f * m->fs) {
+            m->nav_hold_fired = true;
+            m->pair_state = PAIR_CHOOSE;
+            request_popup(m, D_NAV, "PAIR", "CHOOSE");
+            m->display_dirty = true;
         }
     }
     if (m->tap_mode && (m->now - m->tap_last_activity) > (uint64_t)(TAP_SAFETY_S * m->fs))
@@ -2905,9 +2948,14 @@ static void read_controls(Mfx *m, uint32_t nframes)
                    pair as in MFX (the amp is chosen on its page 2, line AMP) */
                 m->display_dirty = true;
                 if (m->pair_state == PAIR_OFF && m->sel == SLOT_TUNER) m->back = !m->back;
-                else if (m->pair_state != PAIR_OFF) { pair_close(m); request_popup(m, D_VALIDATE, "MODE", "NAV"); }
+                else if (m->pair_state == PAIR_CHOOSE) { pair_lock(m); request_popup(m, D_VALIDATE, "PAIR", "LOCKED"); }
+                else if (m->pair_state == PAIR_LIVE) { pair_close(m); request_popup(m, D_VALIDATE, "MODE", "NAV"); }
                 else if (has_tempo(m->sel)) { m->back = false; set_tap_mode(m, true); m->tap_last_activity = m->now; }
-                else { m->back = false; pair_open(m); request_popup(m, D_VALIDATE, "MODE", "PAIR"); }
+                else {
+                    m->back = false; pair_open(m);
+                    if (m->pair_state == PAIR_CHOOSE) request_popup(m, D_VALIDATE, "MODE", "PAIR");
+                    else request_popup(m, D_VALIDATE, "PAIR", "LOCKED");
+                }
                 if (0)
 #endif
                 if (m->sel == SLOT_AMP && m->pair_state == PAIR_OFF) {
@@ -2920,14 +2968,8 @@ static void read_controls(Mfx *m, uint32_t nframes)
             }
             if (falling && !m->val_fired) {                  /* the short action */
                 switch (m->pair_state) {
-                case PAIR_PICK1:
-                    if (m->sel == SLOT_TUNER) request_popup(m, D_VALIDATE, "PAIR", "NOT HERE");
-                    else { m->pair_nav = m->sel; m->pair_state = PAIR_PICK2; }
-                    break;
-                case PAIR_PICK2:
-                    if (m->sel == SLOT_TUNER)          request_popup(m, D_VALIDATE, "PAIR", "NOT HERE");
-                    else if (m->sel == m->pair_nav)    request_popup(m, D_VALIDATE, "PAIR", "TAKEN");
-                    else { m->pair_val = m->sel; m->pair_last = m->sel; m->pair_state = PAIR_LIVE; }
+                case PAIR_CHOOSE:                            /* this side: the next effect */
+                    m->pair_val = pair_next(m, m->pair_val, m->pair_nav);
                     break;
                 case PAIR_LIVE:
                     slot_toggle(m, m->pair_val); m->pair_last = m->pair_val;

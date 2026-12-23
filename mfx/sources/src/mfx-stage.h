@@ -135,4 +135,73 @@ static void sg_feet(MfxScreen* s, const Mfx* m)
     sg_bottom(s, next, ms_slot_short(m, m->sel), 0, slot_on(m, m->sel));
 }
 
+/* ---- the pair: two effects, one under each switch ---- */
+#include "mfx-icons.h"
+
+static int sg_icon_of(int sl)
+{
+    switch (sl) {
+    case FX_DRIVE:    return ICON_DRIVE;
+    case FX_FUZZ:     return ICON_FUZZ;
+    case FX_CHORUS:   return ICON_CHORUS;
+    case FX_DELAY:    return ICON_DELAY;
+    case FX_SOLO:     return ICON_SOLO;
+    case FX_TREM:     return ICON_TREM;
+    case FX_OCTAVE:   return ICON_OCTAVE;
+    case SLOT_REVERB: return ICON_REVERB;
+    }
+    return -1;
+}
+
+static void sg_icon(MfxScreen* s, int icon, int x, int y, int ink)
+{
+    if (icon < 0 || icon >= ICON_N) return;
+    const uint8_t* b = MFX_ICON[icon];
+    for (int r = 0; r < ICON_H; ++r)
+        for (int c = 0; c < ICON_W; ++c)
+            if (b[r * ICON_STRIDE + (c >> 3)] & (0x80 >> (c & 7))) ms_px(s, x + c, y + r, ink);
+}
+
+#define SG_HALF_W   64
+#define SG_BODY_Y   10
+#define SG_BODY_H   42
+
+/* one half: its drawing and its name; white on black while the effect plays,
+   the name underlined on the side the encoders follow */
+static void sg_pair_half(MfxScreen* s, const Mfx* m, int right, int sl, int lit, int followed)
+{
+    const int x0 = right ? SG_HALF_W : 0;
+    const int cx = right ? 96 : 31;
+    if (lit) ms_fill(s, x0, SG_BODY_Y, SG_HALF_W, SG_BODY_H, 1);
+    sg_icon(s, sg_icon_of(sl), right ? 76 : 11, SG_BODY_Y, !lit);
+    sg_text_c(s, &ST_F5, cx, 42, ms_slot_short(m, sl), !lit);
+    if (followed) ms_hl(s, cx - 15, 50, 31, !lit);
+}
+
+static void sg_pair(MfxScreen* s, const Mfx* m)
+{
+    const int live = m->pair_state == PAIR_LIVE;
+    const int on_l = live && slot_on(m, m->pair_nav), on_r = live && slot_on(m, m->pair_val);
+    ms_vl(s, SG_HALF_W, SG_BODY_Y, SG_BODY_H, 1);
+    sg_pair_half(s, m, 0, m->pair_nav, on_l, live && m->pair_last == m->pair_nav);
+    sg_pair_half(s, m, 1, m->pair_val, on_r, live && m->pair_last == m->pair_val);
+    if (live) {
+        /* the encoders are those of the effect last stamped on */
+        Knobs3 k;
+        char l[20], r[20];
+        ms_knobs_of_slot(m, m->pair_last, &k);
+        const char* const name[3] = { k.lab[0], k.lab[1], k.lab[2] };
+        static const int none[3] = { 0, 0, 0 };
+        sg_top(s, name, none);
+        snprintf(l, sizeof l, "%s %s", ms_slot_short(m, m->pair_nav), on_l ? "ON" : "OFF");
+        snprintf(r, sizeof r, "%s %s", ms_slot_short(m, m->pair_val), on_r ? "ON" : "OFF");
+        sg_bottom(s, l, r, on_l, on_r);
+    } else {
+        static const char* const name[3] = { "PAIR", "CHOOSE", "HOLD:LOCK" };
+        static const int lit[3] = { 1, 0, 0 };
+        sg_top(s, name, lit);
+        sg_bottom(s, "NEXT", "NEXT", 0, 0);
+    }
+}
+
 #endif
