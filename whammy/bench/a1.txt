@@ -1,0 +1,109 @@
+addr wham_hi
+addr wham_lo
+addr wham_uni
+addr step_target
+addr sel_hi
+addr sel_lo
+addr wham_hi2
+addr wham_hi3
+addr wham_lo2
+addr wham_lo3
+addr target
+addr progress
+addr rise_ms
+addr fall_ms
+addr time_ms
+run 1
+tone 196 0.3
+run 0.5
+set wham_hi 1
+run 0.6
+set wham_hi 0
+run 0.7
+set wham_lo 1
+run 0.6
+set wham_lo 0
+run 0.7
+set wham_uni 1
+run 0.6
+set wham_uni 0
+run 0.7
+set step_target 1
+run 0.08
+set step_target 0
+run 0.3
+set wham_uni 1
+run 0.5
+set wham_uni 0
+run 0.6
+set sel_hi 1
+run 0.08
+set sel_hi 0
+run 0.3
+set sel_lo 1
+run 0.08
+set sel_lo 0
+run 0.3
+set target 1
+run 0.3
+set target 0
+run 0.3
+set rise_ms 50
+set fall_ms 900
+run 0.2
+set wham_hi2 1
+run 0.4
+set wham_hi2 0
+run 1.2
+set time_ms 120
+run 0.2
+set wham_lo3 1
+run 0.4
+set wham_hi3 1
+run 0.4
+set wham_lo3 0
+run 0.3
+set wham_hi3 0
+run 0.5
+set range 1
+set range_lo 1
+set rise_lo_ms 700
+run 0.2
+set wham_hi 1
+run 0.5
+set wham_hi 0
+run 0.5
+set wham_lo 1
+run 0.9
+set wham_lo 0
+run 0.6
+set dry 40
+run 0.2
+set wham_hi 1
+run 0.5
+set wham_hi 0
+run 0.5
+set dry 0
+set engine 1
+run 0.3
+set wham_hi 1
+run 0.6
+set wham_hi 0
+run 0.6
+set wham_lo 1
+run 0.9
+set wham_lo 0
+run 0.8
+tone 82.4 0.5
+set range 0
+run 0.2
+set wham_hi 1
+run 0.6
+set wham_hi 0
+run 0.6
+set engine 0
+run 0.3
+set wham_hi 1
+run 0.6
+set wham_hi 0
+run 0.6

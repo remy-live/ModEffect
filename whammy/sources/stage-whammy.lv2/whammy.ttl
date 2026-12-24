@@ -1,0 +1,341 @@
+@prefix doap: <http://usefulinc.com/ns/doap#> .
+@prefix lv2:  <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:  <http://moddevices.com/ns/mod#> .
+@prefix hmi:  <http://moddevices.com/ns/hmi#> .
+@prefix pg:   <http://lv2plug.in/ns/ext/port-groups#> .
+@prefix rdf:  <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
+
+# Port groups. Measured on this machine: the generic settings panel does
+# group and sort by them, with a coloured band per group - even when the
+# indices are interleaved, which ours are. Two measured rules apply:
+# group EVERY control input or none at all, and the order BETWEEN groups
+# is neither the declaration order nor the index order. Hence the
+# numbered names, which come out right whichever rule the host uses.
+
+<http://moddevices.com/plugins/remy/stage-whammy#grp_high>
+    a pg:InputGroup ; lv2:name "1 High" ; lv2:symbol "grp_high" .
+<http://moddevices.com/plugins/remy/stage-whammy#grp_low>
+    a pg:InputGroup ; lv2:name "2 Low" ; lv2:symbol "grp_low" .
+<http://moddevices.com/plugins/remy/stage-whammy#grp_uni>
+    a pg:InputGroup ; lv2:name "3 Universal" ; lv2:symbol "grp_uni" .
+<http://moddevices.com/plugins/remy/stage-whammy#grp_gen>
+    a pg:InputGroup ; lv2:name "4 General" ; lv2:symbol "grp_gen" .
+<http://moddevices.com/plugins/remy/stage-whammy#grp_scr>
+    a pg:InputGroup ; lv2:name "5 Screen" ; lv2:symbol "grp_scr" .
+
+<http://moddevices.com/plugins/remy/stage-whammy>
+    a lv2:Plugin , lv2:PitchPlugin ;
+    doap:name "Stage Whammy" ;
+    doap:license "ISC" ;
+    mod:brand "Remy" ;
+    mod:label "Stage Whammy" ;
+    lv2:minorVersion 18 ;
+    lv2:microVersion 3 ;
+    lv2:optionalFeature lv2:hardRTCapable , hmi:WidgetControl ,
+        <http://kx.studio/ns/lv2ext/control-input-port-change-request> , ahw:WidgetDraw ;
+    lv2:extensionData hmi:PluginNotification , ahw:WidgetNotification ;
+    # BUILD14: the full screen. Put it on a page of its own, with Wham Low on
+    # the left foot, Wham High on the right foot and Screen Side, Screen Go,
+    # Screen Back on the three encoders.
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "whammy" ;
+        lv2:name "Stage Whammy" ;
+        ahw:fullscreen true ;
+        ahw:suggestedPorts ( "wham_lo" "wham_hi" ) ;
+        ahw:minWidth 128 ; ahw:minHeight 64 ;
+        ahw:naturalWidth 128 ; ahw:naturalHeight 64 ;
+        ahw:pixelFormat ahw:Mono1
+    ] ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ; lv2:symbol "in" ; lv2:name "In" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ; lv2:symbol "out" ; lv2:name "Out" ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 2 ; lv2:symbol "wham_hi" ; lv2:name "Wham High" ;
+        lv2:shortName "WHAM HI" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_high> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Hold to bend up. Momentary: press and hold." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 3 ; lv2:symbol "wham_lo" ; lv2:name "Wham Low" ;
+        lv2:shortName "WHAM LO" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_low> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Hold to bend down. Momentary: press and hold." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 4 ; lv2:symbol "wham_uni" ; lv2:name "Wham Universal" ;
+        lv2:shortName "WHAM U" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_uni> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Bends in the armed direction." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 5 ; lv2:symbol "step_target" ; lv2:name "Step Target" ;
+        lv2:shortName "STEP" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_uni> ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Any change flips the armed direction." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ; lv2:symbol "target" ; lv2:name "Target" ;
+        lv2:shortName "TARGET" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_uni> ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:scalePoint [ rdfs:label "High" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Low"  ; rdf:value 1 ] ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ; lv2:symbol "progress" ; lv2:name "Progress" ;
+        lv2:shortName "WHAMMY" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_gen> ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Assign to an encoder to get the bend bar on the device screen." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 8 ; lv2:symbol "rise_ms" ; lv2:name "Rise High" ;
+        lv2:shortName "RISE HI" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_high> ;
+        units:unit units:ms ;
+        lv2:default 300 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 9 ; lv2:symbol "fall_ms" ; lv2:name "Fall High" ;
+        lv2:shortName "FALL HI" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_high> ;
+        units:unit units:ms ;
+        lv2:default 300 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 10 ; lv2:symbol "time_ms" ; lv2:name "Time Both" ;
+        lv2:shortName "TIME" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_gen> ;
+        units:unit units:ms ;
+        lv2:default 300 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+        rdfs:comment "Sets all four times at once. The last knob you touch wins." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 11 ; lv2:symbol "dry" ; lv2:name "Dry" ;
+        lv2:shortName "DRY" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_gen> ;
+        units:unit units:pc ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 100 ;
+        rdfs:comment "Natural sound blended in while the bend is engaged." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 12 ; lv2:symbol "sel_hi" ; lv2:name "Select High" ;
+        lv2:shortName "SEL HI" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_uni> ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Arms the high direction without bending." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 13 ; lv2:symbol "sel_lo" ; lv2:name "Select Low" ;
+        lv2:shortName "SEL LO" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_uni> ;
+        lv2:portProperty lv2:toggled ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Arms the low direction without bending." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 14 ; lv2:symbol "wham_hi2" ; lv2:name "Wham High 2" ;
+        lv2:shortName "WHAM H2" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_high> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Same bend as Wham High, for another page." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 15 ; lv2:symbol "wham_hi3" ; lv2:name "Wham High 3" ;
+        lv2:shortName "WHAM H3" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_high> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Same bend as Wham High, for another page." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 16 ; lv2:symbol "wham_lo2" ; lv2:name "Wham Low 2" ;
+        lv2:shortName "WHAM L2" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_low> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Same bend as Wham Low, for another page." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 17 ; lv2:symbol "wham_lo3" ; lv2:name "Wham Low 3" ;
+        lv2:shortName "WHAM L3" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_low> ;
+        lv2:portProperty lv2:toggled , mod:preferMomentaryOnByDefault ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Same bend as Wham Low, for another page." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 18 ; lv2:symbol "range" ; lv2:name "Range High" ;
+        lv2:shortName "RNG HI" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_high> ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:scalePoint [ rdfs:label "1 oct" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "2 oct" ; rdf:value 1 ] ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 19 ; lv2:symbol "rise_lo_ms" ; lv2:name "Rise Low" ;
+        lv2:shortName "RISE LO" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_low> ;
+        units:unit units:ms ;
+        lv2:default 300 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 20 ; lv2:symbol "fall_lo_ms" ; lv2:name "Fall Low" ;
+        lv2:shortName "FALL LO" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_low> ;
+        units:unit units:ms ;
+        lv2:default 300 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 21 ; lv2:symbol "range_lo" ; lv2:name "Range Low" ;
+        lv2:shortName "RNG LO" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_low> ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:scalePoint [ rdfs:label "1 oct" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "2 oct" ; rdf:value 1 ] ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 22 ; lv2:symbol "position" ; lv2:name "Position" ;
+        lv2:default 0 ; lv2:minimum -1 ; lv2:maximum 1 ;
+        rdfs:comment "Live bend position, drawn by the web icon." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 23 ; lv2:symbol "scr_side" ; lv2:name "Screen Side" ;
+        lv2:shortName "SIDE" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_scr> ;
+        lv2:default 0.5 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        rdfs:comment "Full screen, encoder 1 (BUILD15): turn it to walk the four fields: the DOWN octave (top left), DOWN times, UP times, the UP octave (top right). The side of the field is also the side Wham Universal bends to. The plugin puts it back in the middle after each turn: only the direction counts." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 24 ; lv2:symbol "scr_go" ; lv2:name "Screen Go" ;
+        lv2:shortName "GO" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_scr> ;
+        units:unit units:ms ;
+        lv2:default 1500 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+        rdfs:comment "Full screen, encoder 2 (BUILD15): on a times field, the time to reach the end of the bend; on an octave field, 1 or 2 octaves. Relative: the plugin puts it back in the middle after each turn." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 25 ; lv2:symbol "scr_back" ; lv2:name "Screen Back" ;
+        lv2:shortName "BACK" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_scr> ;
+        units:unit units:ms ;
+        lv2:default 1500 ; lv2:minimum 0 ; lv2:maximum 3000 ;
+        rdfs:comment "Full screen, encoder 3 (BUILD15): on a times field, the time to come back to the note. Relative: the plugin puts it back in the middle after each turn." ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 26 ; lv2:symbol "pn_show" ; lv2:name "Show page name" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ; rdfs:comment "Show the page name for one second at the top of the screen when its page appears." ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 27 ; lv2:symbol "pn1_0" ; lv2:name "Page name 1" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 28 ; lv2:symbol "pn1_1" ; lv2:name "Page name 2" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 29 ; lv2:symbol "pn1_2" ; lv2:name "Page name 3" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 30 ; lv2:symbol "pn1_3" ; lv2:name "Page name 4" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 31 ; lv2:symbol "pn1_4" ; lv2:name "Page name 5" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 32 ; lv2:symbol "pn1_5" ; lv2:name "Page name 6" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 33 ; lv2:symbol "pn1_6" ; lv2:name "Page name 7" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 34 ; lv2:symbol "pn1_7" ; lv2:name "Page name 8" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 35 ; lv2:symbol "pn1_8" ; lv2:name "Page name 9" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 36 ; lv2:symbol "pn1_9" ; lv2:name "Page name 10" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 37 ; lv2:symbol "pn1_10" ; lv2:name "Page name 11" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 38 ; lv2:symbol "pn1_11" ; lv2:name "Page name 12" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 39 ; lv2:symbol "pn1_12" ; lv2:name "Page name 13" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 40 ; lv2:symbol "pn1_13" ; lv2:name "Page name 14" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 41 ; lv2:symbol "pn1_14" ; lv2:name "Page name 15" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:InputPort , lv2:ControlPort ;
+        lv2:index 42 ; lv2:symbol "pn1_15" ; lv2:name "Page name 16" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 127 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 43 ; lv2:symbol "engine" ; lv2:name "Engine" ;
+        lv2:shortName "ENGINE" ;
+        pg:group <http://moddevices.com/plugins/remy/stage-whammy#grp_gen> ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:scalePoint [ rdfs:label "Grain" ; rdf:value 0 ] ;
+        lv2:scalePoint [ rdfs:label "Poly" ; rdf:value 1 ] ;
+        rdfs:comment "Grain: the period-synced grains, zero latency, best on single notes. Poly: TONE3000's spliced delay line (MIT), exact pitch, chords, attacks a few ms late. Changes when no bend is engaged." ;
+    ] .

@@ -1,0 +1,148 @@
+<div class="{{{cns}}} mod-pedal stagewhammy">
+
+    <!-- Copied verbatim from a published bundle (x42 tuna): no style at
+         all, in line or in the sheet. mod-ui binds the double click that
+         opens the settings panel on this handle, and pedals.css sizes
+         it. Giving it our own geometry is what broke that double click
+         before. Our own elements sit above it by z-index. -->
+    <div mod-role="drag-handle" class="mod-drag-handle"></div>
+
+    <div class="mod-pedal-input">
+        <div class="mod-input mod-input-disconnected" title="In"
+             mod-role="input-audio-port" mod-port-symbol="in">
+            <div class="mod-pedal-input-image"></div>
+        </div>
+    </div>
+    <div class="mod-pedal-output">
+        <div class="mod-output mod-output-disconnected" title="Out"
+             mod-role="output-audio-port" mod-port-symbol="out">
+            <div class="mod-pedal-output-image"></div>
+        </div>
+    </div>
+
+    <div class="{{{cns}}}-body stagewhammy-body">
+
+        <div class="{{{cns}}}-head stagewhammy-head">
+            <span class="{{{cns}}}-brand stagewhammy-brand">REMY</span>
+            <span class="{{{cns}}}-name stagewhammy-name">STAGE WHAMMY</span>
+            <span class="{{{cns}}}-build stagewhammy-build">B21</span>
+        </div>
+
+        <!-- Live bend meter. Fed by gui.js from the monitored output;
+             no click target, so the copy mod-ui makes of the icon costs
+             us nothing here. -->
+        <div class="{{{cns}}}-meter stagewhammy-meter">
+            <div class="{{{cns}}}-scale stagewhammy-scale">
+                <span class="{{{cns}}}-tick stagewhammy-tick l">LOW</span>
+                <span class="{{{cns}}}-tick stagewhammy-tick c">0</span>
+                <span class="{{{cns}}}-tick stagewhammy-tick r">HIGH</span>
+            </div>
+            <div class="{{{cns}}}-track stagewhammy-track">
+                <div class="{{{cns}}}-mid stagewhammy-mid"></div>
+                <div class="{{{cns}}}-fill stagewhammy-fill" data-x-fill></div>
+                <div class="{{{cns}}}-needle stagewhammy-needle" data-x-needle></div>
+            </div>
+            <div class="{{{cns}}}-read stagewhammy-read" data-x-read>0.00</div>
+        </div>
+
+        <div class="{{{cns}}}-lanes stagewhammy-lanes">
+
+            <div class="{{{cns}}}-lane stagewhammy-lane up">
+                <div class="{{{cns}}}-laneName stagewhammy-laneName">UP</div>
+                <div class="{{{cns}}}-row stagewhammy-row">
+                    <div class="{{{cns}}}-ctl stagewhammy-ctl">
+                        <div class="{{{cns}}}-knob stagewhammy-knob" mod-role="input-control-port"
+                             mod-port-symbol="rise_ms" mod-widget-rotation="270">
+                            <div class="{{{cns}}}-cap stagewhammy-cap"></div>
+                        </div>
+                        <span class="{{{cns}}}-cname stagewhammy-cname">RISE</span>
+                        <span class="{{{cns}}}-cval stagewhammy-cval" mod-role="input-control-value"
+                              mod-port-symbol="rise_ms"></span>
+                    </div>
+                    <div class="{{{cns}}}-ctl stagewhammy-ctl">
+                        <div class="{{{cns}}}-knob stagewhammy-knob" mod-role="input-control-port"
+                             mod-port-symbol="fall_ms" mod-widget-rotation="270">
+                            <div class="{{{cns}}}-cap stagewhammy-cap"></div>
+                        </div>
+                        <span class="{{{cns}}}-cname stagewhammy-cname">FALL</span>
+                        <span class="{{{cns}}}-cval stagewhammy-cval" mod-role="input-control-value"
+                              mod-port-symbol="fall_ms"></span>
+                    </div>
+                    <div class="{{{cns}}}-ctl stagewhammy-ctl wide">
+                        <select class="{{{cns}}}-sel stagewhammy-sel" mod-role="input-control-port"
+                                mod-widget="select" mod-port-symbol="range">
+                            <option value="0">1 OCT</option>
+                            <option value="1">2 OCT</option>
+                        </select>
+                        <span class="{{{cns}}}-cname stagewhammy-cname">RANGE</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="{{{cns}}}-lane stagewhammy-lane dn">
+                <div class="{{{cns}}}-laneName stagewhammy-laneName">DOWN</div>
+                <div class="{{{cns}}}-row stagewhammy-row">
+                    <div class="{{{cns}}}-ctl stagewhammy-ctl">
+                        <div class="{{{cns}}}-knob stagewhammy-knob" mod-role="input-control-port"
+                             mod-port-symbol="rise_lo_ms" mod-widget-rotation="270">
+                            <div class="{{{cns}}}-cap stagewhammy-cap"></div>
+                        </div>
+                        <span class="{{{cns}}}-cname stagewhammy-cname">RISE</span>
+                        <span class="{{{cns}}}-cval stagewhammy-cval" mod-role="input-control-value"
+                              mod-port-symbol="rise_lo_ms"></span>
+                    </div>
+                    <div class="{{{cns}}}-ctl stagewhammy-ctl">
+                        <div class="{{{cns}}}-knob stagewhammy-knob" mod-role="input-control-port"
+                             mod-port-symbol="fall_lo_ms" mod-widget-rotation="270">
+                            <div class="{{{cns}}}-cap stagewhammy-cap"></div>
+                        </div>
+                        <span class="{{{cns}}}-cname stagewhammy-cname">FALL</span>
+                        <span class="{{{cns}}}-cval stagewhammy-cval" mod-role="input-control-value"
+                              mod-port-symbol="fall_lo_ms"></span>
+                    </div>
+                    <div class="{{{cns}}}-ctl stagewhammy-ctl wide">
+                        <select class="{{{cns}}}-sel stagewhammy-sel" mod-role="input-control-port"
+                                mod-widget="select" mod-port-symbol="range_lo">
+                            <option value="0">1 OCT</option>
+                            <option value="1">2 OCT</option>
+                        </select>
+                        <span class="{{{cns}}}-cname stagewhammy-cname">RANGE</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <div class="{{{cns}}}-foot stagewhammy-foot">
+            <div class="{{{cns}}}-ctl stagewhammy-ctl">
+                <div class="{{{cns}}}-knob stagewhammy-knob small" mod-role="input-control-port"
+                     mod-port-symbol="time_ms" mod-widget-rotation="270">
+                    <div class="{{{cns}}}-cap stagewhammy-cap"></div>
+                </div>
+                <span class="{{{cns}}}-cname stagewhammy-cname">TIME</span>
+            </div>
+            <div class="{{{cns}}}-ctl stagewhammy-ctl">
+                <div class="{{{cns}}}-knob stagewhammy-knob small" mod-role="input-control-port"
+                     mod-port-symbol="dry" mod-widget-rotation="270">
+                    <div class="{{{cns}}}-cap stagewhammy-cap"></div>
+                </div>
+                <span class="{{{cns}}}-cname stagewhammy-cname">DRY</span>
+            </div>
+            <div class="{{{cns}}}-ctl stagewhammy-ctl wide">
+                <select class="{{{cns}}}-sel stagewhammy-sel" mod-role="input-control-port"
+                        mod-widget="select" mod-port-symbol="target">
+                    <option value="0">HIGH</option>
+                    <option value="1">LOW</option>
+                </select>
+                <span class="{{{cns}}}-cname stagewhammy-cname">ARMED</span>
+            </div>
+            <div class="{{{cns}}}-lamp stagewhammy-lamp">
+                <!-- measured: this gets the class 'on' when the plugin RUNS,
+                     which is the opposite of what the name suggests -->
+                <div class="{{{cns}}}-led stagewhammy-led mod-light" mod-role="bypass-light"></div>
+                <span class="{{{cns}}}-cname stagewhammy-cname">ON</span>
+            </div>
+        </div>
+
+    </div>
+</div>
