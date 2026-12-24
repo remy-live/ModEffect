@@ -128,7 +128,7 @@ passe des pieds peut donc vivre en sous-page 2 ou 3 de la page d'un autre.
   s'il n'existe pas, il lit celles d'EQ10S comme point de départ et n'écrit jamais dans leur fichier.
 
 Vérifié : EQ10S recompilé reste identique au B34 au banc différentiel (a1, gal_c, gal_m, gal_s, fz0, fz5,
-fz11) ; `make bench` passe `test_eq10s` (75 contrôles) et `test_eq10sub` (34 contrôles, sous sanitizers).
+fz11) ; `make bench` passe `test_eq10s` (75 contrôles) et `test_eq10sub` (31 contrôles, sous sanitizers).
 Avec `EQ_SHOTS=dossier`, `test_eq10sub` laisse ses écrans en `.pbm`.
 
 **Pas vérifié** : rien sur le Dwarf. En particulier qu'un écran dessiné placé en sous-page 2 ou 3 reçoit
