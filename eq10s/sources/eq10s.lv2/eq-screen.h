@@ -73,9 +73,110 @@ static void es_status(RuCanvas* c, const Eq* s, const char* in)
     sk_status(c, in, mem, s->bypass ? "EQ OFF" : "EQ ON", s->bypass);      /* OFF is the one to notice */
 }
 
+/* ------------------------------------------------------------------ LEARN --- */
+
+/* one band's bar on the 0 dB line, v pixels tall (11 at most): filled, or only its outline */
+static void es_bar(RuCanvas* c, int x, int w, float v, int filled)
+{
+    int g = (int)(v + (v >= 0.f ? 0.5f : -0.5f));
+    if (g < -11) g = -11;
+    if (g > 11) g = 11;
+    if (g == 0) { ru_rect(c, x, ES_ZERO_Y, w, 1, RU_LIT); return; }
+    if (filled) { if (g > 0) ru_rect(c, x, ES_ZERO_Y - g, w, g + 1, RU_LIT); else ru_rect(c, x, ES_ZERO_Y, w, 1 - g, RU_LIT); }
+    else        { if (g > 0) ru_frame(c, x, ES_ZERO_Y - g, w, g + 1, RU_LIT); else ru_frame(c, x, ES_ZERO_Y, w, 1 - g, RU_LIT); }
+}
+
+/* The LEARN stop, in its three states.
+     waiting     LEARN | TARGET | START     the target's shape: where each band should sit (half scale)
+     listening   LISTEN | IN n | STOP       what is heard against the target, band by band and as it comes:
+                                            a bar up is too much of that band, a bar down too little;
+                                            the line under them fills in thirty seconds of sound
+     comparing   COMPARE | HEAR | KEEP      the curve that is HEARD as full bars, its name lit; the other
+                                            one as a dash across each band, where its bar would end. Turning
+                                            encoder 2 makes the bars jump from one to the other. What is
+                                            drawn is each curve's SHAPE, around its own average: the proposal
+                                            is shifted as a whole to be as loud as the other (eq-learn.h), and
+                                            drawn as it is that shift would hide what it changes. Two pixels
+                                            a dB when both shapes fit within 5.5 dB, one otherwise. */
+static void es_learn(RuCanvas* c, const Eq* s)
+{
+    const Learn* l = &s->learn;
+    char lt[24], md[24], rt[24], in[16];
+    const char* third = page_third(s);
+    readings(s, lt, md, rt, sizeof lt);
+    snprintf(in, sizeof in, "IN %d", (l->stage == LEARN_IDLE ? s->in_sel : l->in) + 1);
+
+    if (l->stage == LEARN_LISTEN) es_top(c, "LISTEN", in, third, 1);
+    else if (l->stage == LEARN_COMPARE) es_top(c, "COMPARE", "HEAR", third, 1);
+    else es_top(c, "LEARN", "TARGET", third[0] == '-' ? "" : third, 1);
+
+    for (int x = 0; x < RU_W; x += 2) ru_px(c, x, ES_ZERO_Y, RU_LIT);
+    if (l->stage == LEARN_COMPARE) {
+        const int w_b = ru_width(RU_FB, "BEFORE"), w_a = ru_width(RU_FB, "AFTER");
+        if (!l->side) ru_rect(c, 1, ES_READ_Y - 1, w_b + 4, 14, RU_LIT); else ru_rect(c, RU_W - w_a - 5, ES_READ_Y - 1, w_a + 4, 14, RU_LIT);
+        ru_text(c, RU_FB, 3, ES_READ_Y, "BEFORE", l->side ? RU_LIT : RU_DARK);
+        ru_text(c, RU_FB, RU_W - w_a - 3, ES_READ_Y, "AFTER", l->side ? RU_DARK : RU_LIT);
+        if (md[0]) ru_text_c(c, RU_F5, 64, ES_READ_Y + 3, md, RU_LIT);
+        {
+            const Curve* heard = l->side ? &l->after : &l->before;
+            const Curve* other = l->side ? &l->before : &l->after;
+            float top = 0.f, px, mh = 0.f, mo = 0.f;
+            int n = 0;
+            for (int b = 0; b < N_BANDS; ++b) if (s->usable[b]) { mh += heard->gain_db[b]; mo += other->gain_db[b]; ++n; }
+            if (n) { mh /= (float)n; mo /= (float)n; }
+            for (int b = 0; b < N_BANDS; ++b) {
+                if (absf(heard->gain_db[b] - mh) > top) top = absf(heard->gain_db[b] - mh);
+                if (absf(other->gain_db[b] - mo) > top) top = absf(other->gain_db[b] - mo);
+            }
+            px = top <= 5.5f ? 2.f : 1.f;
+            for (int b = 0; b < N_BANDS; ++b) {
+                const int x = es_band_x(b);
+                float o = (other->gain_db[b] - mo) * px;
+                int oy;
+                if (!s->usable[b]) continue;
+                es_bar(c, x, ES_BAR_W, (heard->gain_db[b] - mh) * px, 1);
+                o = o > 11.f ? 11.f : o < -11.f ? -11.f : o;
+                oy = ES_ZERO_Y - (int)(o + (o >= 0.f ? 0.5f : -0.5f));
+                for (int k = -2; k < ES_BAR_W + 2; ++k) if ((k + 2) % 2 == 0 || k < 0 || k >= ES_BAR_W) ru_px(c, x + k, oy, RU_INVERT);
+            }
+        }
+    } else {
+        const char* const txt[3] = { lt, md, rt };
+        for (int k = 0; k < 3; ++k) {
+            char t[13];
+            snprintf(t, sizeof t, "%s", txt[k]);
+            while (t[0] && ru_width(RU_FB, t) > SK_CELL_W) t[strlen(t) - 1] = '\0';
+            if (t[0]) ru_text_c(c, RU_FB, SK_CELL_X[k] + SK_CELL_W / 2, ES_READ_Y, t, RU_LIT);
+        }
+        if (l->stage == LEARN_LISTEN) {
+            const float* aim = learn_aim(s, l->target, l->in);
+            float dev[N_BANDS];
+            if (aim) learn_deviation(l, aim, dev);
+            for (int b = 0; b < N_BANDS; ++b) {
+                if (l->level[b] <= LEARN_NONE) continue;                    /* nothing heard there yet */
+                es_bar(c, es_band_x(b), ES_BAR_W, aim ? dev[b] : (l->level[b] + 12.f) * 0.5f, 1);
+            }
+            ru_frame(c, 0, 49, RU_W, 3, RU_LIT);                            /* thirty seconds of sound */
+            ru_rect(c, 0, 49, (int)((float)RU_W * (float)(l->heard_s / LEARN_S)), 3, RU_LIT);
+        } else {
+            const float* aim = learn_aim(s, l->target, s->in_sel);
+            if (aim) {                                                      /* the target's shape, half scale, the strongest band at +6 */
+                float top = LEARN_NONE;
+                for (int b = 0; b < N_BANDS; ++b) if (aim[b] > top) top = aim[b];
+                for (int b = 0; b < N_BANDS; ++b)
+                    if (aim[b] > LEARN_NONE) es_bar(c, es_band_x(b), ES_BAR_W, (aim[b] - top) * 0.5f + 6.f, 0);
+            } else if (l->target == TGT_SET) ru_text_c(c, RU_F5, 64, 41, "PLAY THE SOUND YOU LIKE", RU_LIT);
+            else ru_text_c(c, RU_F5, 64, 41, "NO REF YET: SET REF", RU_LIT);
+        }
+    }
+    snprintf(in, sizeof in, "IN %d", (l->stage == LEARN_IDLE ? s->in_sel : l->in) + 1);
+    if (EQ_FEET) es_feet(c, s, in, s->bypass ? "EQ OFF" : "EQ ON", !s->bypass);
+    else es_status(c, s, in);
+}
+
 static void es_main(RuCanvas* c, const Eq* s)
 {
-    static const char* const page[POS_ALL - N_BANDS] = { "VOLUME", "PRESET", "MEMORY", "LINK", "INPUT", "EQ", "STORE" };
+    static const char* const page[POS_ALL - N_BANDS] = { "VOLUME", "PRESET", "MEMORY", "LINK", "LEARN", "INPUT", "EQ", "STORE" };
     char l[24], m[24], r[24], in[16];
     const char* const txt[3] = { l, m, r };
     readings(s, l, m, r, sizeof l);
@@ -84,7 +185,7 @@ static void es_main(RuCanvas* c, const Eq* s)
         snprintf(band, sizeof band, "BAND %d", s->pos + 1);
         es_top(c, band, "GAIN", "WIDTH", 0);
     } else {
-        const char* third = page_third(s->pos);
+        const char* third = page_third(s);
         es_top(c, page[s->pos - N_BANDS], s->pos == POS_STORE ? "WHERE" : "VALUE", third[0] == '-' ? "" : third, 1);
     }
     for (int k = 0; k < 3; ++k) {
@@ -175,6 +276,7 @@ static void es_render(Eq* s)
     ru_begin(&c, s->cw.cur, NULL);
     if (s->editing) es_edit(&c, s);
     else if (s->mems) es_mems(&c, s);
+    else if (s->pos == POS_LEARN) es_learn(&c, s);
     else es_main(&c, s);
     es_tag(&c, s);
 }

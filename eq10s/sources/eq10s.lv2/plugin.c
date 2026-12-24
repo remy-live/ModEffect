@@ -131,7 +131,7 @@ static int addr_slot(uint32_t port)
 
 /* encoder 1's ring: the ten bands, then the pages. The last three are the feet's work, for the edition
    that has no feet. */
-enum { POS_VOLUME = N_BANDS, POS_PRESET, POS_MEMORY, POS_LINK, POS_INPUT, POS_EQ, POS_STORE, POS_ALL };
+enum { POS_VOLUME = N_BANDS, POS_PRESET, POS_MEMORY, POS_LINK, POS_LEARN, POS_INPUT, POS_EQ, POS_STORE, POS_ALL };
 #define N_POS (EQ_FEET ? POS_INPUT : POS_ALL)
 
 static const float band_freq[N_BANDS] = {
@@ -256,6 +256,7 @@ static inline float biquad_run(Biquad* f, float x)
 }
 
 #include "curve-widget.h"
+#include "eq-learn.h"
 
 /* --------------------------------------------------------------- timing -- */
 
@@ -323,7 +324,7 @@ typedef struct {
     uint8_t under[12 * 16], over[12 * 16];
 } EqTag;
 
-enum { FLASH_NONE = 0, FLASH_SAVED, FLASH_CANCEL, FLASH_NAMED, FLASH_KEPT };
+enum { FLASH_NONE = 0, FLASH_SAVED, FLASH_CANCEL, FLASH_NAMED, FLASH_KEPT, FLASH_NEW, FLASH_REF };
 
 typedef struct {
     double sr;
@@ -374,6 +375,11 @@ typedef struct {
     int    store_idx;            /* the STORE page: the memory that would be written, 0..7 */
     int    mems_held;            /* opened by a hold that has not been let go yet */
     double mems_until;           /* it closes by itself then */
+
+    /* LEARN: listening, then BEFORE against AFTER (eq-learn.h) */
+    Learn  learn;
+    Ref    ref;
+    char   ref_path[512];
 
     /* renaming */
     int    editing;
@@ -671,6 +677,29 @@ static void choose_mem_path(Eq* s, const char* bundle)
              (bundle && bundle[0] && bundle[strlen(bundle) - 1] == '/') ? "" : "/");
 }
 
+/* MY REF lives beside the memories, in a file of its own (the memories' file keeps its format) */
+static void ref_to_disk(const Eq* s)          /* worker thread only */
+{
+    char tmp[544];
+    snprintf(tmp, sizeof tmp, "%s.tmp", s->ref_path);
+    FILE* f = fopen(tmp, "wb");
+    if (!f) return;
+    const int ok = (fwrite(&s->ref, 1, sizeof s->ref, f) == sizeof s->ref);
+    fclose(f);
+    if (ok) rename(tmp, s->ref_path);
+    else    remove(tmp);
+}
+
+static void ref_from_disk(Eq* s)
+{
+    Ref tmp;
+    FILE* f = fopen(s->ref_path, "rb");
+    if (!f) return;
+    const size_t n = fread(&tmp, 1, sizeof tmp, f);
+    fclose(f);
+    if (n == sizeof tmp && tmp.magic == REF_MAGIC) s->ref = tmp;
+}
+
 static void store_to_disk(const Eq* s)        /* worker thread only */
 {
     char tmp[544];
@@ -695,19 +724,19 @@ static int store_from_disk(Eq* s)
     return 1;
 }
 
-static void save_soon(Eq* s)
+enum { WORK_MEMORIES = 1u, WORK_REF = 2u };
+static void save_soon_what(Eq* s, uint32_t tag)
 {
-    if (s->sched) {
-        const uint32_t tag = 1u;
-        s->sched->schedule_work(s->sched->handle, sizeof tag, &tag);
-    }
+    if (s->sched) s->sched->schedule_work(s->sched->handle, sizeof tag, &tag);
 }
+static void save_soon(Eq* s) { save_soon_what(s, WORK_MEMORIES); }
 
 static LV2_Worker_Status work(LV2_Handle h, LV2_Worker_Respond_Function respond,
                               LV2_Worker_Respond_Handle handle, uint32_t size, const void* data)
 {
-    (void)respond; (void)handle; (void)size; (void)data;
-    store_to_disk((const Eq*)h);
+    (void)respond; (void)handle;
+    if (size == sizeof(uint32_t) && data && *(const uint32_t*)data == WORK_REF) ref_to_disk((const Eq*)h);
+    else store_to_disk((const Eq*)h);
     return LV2_WORKER_SUCCESS;
 }
 
@@ -857,9 +886,74 @@ static void store_memory(Eq* s)
     flash(s, FLASH_SAVED);
 }
 
+/* ---- LEARN: the target the proposal aims at, or NULL when there is none to aim at ---- */
+static const float* learn_aim(const Eq* s, int target, int in)
+{
+    if (target == TGT_GUITAR || target == TGT_VOICE) return learn_target[target];
+    if (target == TGT_MINE && s->ref.have[in]) return s->ref.db[in];
+    return NULL;
+}
+
+/* thirty seconds have been heard: MY REF is kept, or the proposal plays and is compared */
+static void learn_done(Eq* s)
+{
+    Learn* l = &s->learn;
+    if (l->target == TGT_SET) {
+        for (int b = 0; b < N_BANDS; ++b) s->ref.db[l->in][b] = l->level[b];
+        s->ref.have[l->in] = 1;
+        save_soon_what(s, WORK_REF);
+        l->stage = LEARN_IDLE; l->target = TGT_MINE;
+        flash(s, FLASH_REF);
+        return;
+    }
+    l->before = s->live[l->in];
+    learn_propose(l, learn_aim(s, l->target, l->in), &l->before, &l->after);
+    apply_curve_to(s, l->in, &l->after);
+    l->side = 1;
+    l->stage = LEARN_COMPARE;
+}
+
+/* encoder 2 and 3 on the LEARN stop */
+static int learn_enc2(Eq* s, int n)
+{
+    Learn* l = &s->learn;
+    if (l->stage == LEARN_IDLE) {                    /* the target */
+        const int t = (int)clampf((float)(l->target + (n > 0 ? 1 : -1)), 0.f, (float)(N_TGT - 1));
+        if (t == l->target) return 0;
+        l->target = t;
+        return 1;
+    }
+    if (l->stage == LEARN_COMPARE) {                 /* left BEFORE, right AFTER: what is shown is what is heard */
+        const int side = n > 0;
+        if (side == l->side) return 0;
+        l->side = side;
+        apply_curve_to(s, l->in, side ? &l->after : &l->before);
+        return 1;
+    }
+    return 0;
+}
+static int learn_enc3(Eq* s)
+{
+    Learn* l = &s->learn;
+    if (l->stage == LEARN_IDLE) {                    /* START - if there is something to aim at */
+        if (l->target != TGT_SET && !learn_aim(s, l->target, s->in_sel)) return 0;
+        l->in = s->in_sel;
+        learn_begin(l, s->sinw, s->cosw);
+        l->stage = LEARN_LISTEN;
+    } else if (l->stage == LEARN_LISTEN) {           /* STOP: nothing has changed */
+        l->stage = LEARN_IDLE;
+        flash(s, FLASH_CANCEL);
+    } else {                                         /* KEEP what is being heard */
+        l->stage = LEARN_IDLE;
+        flash(s, l->side ? FLASH_NEW : FLASH_KEPT);
+    }
+    return 1;
+}
+
 static int on_enc1(Eq* s, int n)
 {
     if (s->editing || n == 0) return 0;
+    if (s->learn.stage != LEARN_IDLE) return 0;      /* listening or comparing: encoder 3 ends it first */
     int p = ((s->pos + n) % N_POS + N_POS) % N_POS;
     set_pos(s, p);
     return 1;
@@ -872,6 +966,7 @@ static int on_enc2(Eq* s, int n)
         s->cursor = (int)clampf((float)(s->cursor + (n > 0 ? 1 : -1)), 0.f, (float)CURSOR_CANCEL);
         return 1;
     }
+    if (s->pos == POS_LEARN) return learn_enc2(s, n);
     if (s->pos < N_BANDS) {
         float* g = &s->live[s->in_sel].gain_db[s->pos];
         const float v = clampf(round_tenth(*g + (float)accel(s, 1, n) * GAIN_STEP), GAIN_MIN, GAIN_MAX);
@@ -944,6 +1039,7 @@ static int on_enc3(Eq* s, int n)
         else edit_char(s, n);
         return 1;
     }
+    if (s->pos == POS_LEARN) return learn_enc3(s);
     if (s->pos < N_BANDS) {
         float* q = &s->live[s->in_sel].q[s->pos];
         const float v = clampf(round_tenth(*q + (float)accel(s, 2, n) * Q_STEP), Q_MIN, Q_MAX);
@@ -1062,8 +1158,14 @@ static void put_indic(Eq* s, int k, float v, int force)
 }
 
 /* what encoder 3 does on a page: nothing on most */
-static const char* page_third(int pos)
+static const char* const learn_target_name[N_TGT] = { "GUITAR", "VOICE", "MY REF", "SET REF" };
+
+static const char* page_third(const Eq* s)
 {
+    const int pos = s->pos;
+    if (pos == POS_LEARN)
+        return s->learn.stage == LEARN_LISTEN ? "STOP" : s->learn.stage == LEARN_COMPARE ? "KEEP"
+             : (s->learn.target == TGT_SET || learn_aim(s, s->learn.target, s->in_sel)) ? "START" : "-";
     return pos == POS_MEMORY ? "RENAME" : pos == POS_STORE ? "SAVE" : (pos == POS_PRESET && !EQ_FEET) ? "UNDO" : "-";
 }
 
@@ -1089,6 +1191,19 @@ static void readings(const Eq* s, char* left, char* mid, char* right, size_t n)
     } else if (s->pos == POS_LINK) {
         snprintf(left, n, "LINK");
         snprintf(right, n, "%s", s->link ? "LINKED" : "SPLIT");
+    } else if (s->pos == POS_LEARN) {
+        const Learn* l = &s->learn;
+        if (l->stage == LEARN_LISTEN) {
+            int left_s = (int)(LEARN_S - l->heard_s + 0.999);
+            snprintf(left, n, "%s", l->waiting ? "PLAY!" : "LISTEN");
+            snprintf(right, n, "%d S", left_s < 0 ? 0 : left_s);
+        } else if (l->stage == LEARN_COMPARE) {
+            snprintf(left, n, "BEFORE");
+            snprintf(right, n, "AFTER");
+        } else {
+            snprintf(left, n, "LEARN");
+            snprintf(right, n, "%s", learn_target_name[l->target]);
+        }
     } else if (s->pos == POS_INPUT) {
         snprintf(left, n, "INPUT");
         snprintf(right, n, "IN %d", s->in_sel + 1);
@@ -1102,7 +1217,7 @@ static void readings(const Eq* s, char* left, char* mid, char* right, size_t n)
         snprintf(right, n, "%s", nm);
     }
     if (s->ms < s->flash_until) {
-        static const char* const word[] = { "", "SAVED", "CANCEL", "NAMED", "SAME" };
+        static const char* const word[] = { "", "SAVED", "CANCEL", "NAMED", "SAME", "NEW", "REF SET" };
         snprintf(mid, n, "%s", word[s->flash]);
         if (s->flash == FLASH_SAVED || s->flash == FLASH_NAMED) {
             snprintf(left, n, "MEM %d", s->mem + 1);
@@ -1199,7 +1314,7 @@ static void refresh_hmi(Eq* s, int force)
         put_text(s, SLOT_ENC3, 0, "WIDTH", force); put_text(s, SLOT_ENC3, 1, c, force);
     } else {
         put_text(s, SLOT_ENC2, 0, "VALUE", force); put_text(s, SLOT_ENC2, 1, c, force);
-        put_text(s, SLOT_ENC3, 0, page_third(s->pos), force);
+        put_text(s, SLOT_ENC3, 0, page_third(s), force);
         put_text(s, SLOT_ENC3, 1, "", force);
     }
 }
@@ -1265,6 +1380,15 @@ static LV2_Handle instantiate(const LV2_Descriptor* d, double rate,
             (void)store_from_disk(s);             /* read only: what is saved goes to our own file */
         }
         memcpy(s->mem_path, own, sizeof own);
+    }
+
+    {   /* MY REF: beside the memories */
+        const char* at = strstr(s->mem_path, "-memories.bin");
+        if (at) {
+            snprintf(s->ref_path, sizeof s->ref_path, "%.*s-ref.bin", (int)(at - s->mem_path), s->mem_path);
+            s->ref.magic = REF_MAGIC;
+            ref_from_disk(s);
+        }
     }
 
     for (int b = 0; b < N_BANDS; ++b) {
@@ -1394,6 +1518,11 @@ static void run(LV2_Handle h, uint32_t nframes)
     if (changed || force) refresh_hmi(s, force);
     es_name_ports(s);
     draw_widget(s);
+
+    /* LEARN listens to the input, before the EQ */
+    if (s->learn.stage == LEARN_LISTEN && s->ain[s->learn.in]) {
+        if (learn_feed(&s->learn, s->ain[s->learn.in], nframes, s->sr, s->usable) >= LEARN_S) learn_done(s);
+    }
 
     /* audio */
     for (int ch = 0; ch < N_IN; ++ch) {

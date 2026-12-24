@@ -37,7 +37,7 @@ int main(void)
     puts("== the ring has the feet's three stops");
     defaults(); open_plugin(1, 1, 48000);
     CHECK(!strcmp(D->URI, "http://moddevices.com/plugins/remy/eq10sub"), "its own URI (%s)", D->URI);
-    CHECK(N_POS == N_BANDS + 7, "seventeen stops on encoder 1 (%d)", N_POS);
+    CHECK(N_POS == N_BANDS + 8, "eighteen stops on encoder 1 (%d)", N_POS);
     go_to(POS_INPUT);
     CHECK(S()->pos == POS_INPUT && S()->in_sel == 0, "INPUT is a stop; arriving changes nothing");
     turn(2, 1);

@@ -13,7 +13,7 @@ BUNDLE := eq10s.lv2
 SO     := $(BUNDLE)/eq10s.so
 ARM    ?= arm-linux-gnueabihf-
 
-BUILD   := 36
+BUILD := 37
 DAY     := $(shell date +%Y%m%d)
 CFLAGS  := -std=c99 -O2 -Wall -Wextra -fPIC -fvisibility=hidden \
            -ffast-math -fno-math-errno
@@ -64,6 +64,12 @@ bench:
 	gcc -std=gnu99 -O1 -g -Wall -fsanitize=address,undefined -I$(BUNDLE) -DEQ_FEET=0 -DEQ_ID='"eq10sub"' \
 	    -o /tmp/eq10sub-bench-bin tools/test_eq10sub.c -lm
 	/tmp/eq10sub-bench-bin
+	gcc -std=gnu99 -O1 -g -Wall -fsanitize=address,undefined -I$(BUNDLE) \
+	    -o /tmp/eq10s-learn-bin tools/test_learn.c -lm
+	/tmp/eq10s-learn-bin
+	gcc -std=gnu99 -O1 -g -Wall -fsanitize=address,undefined -I$(BUNDLE) -DEQ_FEET=0 -DEQ_ID='"eq10sub"' \
+	    -o /tmp/eq10sub-learn-bin tools/test_learn.c -lm
+	/tmp/eq10sub-learn-bin
 
 clean:
 	rm -rf $(SO) /tmp/eq10s-bench-bin build eq10-*.tar.gz eq10-*_tar.gz

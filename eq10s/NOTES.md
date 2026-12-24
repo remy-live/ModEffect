@@ -135,3 +135,52 @@ Avec `EQ_SHOTS=dossier`, `test_eq10sub` laisse ses écrans en `.pbm`.
 bien « affiché / caché » au changement de sous-page — tout le principe en dépend. La liste des mémoires
 au pied (appui très long du switch 1) n'a pas d'équivalent aux encodeurs dans EQ10 SUB : les mémoires s'y
 parcourent une à une sur l'arrêt MEMORY, qui les charge au passage (comme dans EQ10S).
+
+## BUILD37 (24/12/2026) : LEARN, l'égalisation proposée par l'écoute
+
+Demande de Rémy : il joue 30 secondes, l'égaliseur fait le réglage ; aux encodeurs seulement, très visuel,
+et — essentiel — pouvoir comparer avant et après. Dans l'égaliseur, pas dans le Finisher.
+
+- **Un arrêt LEARN de plus sur l'anneau**, après LINK, dans les deux éditions (EQ10S et EQ10 SUB).
+  Trois états, l'encodeur 1 est tenu pendant les deux derniers :
+  1. *prêt* — encodeur 2 : la cible (GUITAR, VOICE, MY REF, SET REF) ; encodeur 3 : START. L'écran montre
+     la forme de la cible.
+  2. *écoute* — trente secondes **de son** (les silences ne comptent pas : PLAY! s'affiche et le décompte
+     attend). Dix barres montrent en direct, bande par bande, ce qui est en trop (vers le haut) ou en
+     manque (vers le bas) par rapport à la cible ; une ligne se remplit en bas. Encodeur 3 : STOP, rien
+     n'a changé.
+  3. *comparaison* — la proposition joue. Encodeur 2 : à gauche BEFORE, à droite AFTER ; ce qui est
+     affiché est ce qui est entendu (barres pleines, nom allumé ; l'autre courbe en tirets). Encodeur 3 :
+     KEEP, garde ce qu'on entend à ce moment-là.
+- **La mesure** (`eq-learn.h`) : dix filtres passe-bande à une octave d'écart sur l'ENTRÉE (avant l'EQ),
+  trois cellules chacun (une seule laissait passer la voisine à −7 dB et faussait un spectre pentu).
+- **La proposition** : 70 % de l'écart à la cible, borné à ±6 dB, un peu lissé sur les voisines, largeur
+  d'une octave partout ; puis toute la courbe est décalée pour sortir **au même niveau** que celle
+  qu'elle remplace — sinon la plus forte gagne toujours la comparaison. Elle REMPLACE la courbe de
+  l'entrée en main (en LINK, l'autre suit). Conséquence : une courbe proposée se lit par sa FORME ; la
+  page de comparaison dessine donc chaque courbe autour de sa propre moyenne.
+- **Les cibles** : GUITAR et VOICE sont écrites dans le source, **raisonnées** d'après les spectres à long
+  terme habituels d'une guitare acoustique grattée et d'une voix chantée — pas mesurées sur le matériel
+  de Rémy. MY REF est la sienne : SET REF écoute de la même façon et garde ce qu'il a entendu, une
+  référence par entrée, dans un fichier à part (`…-ref.bin` à côté des mémoires ; le format du fichier
+  des mémoires ne change pas).
+- Aucun port ajouté. Les pieds d'EQ10S ne servent pas à LEARN.
+
+Vérifié : `make bench` passe `test_learn` dans les deux éditions (37 contrôles chacune : un son qui a
+déjà la forme de la cible reste plat à 0,8 dB près ; +8 dB à 250 Hz et −6 dB à 4 kHz sont entendus et
+corrigés dans le bon sens ; les silences ne comptent pas ; BEFORE et AFTER sortent à moins de 1 dB l'un
+de l'autre ; KEEP des deux côtés, STOP ; MY REF, son fichier, sa relecture au démarrage suivant), plus
+`test_eq10s` et `test_eq10sub`. **EQ10S n'est plus identique au B34 là où un script fait le tour de
+l'anneau** (un arrêt de plus : « n/16 », positions décalées) ; avec l'arrêt LEARN retiré de l'anneau il
+l'est de nouveau sur a1, gal_c, fz0, fz5, fz11 — la différence est donc cet arrêt et rien d'autre.
+
+**Pas vérifié / limites**
+- Rien sur le Dwarf, et rien avec une vraie guitare ni une vraie voix : les essais jouent dix sinus.
+  Que la proposition SONNE mieux, seule l'oreille de Rémy le dira ; c'est pour ça que KEEP ne garde
+  que ce qu'il entend.
+- Les deux cibles toutes faites sont le point faible. Si elles ne conviennent pas, MY REF est la voie.
+- MY REF n'est pas dans l'état du pedalboard (fichier seulement, dans /data, qui survit aux
+  réinstallations) ; une seule référence par entrée.
+- Le résultat dépend de ce qui est joué pendant les trente secondes.
+- L'égalité de niveau avant/après est calculée sur les dix bandes, pas mesurée en sortie : à 1 dB près
+  dans les essais.
