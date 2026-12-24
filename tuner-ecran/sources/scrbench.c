@@ -82,6 +82,8 @@ static LV2_HMI_WidgetControl hmi;
 static const LV2_Descriptor* D;
 static LV2_Handle P;
 static float in[NB], out[NB];
+static float in2[NB], out2[NB];                     /* BUILD13: the second pair */
+static float c_enc_mute, c_enc_look = 0.5f, c_enc_mode = 0.5f, c_pn_show, c_pn[16];   /* BUILD14, and the page's name */
 static float c_step, c_ref = 440, c_long = 400, c_probe, c_style = 1, c_source, c_sel, c_wheel,
              c_mute_on = 1, c_look = 1, c_mode, c_cut, o_cents, o_freq, o_muted, o_note;
 static const ALABS_HMI_WidgetNotification* WN;
@@ -125,26 +127,26 @@ static void press(double held)
 
 static int lit(void) { int x, y, n = 0; for (y = 0; y < H; y++) for (x = 0; x < W; x++) n += dev[y][x]; return n; }
 static int lit_rows(int y0, int y1) { int x, y, n = 0; for (y = y0; y <= y1; y++) for (x = 0; x < W; x++) n += dev[y][x]; return n; }
+/* the page of BUILD15: body rows 10..51 between the two bands; a wall on each side when the sound is cut */
 static int frame_lit(void)
 {
-    int i, n = 0;
-    for (i = 0; i < W; i++) n += dev[0][i] + dev[H - 1][i];
-    for (i = 1; i < H - 1; i++) n += dev[i][0] + dev[i][W - 1];
+    int y, n = 0;
+    for (y = 10; y <= 51; y++) n += dev[y][0] + dev[y][W - 1];
     return n;
 }
-/* the needle is the only thing drawn in rows 44..46: find it */
+/* the needle is the only thing drawn in row 41 (the box starts at 42, the ticks lower): find it */
 static int needle_x(void)
 {
-    int x, y, sx = 0, n = 0;
-    for (x = 4; x < W - 4; x++) for (y = 44; y <= 46; y++) if (dev[y][x] != dev[50][1]) { sx += x; n++; break; }
+    int x, sx = 0, n = 0;
+    for (x = 1; x < W - 1; x++) if (dev[41][x]) { sx += x; n++; }
     return n ? sx / n : -1;
 }
-/* the parking box at the centre: filled = in tune */
+/* the parking box at the centre (56..72 x 42..51): filled = in tune */
 static int box_full(void)
 {
     int x, y, n = 0;
-    for (y = 49; y <= 57; y++) for (x = 58; x <= 70; x++) n += dev[y][x];
-    return n >= 13 * 9 - 2;
+    for (y = 43; y <= 50; y++) for (x = 57; x <= 71; x++) n += dev[y][x];
+    return n >= 15 * 8 - 2;
 }
 static void snap(uint8_t img[H][W]) { memcpy(img, dev, sizeof dev); }
 static int diff_rows(uint8_t a[H][W], uint8_t b[H][W], int* ymin, int* ymax)
@@ -219,6 +221,10 @@ int main(int argc, char** argv)
         D->connect_port(P, 11, &c_sel); D->connect_port(P, 12, &c_wheel); D->connect_port(P, 13, &c_mute_on);
         D->connect_port(P, 14, &c_look); D->connect_port(P, 15, &o_muted); D->connect_port(P, 17, &c_mode); D->connect_port(P, 18, &c_cut); D->connect_port(P, 16, &o_note);
         (void)ctl;
+        D->connect_port(P, 9, in2); D->connect_port(P, 19, out2);
+        D->connect_port(P, 20, &c_enc_mute); D->connect_port(P, 21, &c_enc_look); D->connect_port(P, 22, &c_enc_mode);
+        D->connect_port(P, 23, &c_pn_show);
+        { int k; for (k = 0; k < 16; k++) D->connect_port(P, 24 + (uint32_t)k, &c_pn[k]); }
     }
     D->activate(P);
     {   /* the main footswitch is addressed, so text and LED have a target */
@@ -248,8 +254,8 @@ int main(int argc, char** argv)
     printf("-- short press: muted --\n");
     press(0.1); run_s(0.3);
     CHECK(o_muted > 0.5f, "muted");
-    CHECK(frame_lit() > 360, "thin frame around the screen when muted (%d)", frame_lit());
-    CHECK(led_colour == LV2_HMI_LED_Colour_White, "LED white: muted, nothing heard");
+    CHECK(frame_lit() == 84, "a wall on each side of the reading when muted (%d)", frame_lit());
+    CHECK(led_colour == LV2_HMI_LED_Colour_Red, "LED red: the sound is cut");
     shot("auto-coupe-eclair");
     run_s(1.5);
     shot("auto-silence-mute");
@@ -269,7 +275,7 @@ int main(int argc, char** argv)
         CHECK(abs(prev - (64 - 21)) <= 2, "lands on -18 (x=%d, want 43)", prev);
     }
     CHECK(fabsf(o_cents + 18) < 2, "reads -18 (%.1f)", o_cents);
-    CHECK(led_colour == LV2_HMI_LED_Colour_Yellow, "LED yellow when flat");
+    CHECK(led_colour == LV2_HMI_LED_Colour_Red, "LED still red when flat: the direction is the page's job");
     snap(a); b0 = bytes; run_s(0.5); snap(b);
     i = diff_rows(a, b, &ymin, &ymax);
     CHECK((bytes - b0) * 2 <= 1500, "steady note, settled needle: under 1500 bytes/s (%u)", (bytes - b0) * 2);
@@ -294,7 +300,7 @@ int main(int argc, char** argv)
     shot("auto-son-passe-eclair");
     play(64, 9); run_s(1.8);
     CHECK(fabsf(o_cents - 9) < 2, "reads +9 (%.1f)", o_cents);
-    CHECK(frame_lit() < 40, "no frame when the sound passes (%d)", frame_lit());
+    CHECK(frame_lit() == 0, "no wall when the sound passes (%d)", frame_lit());
     CHECK(led_colour == LV2_HMI_LED_Colour_Off, "LED off when not muted");
     shot("auto-mi-haut-son");
 
@@ -319,14 +325,14 @@ int main(int argc, char** argv)
     run_s(0.9);                     /* past MODE_MS */
     shot("pied-pose-mode");
     snap(b);
-    CHECK(diff_rows(a, b, &ymin, &ymax) > 0 && ymin >= 40 && ymax <= 63,
-          "banner appears at the bottom only (rows %d..%d)", ymin, ymax);
+    CHECK(diff_rows(a, b, &ymin, &ymax) > 0 && ymin >= 53 && ymax <= 63,
+          "what the release will do is said in the foot's cell only (rows %d..%d)", ymin, ymax);
     c_step = 0; run_s(0.1);
     shot("corde-a-corde-eclair");
     run_s(1.5);
     silence(); run_s(1.0);
     shot("corde-silence");
-    CHECK(lit_rows(1, 11) > 60, "string row drawn in string mode");
+    CHECK(lit_rows(10, 18) > 60, "string row drawn in string mode");
 
     printf("-- string mode: medium press walks to the next string --\n");
     c_step = 1; run_s(0.6); shot("pied-pose-corde"); c_step = 0; run_s(0.1);
@@ -352,9 +358,9 @@ int main(int argc, char** argv)
         shot("six-cordes-accord");
         for (k = 0; k < 6; k++) {
             int cx = 13 + k * 20, y, up = 0, dn = 0, full;
-            for (y = 14; y <= 32; y++) up += dev[y][cx];
-            for (y = 42; y <= 60; y++) dn += dev[y][cx];
-            full = dev[35][cx - 4] && dev[39][cx + 4] && dev[37][cx - 4];
+            for (y = 20; y <= 29; y++) up += dev[y][cx];
+            for (y = 37; y <= 46; y++) dn += dev[y][cx];
+            full = dev[31][cx - 4] && dev[35][cx + 4] && dev[33][cx - 4];
             if (sc[k] < -6)      CHECK(dn >= 2 && up == 0, "string %d flat: bar down (%d px)", k + 1, dn);
             else if (sc[k] > 6)  CHECK(up >= 2 && dn == 0, "string %d sharp: bar up (%d px)", k + 1, up);
             else                 CHECK(full && up == 0 && dn == 0, "string %d right: box filled", k + 1);
@@ -367,7 +373,7 @@ int main(int argc, char** argv)
         strum_n = 3;                 /* only the three low strings ring */
         run_s(1.5);
         shot("six-cordes-trois");
-        CHECK(dev[37][13 + 3 * 20 - 5] == 0 && dev[36][13 + 3 * 20] == 0, "silent G string shows a dash, no box");
+        CHECK(dev[30][13 + 3 * 20 - 5] == 0 && dev[32][13 + 3 * 20] == 0, "silent G string: the dashed line only, no box");
         strum_n = 0;
     }
     c_step = 1; run_s(1.2); c_step = 0; run_s(1.5);   /* back to AUTO */
@@ -380,7 +386,7 @@ int main(int argc, char** argv)
         for (k = 0; k < 6; k++) strum_f[k] = midi_hz(sm[k], k == 0 ? -25.0 : 0.0);
         strum_n = 6; run_s(1.5);
         shot("auto-accord-detecte");
-        CHECK(lit_rows(1, 11) > 60 && dev[50][13] && !box_full(), "six bars came up by themselves, low E bar down");
+        CHECK(lit_rows(12, 19) > 60 && dev[38][13] && !box_full(), "six bars came up by themselves, low E bar down");
         strum_n = 0; play(45, 0.3); run_s(2.5);
         CHECK(box_full(), "one string again: the needle is back");
         shot("auto-retour-aiguille");
@@ -515,6 +521,60 @@ int main(int argc, char** argv)
             live_strip = NULL;
         }
     }
+
+    printf("-- the page's three encoders: cut, look, mode --\n");
+    c_mode = 0; c_cut = 0; c_look = 1; silence(); run_s(2.0);
+    show((void*)0x77);
+    play(45, 0.0); run_s(2.0);
+    CHECK(box_full(), "the needle page, in tune");
+    c_enc_look += 0.005f; run_s(0.1); run_s(1.6);          /* one detent right: the next look, STROBE */
+    CHECK(!box_full() && lit_rows(43, 49) > 300, "encoder 2, one detent: the strobe (%d px in its window)", lit_rows(43, 49));
+    c_enc_look -= 0.005f; run_s(0.1); c_enc_look -= 0.005f; run_s(1.7);
+    CHECK(lit_rows(41, 51) < 60, "two detents back: the arrows, no measure at the bottom (%d)", lit_rows(41, 51));
+    c_enc_look -= 0.005f; run_s(1.7);
+    CHECK(lit_rows(13, 40) > 150, "the list loops: one more to the left is NOTE, the big letter (%d)", lit_rows(13, 40));
+    c_enc_look = 0.9f; run_s(0.3); c_enc_look = 0.5f; run_s(1.7);
+    CHECK(lit_rows(13, 40) > 150, "a port that jumps is not a hand: the look stays");
+    c_enc_mode += 0.005f; run_s(1.6);
+    CHECK(lit_rows(12, 19) > 60 && !lit_rows(41, 51), "encoder 3, one detent: six strings");
+    c_enc_mode += 0.005f; run_s(1.6);
+    CHECK(o_note == 40.0f, "one more: string by string, the low E first (note %.0f)", o_note);
+    c_enc_mode -= 0.005f; run_s(0.2); c_enc_mode -= 0.005f; run_s(1.6);
+    CHECK(o_note == 45.0f, "back to AUTO: the A is named again (note %.0f)", o_note);
+    c_enc_mute = 1; run_s(0.3);
+    CHECK(o_muted > 0.5f && frame_lit() == 84, "encoder 1, a click: the sound is cut");
+    c_enc_mute = 0; run_s(0.3);
+    CHECK(o_muted < 0.5f, "the next click gives it back, whichever way the port went");
+
+    printf("-- the second pair: IN 2 comes out on Second out, cut with the first --\n");
+    {
+        int k, same = 1, quiet = 1;
+        for (k = 0; k < NB; k++) in2[k] = 0.25f;
+        run_s(0.5);
+        for (k = 0; k < NB; k++) if (out2[k] != 0.25f) same = 0;
+        CHECK(same, "Second in passes to Second out untouched");
+        c_cut = 1; run_s(0.5);
+        for (k = 0; k < NB; k++) if (out2[k] != 0.0f || out[k] != 0.0f) quiet = 0;
+        CHECK(quiet, "and is cut with Out");
+        c_cut = 0; run_s(0.5);
+    }
+
+    printf("-- the page's name: a tab at the top for a second, when asked --\n");
+    {
+        const char* nm = "tuner";
+        int k, tab;
+        c_look = 1; run_s(1.6);
+        snap(a);
+        for (k = 0; k < 16; k++) c_pn[k] = k < 5 ? (float)nm[k] : 0.0f;
+        run_s(0.5); snap(b);
+        CHECK(diff_rows(a, b, &ymin, &ymax) == 0, "no tab unless Show page name is on");
+        c_pn_show = 1; c_pn[5] = 'S'; run_s(0.3); snap(b);
+        tab = diff_rows(a, b, &ymin, &ymax);
+        CHECK(tab > 100 && ymax <= 11, "the name comes up on its tab (%d px, rows %d..%d)", tab, ymin, ymax);
+        run_s(1.5); snap(b);
+        CHECK(diff_rows(a, b, &ymin, &ymax) == 0, "and leaves the top as it was after a second");
+    }
+    hide();
 
     if (verbose) ascii();
     D->cleanup(P);

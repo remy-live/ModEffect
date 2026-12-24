@@ -58,16 +58,21 @@ if not m:
     fail.append("PortIndex enumeration not found in dwarf-tuner.c")
     names = []
 else:
+    body = re.sub(r"/\*.*?\*/", "", m.group(1), flags=re.S)
     names = [x.strip().split("=")[0].strip()
-             for x in m.group(1).replace("\n", "").split(",") if x.strip()]
+             for x in body.replace("\n", "").split(",") if x.strip()]
     names = [n for n in names if n and n != "PORT_COUNT"]
+    # the page's name is sixteen ports written as a range: PORT_PN1_0 ... PORT_PN1_15
+    if "PORT_PN1_0" in names and "PORT_PN1_15" in names:
+        i = names.index("PORT_PN1_0")
+        names[i:i + 2] = ["PORT_PN1_%d" % k for k in range(16)]
 
 if len(names) != len(ports):
     fail.append("enumeration has %d entries, descriptor has %d ports"
                 % (len(names), len(ports)))
 else:
     for n, p in zip(names, ports):
-        expected = "PORT_" + p["symbol"].upper()
+        expected = {"mode": "PORT_MODE"}.get(p["symbol"], "PORT_" + p["symbol"].upper())
         if n != expected:
             fail.append("index %d: enumeration says %s, descriptor says %s"
                         % (p["index"], n, p["symbol"]))

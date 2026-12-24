@@ -1,4 +1,32 @@
-# dwarf-tuner
+# TUNER ECRAN (dwarf-tuner-screen) — BUILD18
+
+Ce fichier garde plus bas le LISEZMOI du BUILD7, tel quel : il raconte pourquoi l'accordeur est fait comme
+il est. Ce qui a changé depuis (BUILD8 à BUILD17, retrouvé dans le binaire installé ; voir
+`../NOTES.md` pour la méthode) :
+
+- **40 ports** : aux 19 du BUILD7 s'ajoutent, en fin de liste, `out2` (la seconde entrée ressort là, coupée
+  avec la première ; IN 1 va sur Out), `enc_mute`, `enc_look`, `enc_mode` (les trois encodeurs de la page :
+  un clic coupe ou rend le son, un cran change le look, un cran change le mode), `pn_show` et `pn1_0..15`
+  (le nom de la page sur un onglet, une seconde).
+- **La page entière** (`screen`) est celle de la charte : SOUND/MUTE | look | mode en haut, l'entrée et
+  HOLD:MODE / HOLD:NEXT en bas, et les cinq looks au milieu (ARROWS, NEEDLE, STROBE, NUMBERS, NOTE).
+  Tout est en anglais. Plus aucun numéro de build à l'écran.
+- **Le bandeau** (`strip`) : plus de mot AUTO, plus de bannière de build à l'apparition, MUTE prend la
+  place du repère de corde quand la hauteur ne laisse pas la place dessous (c'est le cas des 37 lignes
+  que donne le Dwarf).
+- **Écran texte** : un look qui change est nommé (« L STROBE ») sur le switch et sur les afficheurs des
+  encodeurs. **LED** : rouge = son coupé, vert = coupé et juste, bleu = sonde ; plus de jaune ni de blanc.
+- **Envoi des images** : une image part entière ou attend.
+
+    make check     # ports, en-têtes partagés avec TRIO, étiquette de l'icône web
+    make gui       # règles modgui
+    make test      # test_tuner (le cœur, écran texte simulé) et scrbench (les deux écrans dessinés)
+    make plugin    # compilation croisée aarch64, puis contrôle d'ABI
+    make archive   # tuner-ecran.tar.gz
+
+---
+
+# LISEZMOI du BUILD7 (historique)
 
 Accordeur LV2 pour MOD Dwarf. L'accord se lit dans le LIBELLÉ du footswitch.
 

@@ -16,6 +16,8 @@ import re, sys, os
 here = os.path.dirname(os.path.abspath(__file__))
 B = os.path.join(here, "dwarf-tuner-screen.lv2")
 html = open(os.path.join(B, "modgui/icon-dwarf-tuner.html")).read()
+# the settings panel (BUILD11) is a template too: its classes count
+if os.path.exists(os.path.join(B, "modgui/settings.html")): html += open(os.path.join(B, "modgui/settings.html")).read()
 css  = open(os.path.join(B, "modgui/style-dwarf-tuner.css")).read()
 js   = open(os.path.join(B, "modgui/script-dwarf-tuner.js")).read()
 ttl  = open(os.path.join(B, "dwarf-tuner.ttl")).read()

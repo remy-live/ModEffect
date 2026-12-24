@@ -1,6 +1,8 @@
 # dwarf-tuner
 
 BUNDLE  = dwarf-tuner-screen.lv2
+BUILD   = 18
+TAG     = TUNERECRAN_BUILD$(BUILD)_AARCH64_$(shell date +%Y%m%d)
 DWARF   = root@192.168.51.1
 CC_ARM  = aarch64-linux-gnu-gcc
 
@@ -10,8 +12,11 @@ LV2_INC ?=
 # no -lm on purpose: libm on this toolchain pulls symbols the Dwarf's
 # older glibc cannot resolve. The maths lives in tuner_core.c.
 ARM_FLAGS = -std=c99 -O3 -ffp-contract=fast -fno-math-errno -fPIC -shared \
-            -DNDEBUG -fvisibility=hidden -Wl,--no-undefined -Wl,-O1 -s
-HOST_FLAGS = -std=c99 -O1 -g -Wall -Wextra -D_GNU_SOURCE
+            -DNDEBUG -fvisibility=hidden -Wl,--no-undefined -Wl,-O1 -s \
+            -Wall -Wextra -Wno-unused-parameter -Wno-format-truncation -Wno-stringop-truncation -Werror \
+            -DTUNER_BUILD_TAG='"$(TAG)"'
+HOST_FLAGS = -std=c99 -O1 -g -Wall -Wextra -Wno-format-truncation -D_GNU_SOURCE
+KIT = remy-ui.h stage-fonts.h stage-kit.h
 
 .PHONY: all test san check abi gui plugin archive install verify clean unstick
 
@@ -22,7 +27,7 @@ test: test_tuner scrbench
 	./test_tuner
 	./scrbench
 
-scrbench: scrbench.c dwarf-tuner.c tuner_core.c tuner_screen.c tuner_core.h tuner_screen.h tsc_font.inc
+scrbench: scrbench.c dwarf-tuner.c tuner_core.c tuner_screen.c tuner_core.h tuner_screen.h tsc_font.inc $(KIT)
 	gcc $(HOST_FLAGS) -fsanitize=address,undefined -I. dwarf-tuner.c tuner_core.c tuner_screen.c scrbench.c -o $@ -lm
 
 test_tuner: tuner_core.c test_tuner.c tuner_core.h
@@ -34,7 +39,9 @@ san: tuner_core.c test_tuner.c tuner_core.h
 	./test_san
 
 check:
-	python3 check_ports.py
+	python3 check_ports.py | tail -1
+	./check_shared.sh
+	@grep -q 'B$(BUILD)<' $(BUNDLE)/modgui/icon-dwarf-tuner.html || { echo "the web icon does not say B$(BUILD)"; exit 1; }
 
 abi:
 	./check_abi.sh
@@ -45,14 +52,14 @@ gui:
 # ---- cross build ----
 plugin: $(BUNDLE)/dwarf-tuner-screen.so
 
-$(BUNDLE)/dwarf-tuner-screen.so: dwarf-tuner.c tuner_core.c tuner_core.h tuner_screen.c tuner_screen.h tsc_font.inc lv2-hmi.h alabs-hmi-widgets.h
+$(BUNDLE)/dwarf-tuner-screen.so: dwarf-tuner.c tuner_core.c tuner_core.h tuner_screen.c tuner_screen.h tsc_font.inc lv2-hmi.h alabs-hmi-widgets.h $(KIT) Makefile
 	$(CC_ARM) $(ARM_FLAGS) $(LV2_INC) -I. dwarf-tuner.c tuner_core.c tuner_screen.c -o $@
 	@./check_abi.sh $@
 	@echo "local  build tag: `grep -ao 'TUNERECRAN_BUILD[0-9A-Z_]*' $@ | head -1`"
 
 # ---- deployment: always through an archive ----
-archive: plugin
-	tar czf TUNERECRAN_BUILD7.tar.gz $(BUNDLE)
+archive: all
+	tar czf tuner-ecran.tar.gz --exclude='*.pkl' $(BUNDLE)
 
 install: plugin
 	@echo "If a previous version is loaded, REMOVE THE BLOCK FROM THE"
@@ -73,4 +80,4 @@ unstick:
 	ssh $(DWARF) 'rm -rf /root/.lv2/$(BUNDLE) ; reboot'
 
 clean:
-	rm -f test_tuner test_san scrbench TUNERECRAN_BUILD7.tar.gz $(BUNDLE)/dwarf-tuner-screen.so
+	rm -f test_tuner test_san scrbench tuner-ecran.tar.gz $(BUNDLE)/dwarf-tuner-screen.so

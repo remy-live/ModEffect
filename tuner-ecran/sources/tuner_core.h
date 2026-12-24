@@ -73,7 +73,7 @@ void       tuner_set_ui(TunerCore* t, const TunerUI* ui);
 void       tuner_activate(TunerCore* t);
 
 /* in1, in2 and out may alias. in2, cents_out and freq_out may be NULL. */
-void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out,
+void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out, float* out2,
                uint32_t nframes, const TunerCtl* ctl,
                float* cents_out, float* freq_out);
 

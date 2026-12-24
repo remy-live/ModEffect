@@ -1,9 +1,13 @@
 /* tuner_screen.c - see tuner_screen.h. Sending follows TRIO ECRAN: draw the
  * wanted image, compare with what the device has, send only the 8-line bands
- * that changed, narrowed to byte columns, paid for with tokens. */
+ * that changed, narrowed to byte columns, paid for with tokens - the whole
+ * picture or nothing. The whole page is drawn with the board's kit (remy-ui.h,
+ * stage-kit.h); the big letters and the strip keep this file's own 5 x 7 font. */
 
 #include <string.h>
 #include "tuner_screen.h"
+#include "remy-ui.h"
+#include "stage-kit.h"
 #include "tsc_font.inc"
 
 /* ------------------------------------------------------------ drawing -- */
@@ -76,65 +80,11 @@ static const char* const kName[12] = { "C", "C#", "D", "D#", "E", "F",
                                        "F#", "G", "G#", "A", "A#", "B" };
 static const char kString[6] = { 'E', 'A', 'D', 'G', 'B', 'E' };
 
-#define BAND_Y0   46     /* messages sit over the scale while they last */
-#define BAND_H    12
-#define BAND_TXT  49
-#define SCALE_Y   53
-#define NOTE_Y    14
-#define NOTE_K    4
-
-/* a message: filled = an action, outlined = nothing will happen */
-static void band_banner(TunerScreen* s, const char* msg, int filled)
-{
-    fill(s, 1, BAND_Y0 - 3, TSC_W - 2, TSC_H - 1 - (BAND_Y0 - 3), 0);  /* the needle too, not the mute frame */
-    if (filled) {
-        fill(s, 3, BAND_Y0, 122, BAND_H, 1);
-        ctext(s, msg, 64, BAND_TXT, 1, 0);
-    } else {
-        frame(s, 3, BAND_Y0, 122, BAND_H, 1);
-        ctext(s, msg, 64, BAND_TXT, 1, 1);
-    }
-}
-
 static int xpos(double c)
 {
     if (c > 50.0) c = 50.0;
     if (c < -50.0) c = -50.0;
     return 64 + (int)(c * 57.0 / 50.0 + (c < 0 ? -0.5 : 0.5));
-}
-
-static void scale(TunerScreen* s)
-{
-    int c;
-    fill(s, 6, SCALE_Y, 116, 1, 1);
-    for (c = -50; c <= 50; c += 10) {
-        const int x = xpos((double)c);
-        const int h = c == 0 ? 6 : (c == 50 || c == -50 || c == 20 || c == -20) ? 3 : 1;
-        fill(s, x, SCALE_Y - h, 1, 2 * h + 1, 1);
-    }
-}
-
-/* the parking box: +/-5 cents around the centre tick. The needle glides
-   into it; when in tune it fills. A few bytes, so it stays fluid -- the
-   whole-screen inversion of BUILD2 cost 1024 bytes and came in bands. */
-#define BOX_X0 56
-#define BOX_X1 72
-#define BOX_Y0 47
-#define BOX_Y1 59
-static void park_box(TunerScreen* s, int filled)
-{
-    if (filled) fill(s, BOX_X0, BOX_Y0, BOX_X1 - BOX_X0 + 1, BOX_Y1 - BOX_Y0 + 1, 1);
-    else {   /* empty and clean: no scale line or tick running through it */
-        fill(s, BOX_X0, BOX_Y0, BOX_X1 - BOX_X0 + 1, BOX_Y1 - BOX_Y0 + 1, 0);
-        frame(s, BOX_X0, BOX_Y0, BOX_X1 - BOX_X0 + 1, BOX_Y1 - BOX_Y0 + 1, 1);
-    }
-}
-
-static void needle(TunerScreen* s, double c, int hollow)
-{
-    const int x = xpos(c);
-    fill(s, x - 1, SCALE_Y - 9, 3, 19, 1);
-    if (hollow) fill(s, x, SCALE_Y - 8, 1, 17, 0);
 }
 
 /* the needle has a mass: it cannot jump, it travels. Small steps, so the
@@ -175,65 +125,32 @@ static void cents_str(char* b, int c)
 static void flash_words(char* out, const char* f, int cap)
 {
     out[0] = 0;
-    if (!strcmp(f, "MUTE"))       cat(out, "SON COUPE", cap);
-    else if (!strcmp(f, "SOUND")) cat(out, "LE SON PASSE", cap);
+    if (!strcmp(f, "MUTE"))       cat(out, "MUTED", cap);
+    else if (!strcmp(f, "SOUND")) cat(out, "SOUND ON", cap);
     else if (!strcmp(f, "AUTO"))  cat(out, "MODE AUTO", cap);
-    else if (!strcmp(f, "POLY"))  cat(out, "MODE 6 CORDES", cap);
-    else if (!strcmp(f, "LATCH")) cat(out, "MODE BASCULE", cap);
-    else if (!strncmp(f, "STR ", 4)) { cat(out, "CORDE ", cap); cat(out, f + 4, cap); }
+    else if (!strcmp(f, "POLY"))  cat(out, "MODE 6 STRINGS", cap);
+    else if (!strcmp(f, "LATCH")) cat(out, "MODE LATCH", cap);
+    else if (!strncmp(f, "L ", 2))   { cat(out, "LOOK ", cap); cat(out, f + 2, cap); }
+    else if (!strncmp(f, "STR ", 4)) { cat(out, "STRING ", cap); cat(out, f + 4, cap); }
     else cat(out, f, cap);
 }
 
+/* what letting go now will do, for the foot's cell */
 static void hint_words(char* out, const TunerView* v, int cap)
 {
     char one[2];
     out[0] = 0;
-    cat(out, "LACHE: ", cap);
     switch (v->hint) {
     case 1:
         one[0] = kString[(v->target + 1) % 6]; one[1] = 0;
-        cat(out, "CORDE ", cap); cat(out, one, cap);
+        cat(out, "STRING ", cap); cat(out, one, cap);
         break;
-    case 2: cat(out, v->mode_poly ? "MODE AUTO" : v->mode_auto ? "MODE CORDES" : "MODE 6 CORDES", cap); break;
-    default: cat(out, "RIEN", cap); break;
+    case 2:  cat(out, v->mode_poly ? "AUTO" : v->mode_auto ? "STRING" : "6 STR", cap); break;
+    default: cat(out, "NOTHING", cap); break;
     }
-}
-
-static void draw_top(TunerScreen* s, const TunerView* v)
-{
-    if (v->mode_auto) {
-        text(s, "AUTO", 3, 3, 1, 1);
-        rtext(s, v->source == 0 ? "IN 1" : v->source == 1 ? "IN 2" : "BOTH", 124, 3, 1, 1);
-        if (v->muted) badge(s, "MUTE", 64, 3);
-    } else {
-        int i;
-        for (i = 0; i < 6; i++) {
-            const int x = 5 + i * 20;
-            if (i == v->target) { fill(s, x, 1, 16, 11, 1); glyph(s, kString[i], x + 6, 3, 1, 0); }
-            else glyph(s, kString[i], x + 6, 3, 1, 1);
-        }
-    }
-}
-
-/* the big letter, sharp and octave beside it; returns its box */
-static void draw_note(TunerScreen* s, int midi, int* bx, int* bw)
-{
-    const char* nm = kName[((midi % 12) + 12) % 12];
-    const int w = 5 * NOTE_K, x = 64 - w / 2;
-    char oc[3];
-    int o = midi / 12 - 1;
-    glyph(s, (unsigned char)nm[0], x, NOTE_Y, NOTE_K, 1);
-    if (nm[1]) glyph(s, '#', x + w + 2, NOTE_Y, 2, 1);
-    if (o < 0) o = 0;
-    if (o > 9) o = 9;
-    oc[0] = (char)('0' + o); oc[1] = 0;
-    text(s, oc, x + w + 2, NOTE_Y + 7 * NOTE_K - 7, 1, 1);
-    *bx = x; *bw = w;
 }
 
 /* ---- six strings at once: one bar per string around a centre line ---- */
-#define P6_Y     37      /* the centre line: in tune */
-#define P6_HALF  22      /* pixels for 50 cents */
 
 static void spring6(double* x, double* vel, double target, double dt)
 {
@@ -251,108 +168,211 @@ static void spring6(double* x, double* vel, double target, double dt)
     if (*x < -60.0) { *x = -60.0; *vel = 0.0; }
 }
 
-static void draw_poly(TunerScreen* s, const TunerView* v, double dt)
+/* ------------------------------------------------------- the whole page --- */
+/* BUILD15, the board's page: three cells on top (the sound, the look, the mode), two at the bottom (the
+ * source, what holding the foot will do), and between them the reading, in the look chosen - the same five
+ * looks as the strip. */
+
+#define PG_TOP    13     /* the reading starts here in AUTO ... */
+#define PG_TOP_S  19     /* ... and here under the row of strings */
+#define PG_SCALE  47
+#define PG_STROBE 46
+
+static void pg_scale(TunerScreen* s)
 {
-    int k;
-    fill(s, 3, P6_Y, 122, 1, 1);
+    int c;
+    fill(s, 6, PG_SCALE, 116, 1, 1);
+    for (c = -50; c <= 50; c += 10) {
+        const int x = xpos((double)c);
+        const int h = c == 0 ? 5 : (c == 50 || c == -50 || c == 20 || c == -20) ? 3 : 1;
+        fill(s, x, PG_SCALE - h, 1, 2 * h + 1, 1);
+    }
+}
+
+static void pg_strings(RuCanvas* c, int target)
+{
+    int i;
+    for (i = 0; i < 6; i++) {
+        char t[2];
+        const int x = 11 + i * 21;
+        t[0] = kString[i]; t[1] = 0;
+        if (i == target) ru_rect(c, x - 7, 10, 17, 9, RU_LIT);
+        ru_text(c, RU_F5, x, 11, t, i == target ? RU_DARK : RU_LIT);
+    }
+}
+
+/* six strings at once: a dashed line is "in tune", each string a box on it and a bar for how far it is */
+#define PG6_Y     33
+#define PG6_HALF  10
+static void pg_poly(TunerScreen* s, RuCanvas* cv, const TunerView* v, double dt)
+{
+    int k, x;
+    for (x = 3; x < 125; x++) if (x % 10 < 7) px(s, x, PG6_Y, 1);
     for (k = 0; k < 6; k++) {
         const int cx = 13 + k * 20;
+        char t[2];
         double c;
         int h;
         spring6(&s->px6[k], &s->pv6[k], v->poly_have[k] ? (double)v->poly_cents[k] : 0.0, dt);
         c = s->px6[k];
         if (c > 50.0) c = 50.0;
         if (c < -50.0) c = -50.0;
-        h = (int)(c * P6_HALF / 50.0 + (c < 0 ? -0.5 : 0.5));
-
-        glyph(s, kString[k], cx - 2, 3, 1, 1);
-        fill(s, cx - 6, P6_Y - 3, 13, 7, 0);
-        if (!v->poly_have[k]) {                  /* not heard: a dash */
-            fill(s, cx - 3, P6_Y, 7, 1, 1);
-            continue;
-        }
-        if (v->poly_ok[k] && h >= -3 && h <= 3) {
-            fill(s, cx - 6, P6_Y - 3, 13, 7, 1); /* parked: the box fills */
+        h = (int)(c * PG6_HALF / 50.0 + (c < 0 ? -0.5 : 0.5));
+        t[0] = kString[k]; t[1] = 0;
+        ru_text(cv, RU_F5, cx - 2, 12, t, RU_LIT);
+        if (!v->poly_have[k]) continue;
+        fill(s, cx - 6, PG6_Y - 3, 13, 7, 0);
+        if (v->poly_ok[k] && h >= -1 && h <= 1) {            /* parked: the box fills */
+            fill(s, cx - 6, PG6_Y - 3, 13, 7, 1);
         } else {
-            frame(s, cx - 6, P6_Y - 3, 13, 7, 1);
-            if (h > 0)  fill(s, cx - 3, P6_Y - 3 - h, 7, h, 1);       /* sharp: up */
-            if (h < 0)  fill(s, cx - 3, P6_Y + 4, 7, -h, 1);          /* flat: down */
+            frame(s, cx - 6, PG6_Y - 3, 13, 7, 1);
+            if (h > 0)  fill(s, cx - 3, PG6_Y - 3 - h, 7, h, 1);
+            if (h < 0)  fill(s, cx - 3, PG6_Y + 4, 7, -h, 1);
         }
     }
 }
 
+/* the sound is cut: the reading stands between two walls */
+static void pg_walls(RuCanvas* cv)
+{
+    ru_rect(cv, 0, 10, 1, 42, RU_LIT);
+    ru_rect(cv, 127, 10, 1, 42, RU_LIT);
+}
+
+/* the page's name on its tab, a second after the page appears or the name changes */
+static void pg_tag(TunerScreen* s, RuCanvas* cv, double dt)
+{
+    if (__atomic_exchange_n(&s->tag.fresh, 0, __ATOMIC_ACQ_REL)) s->tag.t = 1.0;
+    if (!s->tag.show || !s->tag.name[0]) s->tag.t = 0.0;
+    if (!(s->tag.t > 0.0)) return;
+    sk_name_tag(cv, s->tag.name);
+    s->tag.t -= dt;
+}
+
 void tsc_render(TunerScreen* s, const TunerView* v, double dt)
 {
-    char msg[24];
-    int bx = 0, bw = 0, tuned, shown;
+    static const char* const kLook[5] = { "ARROWS", "NEEDLE", "STROBE", "NUMBERS", "NOTE" };
+    RuCanvas cv;
+    char mode[16], hold[24], msg[24];
+    const char* top[3];
+    int lit[3] = { 0, 0, 0 };
+    const int look = (v->look >= 0 && v->look <= 4) ? v->look : 1;
+    const int ny = v->mode_auto ? PG_TOP : PG_TOP_S;          /* the needle and the strobe */
+    const int by = v->mode_auto ? PG_TOP : PG_TOP_S + 1;      /* the looks that are all letters sit a row lower */
 
-    memset(s->cur, 0, TSC_BYTES);
+    ru_begin(&cv, s->cur, NULL);
 
     if (v->probe != 0) {
-        text(s, "SONDE", 3, 3, 1, 1);
-        ctext(s, v->probe_text ? v->probe_text : "", 64, 22, 2, 1);
-        frame(s, 3, BAND_Y0, 122, BAND_H, 1);
-        ctext(s, "PROBE", 64, BAND_TXT, 1, 1);
-        if (v->muted) frame(s, 0, 0, TSC_W, TSC_H, 1);
+        top[0] = "PROBE"; top[1] = ""; top[2] = ""; lit[0] = 1;
+        sk_top(&cv, top, lit);
+        ru_text_c(&cv, RU_FB, 64, 24, v->probe_text ? v->probe_text : "", RU_LIT);
+        sk_bottom(&cv, "PROBE", "", 0, 0);
+        if (v->muted) pg_walls(&cv);
+        pg_tag(s, &cv, dt);
         return;
     }
 
-    if (v->poly_show) {
-        draw_poly(s, v, dt);
-        s->nx = TSC_REST; s->nv = 0.0; s->tin = 0.0;
-        if (v->hint > 0) {
-            hint_words(msg, v, (int)sizeof msg);
-            band_banner(s, msg, v->hint != 3);
-        } else if (v->flash) {
-            flash_words(msg, v->flash, (int)sizeof msg);
-            band_banner(s, msg, 1);
+    mode[0] = 0;
+    if (v->mode_poly) cat(mode, "6 STRINGS", (int)sizeof mode);
+    else if (v->mode_auto) cat(mode, "AUTO", (int)sizeof mode);
+    else { char t[2]; t[0] = kString[((v->target % 6) + 6) % 6]; t[1] = 0; cat(mode, "STRING ", (int)sizeof mode); cat(mode, t, (int)sizeof mode); }
+    top[0] = v->muted ? "MUTE" : "SOUND"; top[1] = kLook[look]; top[2] = mode;
+    lit[0] = v->muted;
+    sk_top(&cv, top, lit);
+
+    if (!v->poly_show) {
+        const char* nm = kName[((v->note_midi % 12) + 12) % 12];
+        char oc[2], cs[5];
+        int shown, tuned, flat, far, o = v->note_midi / 12 - 1;
+
+        needle_step(s, v->have_pitch ? (double)v->cents : TSC_REST, dt);
+        shown = round_cents((float)s->nx);
+        tuned = v->have_pitch && v->in_tune && shown >= -5 && shown <= 5;
+        s->tin = tuned ? s->tin + dt : 0.0;
+        far   = v->have_pitch && (v->cents > 50.0f || v->cents < -50.0f);
+        flat  = v->have_pitch && (shown < 0 || v->cents < -50.0f);
+        if (o < 0) o = 0;
+        if (o > 9) o = 9;
+        oc[0] = (char)('0' + o); oc[1] = 0;
+        if (far) { cs[0] = cs[1] = v->cents < 0.0f ? '-' : '+'; cs[2] = 0; }
+        else cents_str(cs, shown);
+
+        if (!v->mode_auto) pg_strings(&cv, v->target);
+
+        if (look == 3 && v->have_pitch) {
+            char nn[4]; nn[0] = nm[0]; nn[1] = nm[1] ? '#' : oc[0]; nn[2] = nm[1] ? oc[0] : 0; nn[3] = 0;
+            if (tuned) { glyph(s, '[', 37, by + 1, 3, 1); glyph(s, '0', 57, by + 1, 3, 1); glyph(s, ']', 76, by + 1, 3, 1); }
+            else ctext(s, cs, 64, by + 1, 3, 1);
+            ru_text(&cv, RU_FB, 3, by + 8, nn, RU_LIT);
+            ru_text(&cv, RU_F5, 106, by + 9, "CENT", RU_LIT);
+        } else if ((look == 0 || look == 4) && v->have_pitch) {
+            const int k = look == 4 ? 4 : 3, lw = 5 * k, lx = look == 4 ? 54 : 57;
+            const int ac = shown < 0 ? -shown : shown;
+            int n = far ? 3 : ac > 30 ? 3 : ac > 12 ? 2 : 1, i;
+            if (look == 4) n = 1;
+            glyph(s, (unsigned char)nm[0], lx, by, k, 1);
+            if (nm[1]) ru_text(&cv, RU_F5, lx + lw + 3, by, "#", RU_LIT);
+            ru_text(&cv, RU_F5, lx + lw + 3, by + 7 * k - 7, oc, RU_LIT);
+            if (tuned) {
+                glyph(s, '[', lx - 6 * k, by, k, 1);
+                glyph(s, ']', lx + lw + 9, by, k, 1);
+            } else for (i = 0; i < n; i++) {
+                if (flat) glyph(s, '>', lx - 28 - i * 12, by + (7 * k - 14) / 2, 2, 1);
+                else      glyph(s, '<', lx + lw + 16 + i * 12, by + (7 * k - 14) / 2, 2, 1);
+            }
+            if (look == 0 && !tuned && v->mode_auto) ru_text_c(&cv, RU_F5, 64, 44, cs, RU_LIT);
+        } else if (look == 1 || look == 2 || !v->have_pitch) {
+            if (look == 2) {
+                int x, y;
+                if (v->have_pitch && !tuned) {
+                    double sp = (double)(shown < 0 ? -shown : shown) * 1.2;
+                    if (far || sp > 48.0) sp = 48.0;
+                    if (sp < 3.0) sp = 3.0;
+                    s->phase += (flat ? 1.0 : -1.0) * sp * dt;
+                    while (s->phase >= 12.0) s->phase -= 12.0;
+                    while (s->phase < 0.0) s->phase += 12.0;
+                }
+                frame(s, 4, PG_STROBE - 5, 120, 11, 1);
+                if (v->have_pitch)
+                    for (y = PG_STROBE - 3; y <= PG_STROBE + 3; y++)
+                        for (x = 6; x < 122; x++) {
+                            const int q = tuned ? (x - 6) : (x + (y - PG_STROBE) + (int)s->phase);
+                            if ((((q % 12) + 12) % 12) < 6) px(s, x, y, 1);
+                        }
+            } else if (look == 1) {
+                pg_scale(s);
+                if (tuned) fill(s, 56, 42, 17, 10, 1);
+                else { fill(s, 56, 42, 17, 10, 0); frame(s, 56, 42, 17, 10, 1); }
+                fill(s, xpos(s->nx) - 1, 41, 3, 11, 1);
+                if (!v->have_pitch) fill(s, xpos(s->nx), 42, 1, 9, 0);
+            }
+            if (v->have_pitch) {
+                glyph(s, (unsigned char)nm[0], 57, ny, 3, 1);
+                if (nm[1]) ru_text(&cv, RU_F5, 75, ny, "#", RU_LIT);
+                ru_text(&cv, RU_F5, 75, ny + 13, oc, RU_LIT);
+                if (tuned) {
+                    glyph(s, '[', 41, ny, 3, 1);
+                    glyph(s, ']', 84, ny, 3, 1);
+                } else if (flat) ru_text(&cv, RU_FB, 3, ny + 5, cs, RU_LIT);
+                else ru_text(&cv, RU_FB, 125 - ru_width(RU_FB, cs), ny + 5, cs, RU_LIT);
+            } else ru_text(&cv, RU_FB, 50, look == 1 || look == 2 ? ny + 5 : look == 3 ? by + 6 : by + 8, "- - -", RU_LIT);
         }
-        if (v->muted) frame(s, 0, 0, TSC_W, TSC_H, 1);
-        return;
-    }
-
-    needle_step(s, v->have_pitch ? (double)v->cents : TSC_REST, dt);
-    shown = round_cents((float)s->nx);       /* the number follows the needle */
-
-    /* in tune when the core says so AND the needle has got there */
-    tuned = v->have_pitch && v->in_tune && shown >= -5 && shown <= 5;
-    s->tin = tuned ? s->tin + dt : 0.0;
-
-    draw_top(s, v);
-    scale(s);
-    park_box(s, tuned);
-
-    if (!v->have_pitch) {
-        ctext(s, "---", 64, 22, 3, 1);
-        needle(s, s->nx, 1);                 /* at rest: hollow */
     } else {
-        draw_note(s, v->note_midi, &bx, &bw);
-        needle(s, s->nx, 0);
-        if (tuned) {
-            glyph(s, '[', bx - 21, NOTE_Y, NOTE_K, 1);
-            glyph(s, ']', bx + bw + 10, NOTE_Y, NOTE_K, 1);
-        } else {
-            char c[5];
-            /* past half a semitone (a string far from its target) the number
-               means nothing any more: say "far, this way" */
-            if (v->cents > 50.0f || v->cents < -50.0f) {
-                c[0] = c[1] = v->cents < 0.0f ? '-' : '+'; c[2] = 0;
-            } else cents_str(c, shown);
-            if (shown < 0 || v->cents < -50.0f) text(s, c, 3, 23, 2, 1);
-            else rtext(s, c, 124, 23, 2, 1);
-        }
+        s->nx = TSC_REST; s->nv = 0.0; s->tin = 0.0;
+        pg_poly(s, &cv, v, dt);
     }
 
-    /* the foot first, then the change just made */
-    if (v->hint > 0) {
-        hint_words(msg, v, (int)sizeof msg);
-        band_banner(s, msg, v->hint != 3);
-    } else if (v->flash) {
+    hold[0] = 0;
+    if (v->hint > 0) hint_words(hold, v, (int)sizeof hold);
+    else cat(hold, v->mode_auto ? "HOLD:MODE" : "HOLD:NEXT", (int)sizeof hold);
+    sk_bottom(&cv, v->source == 0 ? "IN 1" : v->source == 1 ? "IN 2" : "IN 1+2", hold, 0, v->hint > 0);
+
+    if (v->flash && v->hint <= 0) {        /* the foot first: its cell says what is coming */
         flash_words(msg, v->flash, (int)sizeof msg);
-        band_banner(s, msg, 1);
+        sk_badge(&cv, msg);
     }
-
-    if (v->muted) frame(s, 0, 0, TSC_W, TSC_H, 1);
+    if (v->muted) pg_walls(&cv);
+    pg_tag(s, &cv, dt);
 }
 
 /* ------------------------------------------------------------ strip ---- */
@@ -438,8 +458,7 @@ void tsc_render_strip(TunerScreen* s, const TunerView* v, double dt)
 
         /* the mode, always: AUTO, or the string aimed at */
         tag[0] = 0;
-        if (v->mode_auto) cat(tag, "AUTO", (int)sizeof tag);
-        else { char t2[2]; t2[0] = kString[v->target % 6]; t2[1] = 0; cat(tag, "C:", (int)sizeof tag); cat(tag, t2, (int)sizeof tag); }
+        if (!v->mode_auto) { char t2[2]; t2[0] = kString[v->target % 6]; t2[1] = 0; cat(tag, "C:", (int)sizeof tag); cat(tag, t2, (int)sizeof tag); }
 
         if (look == 3 && v->have_pitch) {
             /* NUMBERS: the cents, big; the note beside them */
@@ -527,7 +546,10 @@ void tsc_render_strip(TunerScreen* s, const TunerView* v, double dt)
             if (look == 1 || look == 2) {
                 const int right = v->have_pitch && !tuned && flat;   /* flat: cents sit left, tags go right */
                 if (right) rtext(s, tag, W - 4, ny, 1, 1); else text(s, tag, 3, ny, 1, 1);
-                if (v->muted) badge(s, "MUTE", right ? W - 16 : 15, ny + 9);
+                /* MUTE goes under the tag when the measure leaves it the room; on the Dwarf's own strip
+                   (37 rows) it does not, and MUTE takes the tag's place */
+                const int room = ny + 17 < Hu - 2 * (big ? 7 : 5);
+                if (v->muted) badge(s, "MUTE", right ? W - 16 : 15, room ? ny + 9 : ny + 1);
             } else {
                 /* the big looks keep the top for the note: tags go to the bottom corners */
                 text(s, tag, 3, Hu - 8, 1, 1);
@@ -538,12 +560,10 @@ void tsc_render_strip(TunerScreen* s, const TunerView* v, double dt)
 
     /* a knob or the foot just changed something: say it across the strip.
        Right after the widget appears, the build names itself instead. */
-    if (s->intro > 0.0) s->intro -= dt;
-    if (v->flash || s->intro > 0.0) {
+    if (v->flash) {
         char msg[24];
         const int by = (H - 5) / 2 - 7;
-        if (v->flash) flash_words(msg, v->flash, (int)sizeof msg);
-        else { msg[0] = 0; cat(msg, TSC_BUILD_WORDS, (int)sizeof msg); }
+        flash_words(msg, v->flash, (int)sizeof msg);
         fill(s, 0, by - 1, W, 17, 0);
         fill(s, 2, by, W - 4, 15, 1);
         ctext(s, msg, cx, by + 4, 1, 0);
@@ -557,6 +577,25 @@ static void flush(TunerScreen* s, ALABS_HMI_Widget wh, int mandatory)
     int nb = (int)(s->h + 7) / 8, i;
     uint8_t buf[8 * TSC_STRIDE];
     if (nb > TSC_H / 8) nb = TSC_H / 8;
+    /* a picture goes whole or waits (BUILD16): everything that changed is priced first; if it cannot be
+       paid nothing goes - unless it is more than the bucket will ever hold, then it goes band by band */
+    if (!mandatory) {
+        double total = 0.0;
+        for (i = 0; i < nb; i++) {
+            int y0 = i * 8, y1 = y0 + 8, y, c, c0 = TSC_STRIDE, c1 = -1;
+            int bwid = ((int)s->w + 7) / 8;
+            if (y1 > (int)s->h) y1 = (int)s->h;
+            if (bwid > TSC_STRIDE) bwid = TSC_STRIDE;
+            for (y = y0; y < y1; y++)
+                for (c = 0; c < bwid; c++)
+                    if (s->cur[y * TSC_STRIDE + c] != s->dev[y * TSC_STRIDE + c]) {
+                        if (c < c0) c0 = c;
+                        if (c > c1) c1 = c;
+                    }
+            if (c1 >= 0) total += (double)((c1 - c0 + 1) * (y1 - y0));
+        }
+        if (s->tokens < total && total <= TSC_BUCKET) { s->skipped++; return; }
+    }
     for (i = 0; i < nb; i++) {
         int band = (s->band0 + i) % nb;
         int y0 = band * 8, y1 = y0 + 8, y, c, c0 = TSC_STRIDE, c1 = -1;
@@ -619,7 +658,7 @@ void tsc_tick(TunerScreen* s, const TunerView* v, double dt)
         memset(s->dev, 0, TSC_BYTES);
         s->virgin = 1;
         s->band0 = 0;
-        s->intro = 2.0;
+        __atomic_store_n(&s->tag.fresh, 1, __ATOMIC_RELEASE);
     }
     s->tokens += dt * TSC_RATE_BPS;
     if (s->tokens > TSC_BUCKET) s->tokens = TSC_BUCKET;

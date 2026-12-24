@@ -12,9 +12,9 @@ Reconstruction des sources perdues, plugin par plugin, contre les binaires insta
 | `finisher` | Finisher : reconstruit de B10 vers B14 (livré B15, identique au B14 au banc). |
 | `eq10s` | EQ10S : reconstruit de B27 vers B34 (livré B35, identique au B34 au banc). |
 | `whammy` | Stage Whammy : reconstruit de B13 vers B20 (livré B21 : le B20 au banc, plus un « 0 » qui s'affichait « 1 »). |
+| `tuner-ecran` | TUNER ECRAN : reconstruit de B7 vers B17 (livré B18, identique au B17 au banc ; cœur déduit au banc, pas relu en entier). |
 
-Reste à reconstruire (24/12/2026) : Tuner écran (sources B7, installé B17 ; banc en place dans `tuner-ecran`, rien de recodé),
-Tuner duo (aucune source, installé B6). Chaque dossier a son `NOTES.md` : ce qui a été lu dans le
+Reste à reconstruire (24/12/2026) : Tuner duo (aucune source, installé B6). Chaque dossier a son `NOTES.md` : ce qui a été lu dans le
 binaire, ce qui a été vérifié au banc et comment, ce qui n'est pas propre. Aucune de ces
 reconstructions n'a été essayée sur le Dwarf : le banc compare au binaire installé, sous qemu.
 

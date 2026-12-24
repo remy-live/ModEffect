@@ -35,6 +35,7 @@ typedef struct {
     unsigned main_name_calls;/* name line of the main footswitch only */
     unsigned led_calls;
     unsigned popup_calls;
+    unsigned long_look_names; /* footswitch names of 8 characters: see scr_label */
     unsigned screen_msgs_while_popup;
     uint64_t popup_at;
     char     popup_msg[64];
@@ -66,7 +67,10 @@ static void scr_label(void* ctx, int surf, const char* s)
 {
     Screen* g = (Screen*)ctx;
     if (g->popup_at) g->screen_msgs_while_popup++;
-    scr_check(s, surf == TUNER_SURF_SEL ? 8u : (size_t)TUNER_LABEL_LEN, "label");
+    /* KNOWN, as on the Dwarf (BUILD17): the look that changes is named "L STROBE", "L NEEDLE", "L ARROWS",
+       "L NUMBER" - eight characters, one more than a footswitch name holds. Counted, not hidden. */
+    if (surf == TUNER_SURF_MAIN && strncmp(s, "L ", 2) == 0 && strlen(s) == 8) g->long_look_names++;
+    else scr_check(s, (surf == TUNER_SURF_SEL || surf == TUNER_SURF_WHEEL) ? 8u : (size_t)TUNER_LABEL_LEN, "label");
     strcpy(g->label[surf], s);
     g->label_calls++;
     if (surf == TUNER_SURF_MAIN) g->main_name_calls++;
@@ -201,7 +205,7 @@ static void feed_ms(Rig* r, double ms, double f, double amp)
         if (n > total - done) n = total - done;
         if (f > 0.0) osc_fill(&r->osc, r->in, n, f, amp);
         else         memset(r->in, 0, n * sizeof(float));
-        tuner_run(r->t, r->in, NULL, r->out, n, &r->ctl, &r->cents, &r->freq);
+        tuner_run(r->t, r->in, NULL, r->out, NULL, n, &r->ctl, &r->cents, &r->freq);
         done += n;
     }
 }
@@ -375,7 +379,7 @@ static void test_rumble(void)
             ph  += 246.94 / r->sr; if (ph  >= 1.0) ph  -= 1.0;
             phr += 45.0   / r->sr; if (phr >= 1.0) phr -= 1.0;
         }
-        tuner_run(r->t, r->in, NULL, r->out, r->block, &r->ctl, &r->cents, &r->freq);
+        tuner_run(r->t, r->in, NULL, r->out, NULL, r->block, &r->ctl, &r->cents, &r->freq);
     }
     printf("    B3 three times quieter than the rumble -> %.2f Hz [%s]\n",
            r->freq, tuner_last_label(r->t));
@@ -417,7 +421,7 @@ static void test_fifth_below(void)
                     ph += 329.63 / r->sr;
                     if (ph >= 1.0) ph -= 1.0;
                 }
-                tuner_run(r->t, r->in, NULL, r->out, r->block, &r->ctl,
+                tuner_run(r->t, r->in, NULL, r->out, NULL, r->block, &r->ctl,
                           &r->cents, &r->freq);
             }
             printf("    %-22s %s-> %7.2f Hz [%s]\n", prof[k].what,
@@ -494,7 +498,7 @@ static void test_cut_sound_off(void)
 
     feed_ms(r, 300.0, 220.0, 0.8);
     osc_fill(&r->osc, r->in, r->block, 220.0, 0.8);
-    tuner_run(r->t, r->in, NULL, r->out, r->block, &r->ctl, &r->cents, &r->freq);
+    tuner_run(r->t, r->in, NULL, r->out, NULL, r->block, &r->ctl, &r->cents, &r->freq);
     for (i = 0; i < r->block; ++i)
         if (fabsf(r->out[i]) > peak) peak = fabsf(r->out[i]);
     printf("    niveau de sortie pendant l'accordage : %.3f\n", peak);
@@ -516,15 +520,15 @@ static void test_leds(void)
     press_ms(r, 150.0);                        /* mute */
     feed_ms(r, 800.0, 0.0, 0.0);
     printf("    mute, rien entendu       -> %s\n", led_name(g.led));
-    check(g.led == TUNER_LED_WHITE, "muted and silent is white");
+    check(g.led == TUNER_LED_RED, "muted and silent is red: the sound is cut (BUILD10)");
 
     feed_ms(r, 900.0, 196.0 * pow(2.0, -40.0 / 1200.0), 0.4);
     printf("    40 cents trop grave      -> %s, clignote %d\n", led_name(g.led), g.on);
-    check(g.led == TUNER_LED_YELLOW, "flat is yellow");
+    check(g.led == TUNER_LED_RED, "flat is red too: the direction is the display's job");
 
     feed_ms(r, 900.0, 196.0 * pow(2.0, -8.0 / 1200.0), 0.4);
     printf("    8 cents trop grave       -> %s, clignote %d\n", led_name(g.led), g.on);
-    check(g.led == TUNER_LED_YELLOW, "still yellow when barely flat");
+    check(g.led == TUNER_LED_RED, "still red when barely flat");
 
     feed_ms(r, 900.0, 196.0, 0.4);
     printf("    juste                    -> %s, clignote %d\n", led_name(g.led), g.on);
@@ -549,6 +553,17 @@ static void test_leds(void)
     feed_ms(r, 900.0, 196.0 * pow(2.0, 40.0 / 1200.0), 0.4);
     printf("    40 cents trop aigu       -> %s, clignote %d\n", led_name(g.led), g.on);
     check(g.led == TUNER_LED_RED && g.on == 0, "far and sharp is steady red");
+
+    /* red and green, nothing else, whatever is played (the board's colours) */
+    {
+        static const double kOff[] = { -45, -25, -14, -6, 0, 6, 14, 25, 45 };
+        int i, other = 0;
+        for (i = 0; i < 9; ++i) {
+            feed_ms(r, 900.0, 196.0 * pow(2.0, kOff[i] / 1200.0), 0.4);
+            if (g.led != TUNER_LED_RED && g.led != TUNER_LED_GREEN) other = 1;
+        }
+        check(!other, "muted: red or green only");
+    }
 
     press_ms(r, 150.0);                        /* un-mute */
     feed_ms(r, 400.0, 196.0, 0.4);
@@ -594,6 +609,26 @@ static void test_looks(void)
         printf("    juste : [%s]\n", tuner_last_label(r->t));
         check(strcmp(a, tuner_last_label(r->t)) == 0,
               "and stands still once in tune");
+        rig_free(r);
+    }
+
+    /* BUILD9: a look that CHANGES is named, on the switch and on the encoders' readout; the look the
+       pedalboard starts with is not */
+    {
+        r = rig_new(48000.0, 128, &g);
+        r->ctl.look = 3.0f;
+        feed_ms(r, 60.0, 196.0, 0.4);
+        check(strncmp(tuner_last_label(r->t), "L ", 2) != 0, "the starting look is not announced");
+        feed_ms(r, 2500.0, 196.0, 0.4);
+        r->ctl.look = 2.0f;
+        feed_ms(r, 700.0, 196.0, 0.4);     /* the readout is written a field at a time */
+        printf("    look qui change : [%s], lecture [%s][%s][%s]\n", tuner_last_label(r->t),
+               g.label[TUNER_SURF_SEL], g.value[TUNER_SURF_SEL], g.unit[TUNER_SURF_SEL]);
+        check(strcmp(tuner_last_label(r->t), "L STROBE") == 0, "a look that changes is named on the switch");
+        printf("    (noms de 8 caracteres envoyes au footswitch, qui en tient 7 : %u)\n", g.long_look_names);
+        check(strcmp(g.label[TUNER_SURF_SEL], "L STROBE") == 0, "and on the encoders' readout, for that moment");
+        feed_ms(r, 2500.0, 196.0, 0.4);
+        check(strcmp(g.label[TUNER_SURF_SEL], "G3") == 0, "then the note comes back");
         rig_free(r);
     }
 }
@@ -715,7 +750,7 @@ static void test_sympathetic(void)
                 p1 += 329.63 / r->sr; if (p1 >= 1.0) p1 -= 1.0;
                 p2 += neigh[k].hz / r->sr; if (p2 >= 1.0) p2 -= 1.0;
             }
-            tuner_run(r->t, r->in, NULL, r->out, r->block, &r->ctl,
+            tuner_run(r->t, r->in, NULL, r->out, NULL, r->block, &r->ctl,
                       &r->cents, &r->freq);
         }
         printf("    %-22s -> %7.2f Hz [%s]\n", neigh[k].what, r->freq,
@@ -747,7 +782,7 @@ static void test_two_inputs(void)
                 b[i] = (float)(0.4 * sin(2 * M_PI * ph));
                 ph += 196.0 / r->sr; if (ph >= 1.0) ph -= 1.0;
             }
-            tuner_run(r->t, r->in, b, r->out, r->block, &r->ctl,
+            tuner_run(r->t, r->in, b, r->out, NULL, r->block, &r->ctl,
                       &r->cents, &r->freq);
         }
         free(b);
@@ -807,7 +842,7 @@ static void test_mute_audio(void)
 
     feed_ms(r, 200.0, 220.0, 0.8);            /* let the fade settle */
     osc_fill(&r->osc, r->in, r->block, 220.0, 0.8);
-    tuner_run(r->t, r->in, NULL, r->out, r->block, &r->ctl, &r->cents, &r->freq);
+    tuner_run(r->t, r->in, NULL, r->out, NULL, r->block, &r->ctl, &r->cents, &r->freq);
     for (i = 0; i < r->block; ++i)
         if (fabsf(r->out[i]) > peak) peak = fabsf(r->out[i]);
     check(peak < 1e-6f, "output is silent while muted");
@@ -816,7 +851,7 @@ static void test_mute_audio(void)
     feed_ms(r, 200.0, 220.0, 0.8);
     peak = 0.0f;
     osc_fill(&r->osc, r->in, r->block, 220.0, 0.8);
-    tuner_run(r->t, r->in, NULL, r->out, r->block, &r->ctl, &r->cents, &r->freq);
+    tuner_run(r->t, r->in, NULL, r->out, NULL, r->block, &r->ctl, &r->cents, &r->freq);
     for (i = 0; i < r->block; ++i)
         if (fabsf(r->out[i]) > peak) peak = fabsf(r->out[i]);
     check(peak > 0.05f, "sound comes back after unmute");

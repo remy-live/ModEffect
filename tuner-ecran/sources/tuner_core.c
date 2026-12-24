@@ -1061,6 +1061,12 @@ static void build_encoder_view(TunerCore* t)
     int   octave;
     float pos;
 
+    /* a change being named takes the readout too (BUILD9): the encoders are where it was made */
+    if (t->now_ms < t->flash_until_ms) {
+        ui_label(t, TUNER_SURF_SEL, t->flash);   ui_value(t, TUNER_SURF_SEL, "");   ui_unit(t, TUNER_SURF_SEL, "");
+        ui_label(t, TUNER_SURF_WHEEL, t->flash); ui_value(t, TUNER_SURF_WHEEL, ""); ui_unit(t, TUNER_SURF_WHEEL, "");
+        return;
+    }
     if (t->mode_auto && !t->have_pitch) {
         ui_label(t, TUNER_SURF_SEL, "CHROM");
     } else if (t->mode_auto) {
@@ -1526,7 +1532,7 @@ static void probe_press(TunerCore* t, char* out)
 /* run                                                                 */
 /* ------------------------------------------------------------------ */
 
-void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out,
+void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out, float* out2,
                uint32_t nframes, const TunerCtl* ctl,
                float* cents_out, float* freq_out)
 {
@@ -1561,7 +1567,11 @@ void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out,
         int lk = (int)(ctl->look + 0.5f);
         if (lk < 0) lk = 0;
         if (lk > 4) lk = 4;
-        if (lk != t->look) { t->look = lk; forget_screen(t); }
+        if (lk != t->look) {
+            static const char* const kLookFlash[5] = { "L ARROWS", "L NEEDLE", "L STROBE", "L NUMBER", "L NOTE" };
+            t->look = lk; forget_screen(t);
+            if (t->have_prev_ctl) flash(t, kLookFlash[lk]);   /* not the look the pedalboard starts with */
+        }
     }
 
     if (!t->have_prev_ctl) {
@@ -1640,7 +1650,8 @@ void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out,
             t->gain -= t->fade_step;
             if (t->gain < t->gain_target) t->gain = t->gain_target;
         }
-        if (out) out[n] = x * t->gain;
+        if (out) out[n] = a * t->gain;
+        if (out2) out2[n] = b * t->gain;
 
         /* analysis chain works on the input, muted or not */
         y = biquad_tick(&t->hp2, biquad_tick(&t->hp1, x));
@@ -2044,27 +2055,16 @@ void tuner_run(TunerCore* t, const float* in1, const float* in2, float* out,
      * the fact it is lit says the sound is off and its colour is free to
      * carry the tuning. Colour = direction, blinking = still far away.
      * No brightness call: it would not stop a blink anyway. */
+    /* BUILD10, the board's colours: red = the sound is cut, green = cut and in tune. Nothing else: the
+     * direction is the display's job. */
     if (!t->muted) {
         want_led(t, TUNER_LED_OFF, 0, 0);
     } else if (t->probe != 0) {
         want_led(t, TUNER_LED_BLUE, 0, 0);
     } else if (t->mode_poly || t->poly_show) {
-        /* green only when EVERY string heard is right; else the direction
-         * of the one furthest off */
-        if (!t->poly_any)        want_led(t, TUNER_LED_WHITE, 0, 0);
-        else if (t->poly_all_ok) want_led(t, TUNER_LED_GREEN, 0, 0);
-        else want_led(t, (t->poly_worst < 0.0f) ? TUNER_LED_YELLOW : TUNER_LED_RED, 0, 0);
-    } else if (!t->have_pitch) {
-        want_led(t, TUNER_LED_WHITE, 0, 0);
-    } else if (t->disp_level == 0) {
-        want_led(t, TUNER_LED_GREEN, 0, 0);
+        want_led(t, (t->poly_any && t->poly_all_ok) ? TUNER_LED_GREEN : TUNER_LED_RED, 0, 0);
     } else {
-        /* Steady, always. A blinking LED in the corner of the eye reads
-         * as an alarm rather than a measurement, it tires within seconds,
-         * and it pulls the gaze exactly when it should stay on the neck.
-         * Distance is the display's job; the LED answers one question —
-         * up, down, or there. */
-        want_led(t, (t->cents < 0.0f) ? TUNER_LED_YELLOW : TUNER_LED_RED, 0, 0);
+        want_led(t, (t->have_pitch && t->disp_level == 0) ? TUNER_LED_GREEN : TUNER_LED_RED, 0, 0);
     }
 
     push_led(t);
