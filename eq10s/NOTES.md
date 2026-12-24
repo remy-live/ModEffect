@@ -105,3 +105,33 @@ Repères dans le binaire : ports à `s + 40 + 8·i` ; `in_sel` 8844, `link` 8848
 `cw` à 1344 (`full` +8, `w` +12, `h` +14, image +32, `dev` +0x420, `virgin` +2080, `next_ms` +2088) ;
 onglet : nom 5536, `show` 5556, `fresh` 5560 ; jetons 6984, `ms` 6976.
 
+
+## BUILD36 (24/12/2026) : EQ10 SUB, l'édition pour une sous-page
+
+Demande de Rémy : l'égaliseur ne doit plus prendre une page entière du Dwarf. Sur le Dwarf les deux
+footswitchs appartiennent à la page et l'écran avec ses trois encodeurs à la sous-page ; un plugin qui se
+passe des pieds peut donc vivre en sous-page 2 ou 3 de la page d'un autre.
+
+- **Un seul source, deux éditions.** `plugin.c` se compile avec `EQ_FEET` 1 (EQ10S, inchangé) ou 0
+  (`make sub` → `build/eq10sub.lv2`, `eq10sub.tar.gz` : URI `…/remy/eq10sub`, étiquette EQ10SUB). Le
+  descripteur et la page web d'EQ10 SUB sont **fabriqués** par le Makefile à partir de ceux d'EQ10S
+  (mêmes 79 ports, mêmes symboles) ; rien n'est recopié à la main.
+- **Ce que faisaient les pieds devient trois arrêts de plus sur l'anneau de l'encodeur 1** : INPUT
+  (encodeur 2 : IN 1 / IN 2), EQ (encodeur 2 : OFF à gauche, ON à droite), STORE (encodeur 2 choisit la
+  mémoire sans rien charger, **tourner l'encodeur 3 écrit** — la même convention que OK et CANCEL du
+  renommage). Sur PRESET, l'encodeur 3 est UNDO (ce que faisait l'appui long du switch 2).
+  Passer sur un arrêt n'écrit jamais rien.
+- **L'écran** : la bande des deux switches laisse la place à une ligne d'état — l'entrée réglée, la
+  mémoire qui joue (étoilée si la courbe s'en est écartée), EQ ON ou EQ OFF (allumé quand c'est OFF).
+- **Les ports des switches restent** dans le descripteur et répondent encore si on les assigne.
+- **Mémoires** : EQ10 SUB a son propre fichier (`/data/remy/eq10sub-memories.bin`). Au premier démarrage,
+  s'il n'existe pas, il lit celles d'EQ10S comme point de départ et n'écrit jamais dans leur fichier.
+
+Vérifié : EQ10S recompilé reste identique au B34 au banc différentiel (a1, gal_c, gal_m, gal_s, fz0, fz5,
+fz11) ; `make bench` passe `test_eq10s` (75 contrôles) et `test_eq10sub` (34 contrôles, sous sanitizers).
+Avec `EQ_SHOTS=dossier`, `test_eq10sub` laisse ses écrans en `.pbm`.
+
+**Pas vérifié** : rien sur le Dwarf. En particulier qu'un écran dessiné placé en sous-page 2 ou 3 reçoit
+bien « affiché / caché » au changement de sous-page — tout le principe en dépend. La liste des mémoires
+au pied (appui très long du switch 1) n'a pas d'équivalent aux encodeurs dans EQ10 SUB : les mémoires s'y
+parcourent une à une sur l'arrêt MEMORY, qui les charge au passage (comme dans EQ10S).

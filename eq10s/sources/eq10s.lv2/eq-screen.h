@@ -61,9 +61,27 @@ static void es_feet(RuCanvas* c, const Eq* s, const char* left, const char* righ
     } else sk_bottom(c, left, right, 0, lit_right);
 }
 
+/* The edition without feet: where the two switch cells were, what they used to say - the input the knobs
+   edit, the memory that plays (starred when the curve has left it), the EQ on or off (lit when OFF: that
+   is the one to notice). */
+static void es_status(RuCanvas* c, const Eq* s, const char* in)
+{
+    char nm[16], mem[24];
+    mem_name(s, s->mem, nm, sizeof nm);
+    snprintf(mem, sizeof mem, "%s%s", nm, mem_dirty(s) ? "*" : "");
+    while (mem[0] && ru_width(RU_F5, mem) > 56) mem[strlen(mem) - 1] = '\0';
+    ru_rect(c, 0, SK_FOOT_Y, RU_W, 1, RU_LIT);
+    ru_text(c, RU_F5, 2, 55, in, RU_LIT);
+    ru_text_c(c, RU_F5, 64, 55, mem, RU_LIT);
+    if (s->bypass) {
+        ru_rect(c, 93, 54, 35, 10, RU_LIT);
+        ru_text(c, RU_F5, 96, 55, "EQ OFF", RU_DARK);
+    } else ru_text(c, RU_F5, 101, 55, "EQ ON", RU_LIT);
+}
+
 static void es_main(RuCanvas* c, const Eq* s)
 {
-    static const char* const page[N_POS - N_BANDS] = { "VOLUME", "PRESET", "MEMORY", "LINK" };
+    static const char* const page[POS_ALL - N_BANDS] = { "VOLUME", "PRESET", "MEMORY", "LINK", "INPUT", "EQ", "STORE" };
     char l[24], m[24], r[24], in[16];
     const char* const txt[3] = { l, m, r };
     readings(s, l, m, r, sizeof l);
@@ -71,7 +89,10 @@ static void es_main(RuCanvas* c, const Eq* s)
         char band[20];
         snprintf(band, sizeof band, "BAND %d", s->pos + 1);
         es_top(c, band, "GAIN", "WIDTH", 0);
-    } else es_top(c, page[s->pos - N_BANDS], "VALUE", s->pos == POS_MEMORY ? "RENAME" : "", 1);
+    } else {
+        const char* third = page_third(s->pos);
+        es_top(c, page[s->pos - N_BANDS], s->pos == POS_STORE ? "WHERE" : "VALUE", third[0] == '-' ? "" : third, 1);
+    }
     for (int k = 0; k < 3; ++k) {
         char t[13];
         snprintf(t, sizeof t, "%s", txt[k]);
@@ -80,7 +101,8 @@ static void es_main(RuCanvas* c, const Eq* s)
     }
     es_bars(c, s);
     snprintf(in, sizeof in, "IN %d", s->in_sel + 1);
-    es_feet(c, s, in, s->bypass ? "EQ OFF" : "EQ ON", !s->bypass);
+    if (EQ_FEET) es_feet(c, s, in, s->bypass ? "EQ OFF" : "EQ ON", !s->bypass);
+    else es_status(c, s, in);
 }
 
 static void es_mems(RuCanvas* c, const Eq* s)
@@ -124,7 +146,8 @@ static void es_edit(RuCanvas* c, const Eq* s)
         if (no) ru_rect(c, 61, 40, 44, 10, RU_LIT); else ru_frame(c, 61, 40, 44, 10, RU_LIT);
         ru_text_c(c, RU_F5, 83, 41, "CANCEL", no ? RU_DARK : RU_LIT);
     }
-    sk_bottom(c, "OK", "CANCEL", 0, 0);
+    if (EQ_FEET) sk_bottom(c, "OK", "CANCEL", 0, 0);
+    else { ru_rect(c, 0, SK_FOOT_Y, RU_W, 1, RU_LIT); ru_text_c(c, RU_F5, 64, 55, "ON OK OR CANCEL: TURN 3", RU_LIT); }
 }
 
 /* The page's name, on a tab hung from the top for a second when it changes or the page appears. The rows

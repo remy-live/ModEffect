@@ -57,12 +57,25 @@
 #include "lv2-hmi.h"
 #include "control-input-port-change-request.h"
 
-#define PLUGIN_URI "http://moddevices.com/plugins/remy/eq10s"
+/* Two editions from this one source. EQ10S is a page of its own, with its two footswitches. EQ10 SUB
+   (EQ_FEET 0, built by "make sub") is the same equaliser for a SUB-PAGE of somebody else's page: on the
+   Dwarf the footswitches belong to the page, so it does without them - what the feet did is three more
+   stops on encoder 1's ring (INPUT, EQ, STORE), and the two switch cells give their place to a status line.
+   The ports are the same; the switch ports are simply left without an assignment. */
+#ifndef EQ_FEET
+#define EQ_FEET 1
+#endif
+#ifndef EQ_ID
+#define EQ_ID "eq10s"
+#endif
+#define PLUGIN_URI "http://moddevices.com/plugins/remy/" EQ_ID
 #define STATE_KEY  PLUGIN_URI "#memories"
 
 /* Version tag readable with: grep -ao 'BUILD_TAG=[A-Z0-9_]*' eq10s.so */
-__attribute__((used)) static const volatile char build_tag[] =
-    "BUILD_TAG=EQ10S_BUILD35_AARCH64_20261224";
+#ifndef EQ_BUILD_TAG
+#define EQ_BUILD_TAG "EQ10S_BUILD0_AARCH64_00000000"   /* the Makefile gives the real one */
+#endif
+__attribute__((used)) static const volatile char build_tag[] = "BUILD_TAG=" EQ_BUILD_TAG;
 
 /* ---------------------------------------------------------------- ports -- */
 
@@ -116,7 +129,10 @@ static int addr_slot(uint32_t port)
 #define CURSOR_OK      NAME_LEN        /* past the eight letters: OK, then CANCEL */
 #define CURSOR_CANCEL (NAME_LEN + 1)
 
-enum { POS_VOLUME = N_BANDS, POS_PRESET, POS_MEMORY, POS_LINK, N_POS };
+/* encoder 1's ring: the ten bands, then the pages. The last three are the feet's work, for the edition
+   that has no feet. */
+enum { POS_VOLUME = N_BANDS, POS_PRESET, POS_MEMORY, POS_LINK, POS_INPUT, POS_EQ, POS_STORE, POS_ALL };
+#define N_POS (EQ_FEET ? POS_INPUT : POS_ALL)
 
 static const float band_freq[N_BANDS] = {
     31.25f, 62.5f, 125.f, 250.f, 500.f, 1000.f, 2000.f, 4000.f, 8000.f, 16000.f
@@ -355,6 +371,7 @@ typedef struct {
     /* the memories, walked at the foot: switch 1 next / previous, switch 2 loads */
     int    mems;                 /* the list is open */
     int    mems_idx;             /* the one in hand, 0..7 */
+    int    store_idx;            /* the STORE page: the memory that would be written, 0..7 */
     int    mems_held;            /* opened by a hold that has not been let go yet */
     double mems_until;           /* it closes by itself then */
 
@@ -645,11 +662,11 @@ static void choose_mem_path(Eq* s, const char* bundle)
     if (access(EQ_DATA_DIR, W_OK) == 0) {
         mkdir(EQ_DATA_DIR "/remy", 0755);
         if (access(EQ_DATA_DIR "/remy", W_OK) == 0) {
-            snprintf(s->mem_path, sizeof s->mem_path, EQ_DATA_DIR "/remy/eq10s-memories.bin");
+            snprintf(s->mem_path, sizeof s->mem_path, EQ_DATA_DIR "/remy/" EQ_ID "-memories.bin");
             return;
         }
     }
-    snprintf(s->mem_path, sizeof s->mem_path, "%s%seq10s-memories.bin",
+    snprintf(s->mem_path, sizeof s->mem_path, "%s%s" EQ_ID "-memories.bin",
              bundle ? bundle : "./",
              (bundle && bundle[0] && bundle[strlen(bundle) - 1] == '/') ? "" : "/");
 }
@@ -802,6 +819,7 @@ static void set_pos(Eq* s, int p)
     if (p == s->pos) return;
     s->pos = p;
     if (p == POS_PRESET || p == POS_MEMORY) take_snapshot(s);
+    if (p == POS_STORE) s->store_idx = s->mem;
 }
 
 static void edit_begin(Eq* s)
@@ -830,6 +848,13 @@ static void edit_char(Eq* s, int n)
     int i = at ? (int)(at - name_chars) : 0;
     i = ((i + n) % N_CHARS + N_CHARS) % N_CHARS;
     s->edit_name[s->cursor] = name_chars[i];
+}
+
+static void store_memory(Eq* s)
+{
+    s->store.mem[s->mem] = s->live[s->in_sel];
+    save_soon(s);
+    flash(s, FLASH_SAVED);
 }
 
 static int on_enc1(Eq* s, int n)
@@ -879,12 +904,32 @@ static int on_enc2(Eq* s, int n)
         push(s, PORT_MEMORY, (float)m, &s->m_mem);
         return 1;
     }
-    default: { /* POS_LINK */
+    case POS_LINK: {
         const int want = (n > 0) ? 1 : 0;
         if (want == s->link) return 0;
         s->link = want;
         push(s, PORT_LINK, (float)want, &s->m_link);
         if (want) for (int b = 0; b < N_BANDS; ++b) mirror_band(s, s->in_sel, b);
+        return 1;
+    }
+    case POS_INPUT: {                    /* switch 1's click, by the hand */
+        const int want = (n > 0) ? 1 : 0;
+        if (want == s->in_sel) return 0;
+        s->in_sel = want;
+        push(s, PORT_INPUT, (float)want, &s->m_in);
+        return 1;
+    }
+    case POS_EQ: {                       /* switch 2's click: right is ON */
+        const int off = (n > 0) ? 0 : 1;
+        if (off == s->bypass) return 0;
+        s->bypass = off;
+        push(s, PORT_BYPASS, (float)off, &s->m_bypass);
+        return 1;
+    }
+    default: {                           /* POS_STORE: only choosing where; encoder 3 writes */
+        const int m = (int)clampf((float)(s->store_idx + (n > 0 ? 1 : -1)), 0.f, (float)(N_MEM - 1));
+        if (m == s->store_idx) return 0;
+        s->store_idx = m;
         return 1;
     }
     }
@@ -908,14 +953,19 @@ static int on_enc3(Eq* s, int n)
         return 1;
     }
     if (s->pos == POS_MEMORY) { edit_begin(s); return 1; }   /* first detent opens */
+    if (s->pos == POS_STORE) {           /* turning is saying so: the curve heard goes into the memory shown */
+        s->mem = s->store_idx;
+        push(s, PORT_MEMORY, (float)s->mem, &s->m_mem);
+        store_memory(s);
+        return 1;
+    }
+    if (s->pos == POS_PRESET && !EQ_FEET) {                  /* switch 2 held: back to what played on arriving */
+        if (s->snap_valid)
+            for (int i = 0; i < N_IN; ++i) apply_curve_to(s, i, &s->snap[i]);
+        flash(s, FLASH_CANCEL);
+        return 1;
+    }
     return 0;
-}
-
-static void store_memory(Eq* s)
-{
-    s->store.mem[s->mem] = s->live[s->in_sel];
-    save_soon(s);
-    flash(s, FLASH_SAVED);
 }
 
 static int on_sw1(Eq* s, int g)
@@ -1011,6 +1061,12 @@ static void put_indic(Eq* s, int k, float v, int force)
     s->sent_indic[k] = v;
 }
 
+/* what encoder 3 does on a page: nothing on most */
+static const char* page_third(int pos)
+{
+    return pos == POS_MEMORY ? "RENAME" : pos == POS_STORE ? "SAVE" : (pos == POS_PRESET && !EQ_FEET) ? "UNDO" : "-";
+}
+
 /* the readings, shared by the encoder text and the widget header */
 static void readings(const Eq* s, char* left, char* mid, char* right, size_t n)
 {
@@ -1030,9 +1086,20 @@ static void readings(const Eq* s, char* left, char* mid, char* right, size_t n)
         mem_name(s, s->mem, nm, sizeof nm);
         snprintf(left, n, "MEM %d", s->mem + 1);
         snprintf(right, n, "%s%s", nm, mem_dirty(s) ? "*" : "");
-    } else {
+    } else if (s->pos == POS_LINK) {
         snprintf(left, n, "LINK");
         snprintf(right, n, "%s", s->link ? "LINKED" : "SPLIT");
+    } else if (s->pos == POS_INPUT) {
+        snprintf(left, n, "INPUT");
+        snprintf(right, n, "IN %d", s->in_sel + 1);
+    } else if (s->pos == POS_EQ) {
+        snprintf(left, n, "EQ");
+        snprintf(right, n, "%s", s->bypass ? "OFF" : "ON");
+    } else {
+        char nm[16];
+        mem_name(s, s->store_idx, nm, sizeof nm);
+        snprintf(left, n, "MEM %d", s->store_idx + 1);
+        snprintf(right, n, "%s", nm);
     }
     if (s->ms < s->flash_until) {
         static const char* const word[] = { "", "SAVED", "CANCEL", "NAMED", "SAME" };
@@ -1132,7 +1199,7 @@ static void refresh_hmi(Eq* s, int force)
         put_text(s, SLOT_ENC3, 0, "WIDTH", force); put_text(s, SLOT_ENC3, 1, c, force);
     } else {
         put_text(s, SLOT_ENC2, 0, "VALUE", force); put_text(s, SLOT_ENC2, 1, c, force);
-        put_text(s, SLOT_ENC3, 0, s->pos == POS_MEMORY ? "RENAME" : "-", force);
+        put_text(s, SLOT_ENC3, 0, page_third(s->pos), force);
         put_text(s, SLOT_ENC3, 1, "", force);
     }
 }
@@ -1189,6 +1256,16 @@ static LV2_Handle instantiate(const LV2_Descriptor* d, double rate,
     choose_mem_path(s, bundle);
     store_defaults(&s->store);
     s->disk_loaded = store_from_disk(s);
+    if (!s->disk_loaded && !EQ_FEET) {            /* a first start: EQ10S's memories, if it has any, as a start */
+        char own[sizeof s->mem_path], *at;
+        memcpy(own, s->mem_path, sizeof own);
+        at = strstr(s->mem_path, EQ_ID "-memories.bin");
+        if (at && strlen(s->mem_path) - strlen(EQ_ID) + 5 < sizeof s->mem_path) {
+            strcpy(at, "eq10s-memories.bin");
+            (void)store_from_disk(s);             /* read only: what is saved goes to our own file */
+        }
+        memcpy(s->mem_path, own, sizeof own);
+    }
 
     for (int b = 0; b < N_BANDS; ++b) {
         s->usable[b] = (band_freq[b] < 0.45f * (float)s->sr);

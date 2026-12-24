@@ -6,10 +6,12 @@ effect"); a port enum out of step with the descriptor gives a setting that does 
 only ever added at the end: this is what notices one that was not."""
 import sys, os, re, rdflib
 B = sys.argv[1]; bad = []
-for f in ('manifest.ttl', 'eq10s.ttl', 'presets.ttl', 'modgui.ttl'):
+# the descriptor carries the bundle's name: eq10s.ttl, or eq10sub.ttl in the edition for a sub-page
+DESC = os.path.basename(os.path.normpath(B)).replace('.lv2', '') + '.ttl'
+for f in ('manifest.ttl', DESC, 'presets.ttl', 'modgui.ttl'):
     try: g = rdflib.Graph(); g.parse(os.path.join(B, f), format='turtle')
     except Exception as e: bad.append('%s does not parse: %s' % (f, str(e).split('\n')[0]))
-g = rdflib.Graph(); g.parse(os.path.join(B, 'eq10s.ttl'), format='turtle')
+g = rdflib.Graph(); g.parse(os.path.join(B, DESC), format='turtle')
 L = rdflib.Namespace('http://lv2plug.in/ns/lv2core#')
 ports = sorted((int(i), str(g.value(p, L['symbol'])), g.value(p, L['minimum']), g.value(p, L['maximum']), g.value(p, L['default']))
                for p, i in g.subject_objects(L['index']) if (None, L['port'], p) in g)
@@ -17,7 +19,7 @@ if [p[0] for p in ports] != list(range(len(ports))): bad.append('the indexes are
 if len({p[1] for p in ports}) != len(ports): bad.append('a symbol is used twice')
 for i, sym, lo, hi, df in ports:
     if None not in (lo, hi, df) and not (float(lo) <= float(df) <= float(hi)): bad.append('%d %s: default outside its range' % (i, sym))
-src = open(os.path.join(B, 'plugin.c')).read()
+src = open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'eq10s.lv2', 'plugin.c')).read()   # one source, both editions
 enum = src[src.index('enum {\n    PORT_IN1 = 0'):]; enum = enum[:enum.index('};')]
 want = (['in', 'out', 'in2', 'out2', 'sw1', 'sw2', 'enc1', 'enc2', 'enc3', 'bypass', 'volume', 'input', 'link', 'preset', 'store']
         + ['%s_%d' % (k, b) for k in ('gain', 'q', 'gain2', 'q2') for b in range(1, 11)]
