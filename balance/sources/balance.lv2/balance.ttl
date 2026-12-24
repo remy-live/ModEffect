@@ -1,0 +1,102 @@
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
+
+<http://moddevices.com/plugins/remy/balance>
+    a lv2:Plugin , lv2:AnalyserPlugin ;
+    doap:name "Balance" ;
+    doap:license "ISC" ;
+    doap:maintainer [ foaf:name "Remy" ] ;
+    lv2:minorVersion 1 ;
+    lv2:microVersion 0 ;
+    mod:brand "Remy" ;
+    mod:label "BALANCE" ;
+    lv2:optionalFeature lv2:hardRTCapable , <http://kx.studio/ns/lv2ext/control-input-port-change-request> , ahw:WidgetDraw ;
+    lv2:extensionData ahw:WidgetNotification ;
+    rdfs:comment "A page of level meters made for a sub-page of the Dwarf: no footswitch. Three lanes pass through untouched: GUITAR, VOICE, MIX. NOW shows the RMS level of what is being played and the held peak; SONG shows the average since the last RESET (silences are not counted) and the highest peak. The line VOX-GTR is the balance: how far the voice sits from the guitar. Levels are dB under full scale inside the Dwarf; OVER lights when a sample reached full scale. Assign the BALANCE widget and SCREEN ENC 1-3 to the three encoders: ENC 1 = the setting (VIEW, TARGET), ENC 2 = its value, ENC 3 = RESET." ;
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "screen" ;
+        lv2:name "BALANCE" ;
+        ahw:fullscreen true ;
+        ahw:pixelFormat ahw:Mono1 ;
+    ] ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ; lv2:symbol "in1" ; lv2:name "Guitar in" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ; lv2:symbol "out1" ; lv2:name "Guitar out" ;
+    ] , [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 2 ; lv2:symbol "in2" ; lv2:name "Voice in" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 3 ; lv2:symbol "out2" ; lv2:name "Voice out" ;
+    ] , [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 4 ; lv2:symbol "in3" ; lv2:name "Mix in" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 5 ; lv2:symbol "out3" ; lv2:name "Mix out" ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ; lv2:symbol "enc1" ; lv2:name "Screen enc 1" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 1 of the page: the setting (VIEW, TARGET). Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ; lv2:symbol "enc2" ; lv2:name "Screen enc 2" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 2 of the page: the value of the setting. Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 8 ; lv2:symbol "enc3" ; lv2:name "Screen enc 3" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 3 of the page: RESET, whichever way it turns. Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 9 ; lv2:symbol "view" ; lv2:name "View" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "NOW" ; rdf:value 0 ] , [ rdfs:label "SONG" ; rdf:value 1 ] ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 10 ; lv2:symbol "target" ; lv2:name "Target" ;
+        lv2:default -18.0 ; lv2:minimum -30.0 ; lv2:maximum -6.0 ; units:unit units:db ;
+        lv2:portProperty lv2:integer ;
+        rdfs:comment "The level aimed at: a dotted line across the three bars." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 11 ; lv2:symbol "reset" ; lv2:name "Reset" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , lv2:trigger ;
+        rdfs:comment "Forget the peaks, the SONG averages and OVER." ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 12 ; lv2:symbol "lvl1" ; lv2:name "Guitar level" ;
+        lv2:default -90.0 ; lv2:minimum -90.0 ; lv2:maximum 6.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 13 ; lv2:symbol "lvl2" ; lv2:name "Voice level" ;
+        lv2:default -90.0 ; lv2:minimum -90.0 ; lv2:maximum 6.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 14 ; lv2:symbol "lvl3" ; lv2:name "Mix level" ;
+        lv2:default -90.0 ; lv2:minimum -90.0 ; lv2:maximum 6.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 15 ; lv2:symbol "diff" ; lv2:name "Voice minus guitar" ;
+        lv2:default 0.0 ; lv2:minimum -96.0 ; lv2:maximum 96.0 ; units:unit units:db ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 16 ; lv2:symbol "over" ; lv2:name "Over" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled ;
+    ] .

@@ -1,0 +1,91 @@
+@prefix doap:  <http://usefulinc.com/ns/doap#> .
+@prefix foaf:  <http://xmlns.com/foaf/0.1/> .
+@prefix lv2:   <http://lv2plug.in/ns/lv2core#> .
+@prefix mod:   <http://moddevices.com/ns/mod#> .
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix units: <http://lv2plug.in/ns/extensions/units#> .
+@prefix ahw:   <https://github.com/sejerpz/alabs-hmi-widgets#> .
+
+<http://moddevices.com/plugins/remy/antilarsen>
+    a lv2:Plugin , lv2:FilterPlugin ;
+    doap:name "Anti-Larsen" ;
+    doap:license "ISC" ;
+    doap:maintainer [ foaf:name "Remy" ] ;
+    lv2:minorVersion 1 ;
+    lv2:microVersion 0 ;
+    mod:brand "Remy" ;
+    mod:label "ANTILARSEN" ;
+    lv2:optionalFeature lv2:hardRTCapable , <http://kx.studio/ns/lv2ext/control-input-port-change-request> , ahw:WidgetDraw ;
+    lv2:extensionData ahw:WidgetNotification ;
+    rdfs:comment "A feedback catcher made for a sub-page of the Dwarf: no footswitch. Two independent lanes, to put at the very end of the chain. When a howl starts (a bare sine that holds its frequency and does not fade), a narrow cut is placed on it; if it goes on, the cut deepens. Six cuts a lane; with no cut in place the sound goes through untouched. SENS: 0 OFF (keep the cuts, catch nothing new), 1 careful .. 5 quick. DEPTH: how deep a cut may go. HOLD: LOCK keeps a cut until CLEAR, otherwise it is let go after that many seconds without a howl. A steady bare sine that is not a howl (a whistle, a flute, a synth note) is cut too. Assign the ANTILARSEN widget and SCREEN ENC 1-3 to the three encoders: ENC 1 = the setting (SENS, DEPTH, HOLD), ENC 2 = its value, ENC 3 = CLEAR." ;
+    ahw:widget [
+        a ahw:Widget ;
+        lv2:symbol "screen" ;
+        lv2:name "ANTILARSEN" ;
+        ahw:fullscreen true ;
+        ahw:pixelFormat ahw:Mono1 ;
+    ] ;
+
+    lv2:port [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 0 ; lv2:symbol "in1" ; lv2:name "In 1" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 1 ; lv2:symbol "out1" ; lv2:name "Out 1" ;
+    ] , [
+        a lv2:AudioPort , lv2:InputPort ;
+        lv2:index 2 ; lv2:symbol "in2" ; lv2:name "In 2" ;
+    ] , [
+        a lv2:AudioPort , lv2:OutputPort ;
+        lv2:index 3 ; lv2:symbol "out2" ; lv2:name "Out 2" ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 4 ; lv2:symbol "enc1" ; lv2:name "Screen enc 1" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 1 of the page: the setting (SENS, DEPTH, HOLD). Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 5 ; lv2:symbol "enc2" ; lv2:name "Screen enc 2" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 2 of the page: the value of the setting. Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 6 ; lv2:symbol "enc3" ; lv2:name "Screen enc 3" ;
+        lv2:default 0.5 ; lv2:minimum 0.0 ; lv2:maximum 1.0 ;
+        rdfs:comment "Encoder 3 of the page: CLEAR, whichever way it turns. Read by detents." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 7 ; lv2:symbol "sens" ; lv2:name "Sens" ;
+        lv2:default 3 ; lv2:minimum 0 ; lv2:maximum 5 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "OFF" ; rdf:value 0 ] , [ rdfs:label "1 careful" ; rdf:value 1 ] , [ rdfs:label "2" ; rdf:value 2 ] ,
+                       [ rdfs:label "3" ; rdf:value 3 ] , [ rdfs:label "4" ; rdf:value 4 ] , [ rdfs:label "5 quick" ; rdf:value 5 ] ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 8 ; lv2:symbol "depth" ; lv2:name "Depth" ;
+        lv2:default 18.0 ; lv2:minimum 6.0 ; lv2:maximum 30.0 ; units:unit units:db ;
+        rdfs:comment "How deep a cut may go." ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 9 ; lv2:symbol "hold" ; lv2:name "Hold" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 4 ;
+        lv2:portProperty lv2:integer , lv2:enumeration ;
+        lv2:scalePoint [ rdfs:label "LOCK" ; rdf:value 0 ] , [ rdfs:label "5 s" ; rdf:value 1 ] , [ rdfs:label "10 s" ; rdf:value 2 ] ,
+                       [ rdfs:label "20 s" ; rdf:value 3 ] , [ rdfs:label "40 s" ; rdf:value 4 ] ;
+    ] , [
+        a lv2:ControlPort , lv2:InputPort ;
+        lv2:index 10 ; lv2:symbol "clear" ; lv2:name "Clear" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 1 ;
+        lv2:portProperty lv2:toggled , lv2:trigger ;
+        rdfs:comment "Remove every cut." ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 11 ; lv2:symbol "count" ; lv2:name "Cuts" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 12 ;
+        lv2:portProperty lv2:integer ;
+    ] , [
+        a lv2:ControlPort , lv2:OutputPort ;
+        lv2:index 12 ; lv2:symbol "last" ; lv2:name "Latest cut" ;
+        lv2:default 0 ; lv2:minimum 0 ; lv2:maximum 10000 ; units:unit units:hz ;
+    ] .
