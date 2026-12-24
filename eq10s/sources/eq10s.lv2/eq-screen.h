@@ -70,13 +70,7 @@ static void es_status(RuCanvas* c, const Eq* s, const char* in)
     mem_name(s, s->mem, nm, sizeof nm);
     snprintf(mem, sizeof mem, "%s%s", nm, mem_dirty(s) ? "*" : "");
     while (mem[0] && ru_width(RU_F5, mem) > 56) mem[strlen(mem) - 1] = '\0';
-    ru_rect(c, 0, SK_FOOT_Y, RU_W, 1, RU_LIT);
-    ru_text(c, RU_F5, 2, 55, in, RU_LIT);
-    ru_text_c(c, RU_F5, 64, 55, mem, RU_LIT);
-    if (s->bypass) {
-        ru_rect(c, 93, 54, 35, 10, RU_LIT);
-        ru_text(c, RU_F5, 96, 55, "EQ OFF", RU_DARK);
-    } else ru_text(c, RU_F5, 101, 55, "EQ ON", RU_LIT);
+    sk_status(c, in, mem, s->bypass ? "EQ OFF" : "EQ ON", s->bypass);      /* OFF is the one to notice */
 }
 
 static void es_main(RuCanvas* c, const Eq* s)

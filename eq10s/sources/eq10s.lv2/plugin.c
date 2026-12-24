@@ -1098,7 +1098,7 @@ static void readings(const Eq* s, char* left, char* mid, char* right, size_t n)
     } else {
         char nm[16];
         mem_name(s, s->store_idx, nm, sizeof nm);
-        snprintf(left, n, "MEM %d", s->store_idx + 1);
+        snprintf(left, n, "TO %d", s->store_idx + 1);
         snprintf(right, n, "%s", nm);
     }
     if (s->ms < s->flash_until) {
