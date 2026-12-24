@@ -74,3 +74,36 @@ est établie — mais si on redessine ces fils un jour, il n'y a pas de « règl
     ssh root@192.168.51.1 'rm -rf /root/.lv2/finisher.lv2 && tar xzf - -C /root/.lv2 && systemctl restart mod-ui' < ~/Downloads/finisher.tar.gz
 
 Inutile tant qu'on ne change rien : le BUILD15 fait ce que fait le B14 déjà installé.
+
+## BUILD16 (24/12/2026) : Finisher Sub, l'édition pour une sous-page
+
+Même demande que pour l'égaliseur : le Finisher ne doit plus prendre une page du Dwarf, ce ne sont que des
+réglages. Les pieds appartiennent à la page, l'écran et ses trois encodeurs à la sous-page.
+
+- **Un seul source, deux éditions** : `FIN_FEET` 1 (Finisher, inchangé) ou 0 (`make sub` →
+  `build/finishersub.lv2`, `finishersub.tar.gz`, URI `…/remy/finishersub`, étiquette FINISHER SUB).
+  Descripteur et page web fabriqués par le Makefile à partir de ceux de Finisher : mêmes 74 ports.
+- **Un seul anneau sur l'encodeur 1**, qui bute aux deux bouts : ROUTE, IN 1, IN 2, OUT 1, OUT 2, MATCH
+  (l'écran montre le schéma du routage), puis les lignes de TONE : LANE, PRESET, FAV, **STORE**, et les
+  seize réglages. L'encodeur 2 règle l'arrêt (routage, niveau par demi-dB, MATCH à droite ON / à gauche
+  OFF, valeur de la ligne). L'encodeur 3 est MAGIC sur TONE, rien sur ROUTE.
+- **STORE** : l'encodeur 2 choisit le favori de destination sans rien charger ni écrire ; **tourner
+  l'encodeur 3 écrit** (la case du haut dit SAVE, la ligne dit « n SAVED » une seconde et demie). Le favori
+  écrit devient celui de la voie. Même convention que dans EQ10 SUB.
+- **Bande du bas** : une ligne d'état (`sk_status`, ajouté au kit commun — recopié à l'identique dans TRIO,
+  Voice, Whammy, Tuner, EQ10S, Finisher) : le routage, la voie en main et ce qu'elle a chargé, et MATCH
+  allumé quand il est en service.
+- Les ports des deux pieds restent ; assignés quand même, le 2 fait MATCH, le 1 saute de ROUTE à TONE.
+- **Favoris** : son propre fichier (`finishersub-favs.bin` dans son bundle). Au premier démarrage, s'il
+  n'existe pas, il lit ceux de `finisher.lv2` à côté ; il n'y écrit jamais.
+- Au passage : `fav_store()` et `fav_load_file(s, fichier)` sortis de `run()` et d'`instantiate()` ;
+  le harnais des tests est dans `test/fin-harness.h`, partagé par les deux éditions.
+
+Vérifié : Finisher recompilé identique à la référence au banc différentiel sur 12 scripts (a1, a2, gal_m,
+gal_r, gal_t, gal_x, r1, fz1, fz13, fz20, fz27, fz33 : son, sorties de contrôle, messages, images, envois).
+`make test` : `test_finisher` 89 contrôles, `test_finishersub` 662 (la plupart sont les bandes d'image
+reçues), sous sanitizers. Avec `FIN_SHOTS=dossier`, `test_finishersub` laisse ses écrans en `.pbm`.
+
+**Pas vérifié** : rien sur le Dwarf, et d'abord qu'un écran dessiné en sous-page 2 ou 3 se montre et se
+cache bien. Sans pieds, MATCH demande d'aller sur son arrêt : la comparaison A/B est moins immédiate
+qu'au pied.

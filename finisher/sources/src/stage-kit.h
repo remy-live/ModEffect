@@ -9,8 +9,8 @@
  *      |                             |  11   the body: four lines of ten,
  *      |                             |       or anything else
  *      +--------------+--------------+  52   a rule
- *      |   switch 1   |   switch 2   |       what each foot does
- *      +--------------+--------------+  63
+ *      |   switch 1   |   switch 2   |       what each foot does -- or, on a page
+ *      +--------------+--------------+  63   without feet, one line of state (sk_status)
  *
  * A cell is LIT (white on the device, drawn inverted) when what it names is
  * active: an effect that is on, a foot that is down, the encoder in hand.
@@ -62,6 +62,19 @@ static inline void sk_bottom(RuCanvas* c, const char* left, const char* right, i
         if (lit[k]) ru_rect(c, x[k] + 1, SK_FOOT_Y + 2, w[k] - 1, 10, RU_LIT);
         if (t[0]) ru_text(c, RU_F57, x[k] + (w[k] - ru_width(RU_F57, t)) / 2, SK_FOOT_Y + 3, t, !lit[k]);
     }
+}
+
+/* the bottom band of a page that has no foot (a plugin made for a sub-page, where the two switches
+   belong to somebody else): one line of state under the same rule. `right` is lit when it is the thing
+   to notice. */
+static inline void sk_status(RuCanvas* c, const char* left, const char* mid, const char* right, int lit_right)
+{
+    const int w = ru_width(RU_F5, right);
+    ru_rect(c, 0, SK_FOOT_Y, RU_W, 1, RU_LIT);
+    ru_text(c, RU_F5, 2, SK_FOOT_Y + 3, left, RU_LIT);
+    ru_text_c(c, RU_F5, RU_W / 2, SK_FOOT_Y + 3, mid, RU_LIT);
+    if (lit_right) ru_rect(c, RU_W - 6 - w, SK_FOOT_Y + 2, w + 6, 10, RU_LIT);
+    ru_text(c, RU_F5, RU_W - 3 - w, SK_FOOT_Y + 3, right, lit_right ? RU_DARK : RU_LIT);
 }
 
 /* a switch kept down: its cell fills from the left as the hold runs */

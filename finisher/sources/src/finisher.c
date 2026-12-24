@@ -32,7 +32,19 @@
 #endif
 __attribute__((used)) static const volatile char build_tag[] = "BUILD_TAG=" BUILD_TAG;
 
-#define PLUGIN_URI "http://moddevices.com/plugins/remy/finisher"
+/* Deux éditions du même source.
+   FIN_FEET 1 : Finisher, une page du Dwarf, ses deux pieds (pied 1 : l'autre page, pied 2 : MATCH).
+   FIN_FEET 0 : Finisher Sub, pour une sous-page — les pieds y sont à un autre. Les trois encodeurs font
+                tout : le 1 parcourt un seul anneau (les six arrêts de ROUTE, puis les lignes de TONE),
+                le 2 règle l'arrêt, le 3 est MAGIC — et SAVE sur la ligne STORE.
+   Les ports sont les mêmes dans les deux, dans le même ordre. */
+#ifndef FIN_FEET
+#define FIN_FEET 1
+#endif
+#ifndef FIN_ID
+#define FIN_ID "finisher"
+#endif
+#define PLUGIN_URI "http://moddevices.com/plugins/remy/" FIN_ID
 
 enum {
     P_IN = 0, P_OUT,
@@ -75,7 +87,11 @@ enum {
 #define N_CHAN 2
 enum { K_NAV, K_ADJUST, K_ENC1, K_ENC2, K_ENC3, N_KNOB };
 enum { PAGE_ROUTE, PAGE_TONE };                  /* les deux pages de l'écran (pied 1 : l'autre) */
-#define N_TONE_ROWS 19                            /* LANE, PRSET, FAV, puis les seize réglages */
+#define ROW_STORE   (FIN_FEET ? -1 : 3)           /* sans pieds : la ligne qui range dans un favori */
+#define ROW_ITEMS   (FIN_FEET ? 3 : 4)            /* la première des seize lignes de réglage */
+#define N_TONE_ROWS (ROW_ITEMS + 16)              /* LANE, PRSET, FAV, (STORE,) puis les seize réglages */
+enum { SP_ROUTING, SP_IN1, SP_IN2, SP_OUT1, SP_OUT2, SP_MATCH, SP_TONE };   /* sans pieds : l'anneau de l'encodeur 1 */
+#define N_SUB_POS   (SP_TONE + N_TONE_ROWS)
 #define N_FAVS 8
 #define LOOKAHEAD 64
 #define MAX_BLOCK 8192
@@ -291,6 +307,9 @@ typedef struct {
     int   page;                          /* PAGE_ROUTE / PAGE_TONE */
     int   jack;                          /* page ROUTE : la prise visée, 0..3 (IN 1, IN 2, OUT 1, OUT 2) */
     int   tone_row;                      /* page TONE : la ligne visée */
+    int   sub_pos;                       /* sans pieds : l'arrêt de l'anneau (page, jack et tone_row en découlent) */
+    int   store_idx;                     /* sans pieds, ligne STORE : le favori où ranger */
+    float saved_until;                   /* sans pieds : jusqu'à quand la ligne STORE dit SAVED (age_s) */
     int   lane_preset[N_CHAN], lane_fav[N_CHAN];   /* ce que chaque voie a choisi sur la page TONE */
     int   lane_what[N_CHAN];             /* ce qu'elle a chargé en dernier : un préréglage (0..9) ou 100 + un favori */
     float meter[4];
@@ -372,16 +391,26 @@ static void fav_deserialize(Finisher *s, const float *src, int n_favs, int n_val
         s->fav_used[f] = src[n_favs * n_vals + f] > 0.5f;
     }
 }
-static void fav_load_file(Finisher *s)
+/* 1 si le fichier était là et a été pris */
+static int fav_load_file(Finisher *s, const char *file)
 {
-    if (!s->fav_path[0]) return;
-    FILE *fp = fopen(s->fav_path, "rb"); if (!fp) return;
+    int taken = 0;
+    if (!file[0]) return 0;
+    FILE *fp = fopen(file, "rb"); if (!fp) return 0;
     FavHeader hd; float buf[N_FAVS * 64 + N_FAVS];
     if (fread(&hd, sizeof hd, 1, fp) == 1 && hd.magic == FAV_MAGIC && hd.n_favs <= N_FAVS && hd.n_vals <= 64) {
         size_t n = (size_t)hd.n_favs * hd.n_vals + hd.n_favs;
-        if (fread(buf, sizeof(float), n, fp) == n) fav_deserialize(s, buf, (int)hd.n_favs, (int)hd.n_vals);
+        if (fread(buf, sizeof(float), n, fp) == n) { fav_deserialize(s, buf, (int)hd.n_favs, (int)hd.n_vals); taken = 1; }
     }
     fclose(fp);
+    return taken;
+}
+/* ranger les réglages d'une voie dans un favori, et le faire écrire sur le disque (par le worker) */
+static void fav_store(Finisher *s, int fv, int lane)
+{
+    for (int m = 0; m < N_MIRROR; m++) s->fav[fv][m] = s->ch[lane].internal[m];
+    s->fav_used[fv] = 1;
+    if (s->sched) { fav_serialize(s, s->file_buf); char msg = 1; s->sched->schedule_work(s->sched->handle, 1, &msg); }
 }
 
 static void retune(Finisher *s, Chan *c)
@@ -475,10 +504,19 @@ static LV2_Handle instantiate(const LV2_Descriptor *d, double rate, const char *
         size_t l = strlen(path);
         memcpy(s->fav_path, path, l);
         if (l && path[l-1] != '/') s->fav_path[l++] = '/';
-        memcpy(s->fav_path + l, "finisher-favs.bin", 18);
+        memcpy(s->fav_path + l, FIN_ID "-favs.bin", sizeof(FIN_ID "-favs.bin"));
     }
     for (int f = 0; f < N_FAVS; f++) for (int m = 0; m < N_MIRROR; m++) s->fav[f][m] = presets[0].v[m];
-    fav_load_file(s);
+    if (!fav_load_file(s, s->fav_path) && !FIN_FEET && s->fav_path[0]) {
+        /* sans pieds, au premier démarrage : les favoris de Finisher, s'il est installé à côté. Lus, jamais écrits. */
+        char other[1100];
+        snprintf(other, sizeof other, "%s", s->fav_path);
+        char *leaf = strstr(other, FIN_ID ".lv2/" FIN_ID "-favs.bin");
+        if (leaf && !leaf[sizeof(FIN_ID ".lv2/" FIN_ID "-favs.bin") - 1]) {
+            snprintf(leaf, sizeof other - (size_t)(leaf - other), "finisher.lv2/finisher-favs.bin");
+            fav_load_file(s, other);
+        }
+    }
 
     float fs = s->fs;
     s->a_rms = tc(fs, 0.020f);  s->a_ref = tc(fs, 2.0f);
@@ -794,9 +832,7 @@ static void run(LV2_Handle h, uint32_t n)
     if (*s->port[P_STORE] != s->last_store) {
         s->last_store = *s->port[P_STORE];
         if (s->last_store > 0.5f && s->age_s > 2.f) {
-            for (int m = 0; m < N_MIRROR; m++) s->fav[fv][m] = s->ch[ki].internal[m];
-            s->fav_used[fv] = 1;
-            if (s->sched) { fav_serialize(s, s->file_buf); char msg = 1; s->sched->schedule_work(s->sched->handle, 1, &msg); }
+            fav_store(s, fv, ki);
             if (s->hmi && s->addr[P_STORE] && s->hmi->popup_message && (s->hmi->size == 0 || s->hmi->size >= MOD_HMI_WIDGETCONTROL_SIZE_POPUP_MESSAGE)) {
                 char title[12], body[12];
                 snprintf(title, sizeof title, "FAV %d", fv + 1);
@@ -877,7 +913,10 @@ static void run(LV2_Handle h, uint32_t n)
     {
         const float f1 = *s->port[P_SW1], f2 = *s->port[P_SW2];
         if (!snap) {
-            if (f1 > 0.5f && !(s->sw_last[0] > 0.5f)) s->page = !s->page;                /* pied 1 : l'autre page */
+            if (f1 > 0.5f && !(s->sw_last[0] > 0.5f)) {                                  /* pied 1 : l'autre page */
+                if (FIN_FEET) s->page = !s->page;
+                else s->sub_pos = s->sub_pos < SP_TONE ? SP_TONE : SP_ROUTING;           /* sans pieds, s'il est assigné quand même */
+            }
             if (f2 > 0.5f && !(s->sw_last[1] > 0.5f)) {                                  /* pied 2 : MATCH */
                 s->match = !s->match;
                 request_port(s, P_MATCH, s->match ? 1.f : 0.f);
@@ -891,23 +930,45 @@ static void run(LV2_Handle h, uint32_t n)
         int d3 = knob_detents(s, K_ENC3, *s->port[P_ENC3], &fast3);
         if (snap) d1 = d2 = d3 = 0;
         const int lane = s->route == ROUTE_LINK ? 0 : ki;                               /* en LINK, une seule voie se règle */
+        /* qui tourne quoi sur ROUTE. Avec les pieds : 1 le routage, 2 la prise, 3 son niveau.
+           Sans : le 1 a déjà choisi l'arrêt, et c'est le 2 qui règle ce qu'il y trouve. */
+        int turn_route = d1, turn_jack = d2, turn_level = d3, fast_level = fast3, turn_match = 0;
+        if (!FIN_FEET) {
+            if (d1) {                                                                    /* 1 : l'anneau, d'un bout à l'autre */
+                int np = s->sub_pos + d1; if (np > N_SUB_POS - 1) np = N_SUB_POS - 1; if (np < 0) np = 0;
+                if (np != s->sub_pos && np == SP_TONE + ROW_STORE) s->store_idx = s->lane_fav[lane];   /* STORE s'ouvre sur le favori en main */
+                s->sub_pos = np;
+            }
+            s->page = s->sub_pos < SP_TONE ? PAGE_ROUTE : PAGE_TONE;
+            s->jack = s->sub_pos >= SP_IN1 && s->sub_pos <= SP_OUT2 ? s->sub_pos - SP_IN1 : -1;
+            s->tone_row = s->sub_pos < SP_TONE ? 0 : s->sub_pos - SP_TONE;
+            turn_route = s->sub_pos == SP_ROUTING ? d2 : 0;
+            turn_jack = 0;
+            turn_level = s->jack >= 0 ? d2 : 0; fast_level = fast2;
+            turn_match = s->sub_pos == SP_MATCH ? d2 : 0;
+            d1 = 0;
+        }
         if (s->page == PAGE_ROUTE) {
-            if (d1) {                                                                    /* 1 : le routage, un pas par geste */
-                int r = s->route + (d1 > 0 ? 1 : -1); if (r > N_ROUTE - 1) r = N_ROUTE - 1; if (r < 0) r = 0;
+            if (turn_route) {                                                            /* le routage, un pas par geste */
+                int r = s->route + (turn_route > 0 ? 1 : -1); if (r > N_ROUTE - 1) r = N_ROUTE - 1; if (r < 0) r = 0;
                 if (r != s->route) { s->route = r; request_port(s, P_ROUTE, (float)r); }
             }
-            if (d2) {                                                                    /* 2 : la prise */
-                int j = s->jack + (d2 > 0 ? 1 : -1); if (j > 3) j = 3; if (j < 0) j = 0;
+            if (turn_jack) {                                                             /* la prise */
+                int j = s->jack + (turn_jack > 0 ? 1 : -1); if (j > 3) j = 3; if (j < 0) j = 0;
                 s->jack = j;
             }
-            if (d3) {                                                                    /* 3 : son niveau, par demi-dB (x4 au coup de poignet) */
+            if (turn_level) {                                                            /* son niveau, par demi-dB (x4 au coup de poignet) */
                 static const int lvl_of[4] = { P_IN1_GAIN, P_IN2_GAIN, P_OUT1_GAIN, P_OUT2_GAIN };
                 const int j = s->jack;
-                float step = (float)d3 * 0.5f; if (fast3) step *= 4.f;
+                float step = (float)turn_level * 0.5f; if (fast_level) step *= 4.f;
                 float v = s->lvl_db[j] + step;
                 v = (float)(int)(v + v + (v < 0.f ? -0.5f : 0.5f)) * 0.5f;
                 if (!(v < lvl_min[j])) { if (v > lvl_max[j]) v = lvl_max[j]; } else v = lvl_min[j];
                 if (v != s->lvl_db[j]) { s->lvl_db[j] = v; request_port(s, lvl_of[j], v); }
+            }
+            if (turn_match && (turn_match > 0) != s->match) {                            /* sans pieds : MATCH, à droite ON */
+                s->match = turn_match > 0;
+                request_port(s, P_MATCH, s->match ? 1.f : 0.f);
             }
         } else {
             if (d1) {                                                                    /* 1 : la ligne */
@@ -931,13 +992,22 @@ static void run(LV2_Handle h, uint32_t n)
                     s->lane_fav[lane] = nf;
                     if (s->fav_used[nf]) { push_values(s, lane, s->fav[nf]); s->lane_what[lane] = 100 + nf; changed[lane] = 1; }
                     if (lane == ki) { s->last_fav = nf; request_port(s, P_FAV, (float)(nf + 1)); fv = nf; }
+                } else if (row == ROW_STORE) {                                           /* STORE : où ranger ; rien ne se charge, rien ne s'écrit */
+                    int nf = s->store_idx + (d2 > 0 ? 1 : -1); if (nf > N_FAVS - 1) nf = N_FAVS - 1; if (nf < 0) nf = 0;
+                    s->store_idx = nf;
                 } else {                                                                 /* un réglage : au cran, x5 au coup de poignet */
-                    const int m = ring_item[row - 3];
+                    const int m = ring_item[row - ROW_ITEMS];
                     float step = (float)d2 * item_def[m].step; if (fast2) step *= 5.f;
                     set_item(s, lane, m, s->ch[lane].internal[m] + step); changed[lane] = 1;
                 }
             }
-            if (d3) {                                                                    /* 3 : MAGIC, toujours sous la main */
+            if (d3 && s->tone_row == ROW_STORE) {                                        /* 3 sur STORE : SAVE. Le favori écrit devient celui de la voie */
+                const int nf = s->store_idx;
+                fav_store(s, nf, lane);
+                s->lane_fav[lane] = nf; s->lane_what[lane] = 100 + nf;
+                if (lane == ki) { s->last_fav = nf; request_port(s, P_FAV, (float)(nf + 1)); fv = nf; }
+                s->saved_until = s->age_s + 1.5f;
+            } else if (d3) {                                                             /* 3 : MAGIC, toujours sous la main */
                 float step = (float)d3; step = step + step; if (fast3) step *= 5.f;
                 set_item(s, lane, M_MAGIC, s->ch[lane].internal[M_MAGIC] + step); changed[lane] = 1;
             }

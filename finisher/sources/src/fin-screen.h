@@ -53,6 +53,15 @@ static void fs_top(RuCanvas *c, const char *a, const char *b, const char *d)
 
 /* ------------------------------------------------------------ la page TONE --- */
 
+/* sans pieds : la bande du bas dit l'état — le routage, la voie en main (page TONE), MATCH s'il est en service */
+static const char *const FS_ROUTE_NAME[N_ROUTE] = { "SPLIT", "CROSS", "MIX", "LINK", "1>BOTH", "SERIES" };
+static void fs_status(RuCanvas *c, const Finisher *s, int lane)
+{
+    char mid[12] = "";
+    if (lane >= 0) fs_lane_label(s, lane, mid);
+    sk_status(c, FS_ROUTE_NAME[s->route], mid, s->match ? "MATCH" : "", s->match);     /* MATCH : écrit quand il est en service */
+}
+
 #define FS_MAGIC_Y  42
 static void fs_tone_line(RuCanvas *c, int y, const char *name, const char *value, float frac, int here)
 {
@@ -72,7 +81,8 @@ static void fs_tone(RuCanvas *c, const Finisher *s, int ki)
     char head[16], val[16];
     if (bypass) snprintf(head, sizeof head, "BYPASS");
     else snprintf(head, sizeof head, "%c %d/%d", link ? 'L' : 'A' + lane, row + 1, N_TONE_ROWS);
-    fs_top(c, head, row == 0 ? "LANE" : row == 1 ? "PRESET" : row == 2 ? "FAVORITE" : item_def[ring_item[row - 3]].name, "MAGIC");
+    fs_top(c, head, row == 0 ? "LANE" : row == 1 ? "PRESET" : row == 2 ? "FAVORITE" : row == ROW_STORE ? "STORE" : item_def[ring_item[row - ROW_ITEMS]].name,
+           row == ROW_STORE ? "SAVE" : "MAGIC");
 
     int first = row - 1; if (first < 0) first = 0; if (first > N_TONE_ROWS - 3) first = N_TONE_ROWS - 3;
     for (int i = 0; i < 3; i++) {
@@ -85,8 +95,12 @@ static void fs_tone(RuCanvas *c, const Finisher *s, int ki)
         } else if (r == 2) {
             snprintf(val, sizeof val, "%d %s", s->lane_fav[lane] + 1, s->fav_used[s->lane_fav[lane]] ? "OK" : "EMPTY");
             fs_tone_line(c, y, "FAV", val, -1.f, r == row);
+        } else if (r == ROW_STORE) {
+            if (s->age_s < s->saved_until) snprintf(val, sizeof val, "%d SAVED", s->store_idx + 1);
+            else snprintf(val, sizeof val, "TO %d %s", s->store_idx + 1, s->fav_used[s->store_idx] ? "USED" : "EMPTY");
+            fs_tone_line(c, y, "STORE", val, -1.f, r == row);
         } else {
-            const int m = ring_item[r - 3]; const float v = s->ch[lane].internal[m];
+            const int m = ring_item[r - ROW_ITEMS]; const float v = s->ch[lane].internal[m];
             fs_value(val, m, v);
             fs_tone_line(c, y, SHORT[m], val, (v - item_def[m].min) / (item_def[m].max - item_def[m].min), r == row);
         }
@@ -97,7 +111,7 @@ static void fs_tone(RuCanvas *c, const Finisher *s, int ki)
         fs_value(val, M_MAGIC, v);
         fs_tone_line(c, FS_MAGIC_Y, "MAGIC", val, v / 100.f, 0);
     }
-    sk_bottom(c, "ROUTE", "MATCH", 0, s->match);
+    if (FIN_FEET) sk_bottom(c, "ROUTE", "MATCH", 0, s->match); else fs_status(c, s, lane);
 }
 
 /* ----------------------------------------------------------- la page ROUTE --- */
@@ -176,17 +190,21 @@ static void fs_lane(RuCanvas *c, int x, int y, int w, int h, const char *label, 
 
 static void fs_route(RuCanvas *c, const Finisher *s)
 {
-    static const char *const ROUTE[N_ROUTE] = { "SPLIT", "CROSS", "MIX", "LINK", "1>BOTH", "SERIES" };
+    const char *const *ROUTE = FS_ROUTE_NAME;
     static const char *const JACK[4] = { "IN 1", "IN 2", "OUT 1", "OUT 2" };
     const int r = s->route, j = s->jack, bypass = *s->port[P_BYPASS] > 0.5f;
     const int in2_off = r == ROUTE_BOTH || r == ROUTE_SERIES;
     char lvl[24], la[12], lb[12];
     {
-        const float v = s->lvl_db[j];
+        const float v = j >= 0 ? s->lvl_db[j] : 0.f;
         const int t = v < 0.f ? (int)(0.5f - v * 10.f) : (int)(v * 10.f + 0.5f);
         snprintf(lvl, sizeof lvl, "%s%d.%d DB", v < 0.f ? (v < -0.05f ? "-" : "") : (v > 0.05f ? "+" : ""), t / 10, t % 10);
     }
-    fs_top(c, ROUTE[r], JACK[j], lvl);
+    if (FIN_FEET) fs_top(c, ROUTE[r], JACK[j], lvl);
+    else {                                          /* sans pieds : l'arrêt de l'anneau, et ce que l'encodeur 2 y règle */
+        static const char *const STOP[SP_TONE] = { "ROUTE", "IN 1", "IN 2", "OUT 1", "OUT 2", "MATCH" };
+        fs_top(c, STOP[s->sub_pos], s->sub_pos == SP_ROUTING ? ROUTE[r] : s->sub_pos == SP_MATCH ? (s->match ? "ON" : "OFF") : lvl, "");
+    }
     fs_lane_label(s, 0, la); fs_lane_label(s, 1, lb);
 
     fs_jack(c, 0, FS_ROW_A, "IN1", j == 0, fs_meter(s->meter[L_IN1]), 0);
@@ -240,7 +258,7 @@ static void fs_route(RuCanvas *c, const Finisher *s)
         break;
     }
     fs_arrow(c, 100, ya); fs_arrow(c, 100, yb);
-    sk_bottom(c, "TONE", "MATCH", 0, s->match);
+    if (FIN_FEET) sk_bottom(c, "TONE", "MATCH", 0, s->match); else fs_status(c, s, -1);
 }
 
 /* ------------------------------------------------------------- l'onglet --- */
