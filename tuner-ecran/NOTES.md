@@ -27,3 +27,30 @@ Travail dans `/home/claude/tunr` (work = sources B7 pour l'instant, bench = banc
 
 Tout : le son, les encodeurs, les deux écrans (à écrire sur le kit commun, comme EQ10S), l'onglet, l'état,
 les séances au hasard, Makefile/tests, livraison. Même ordre de grandeur que Finisher ou EQ10S.
+
+## Lecture commencée du B17 (24/12/2026, après le Whammy) — rien de recodé
+
+Correspondance des fonctions (la table du descripteur le dit, `fpair.py` se trompait sur `run`) :
+`run` = `f_16a0` (1 076 instructions : il contient maintenant les encodeurs et le nom de la page),
+`instantiate` = `f_2850`, `connect_port` = `f_10a4`, `widget_shown` = `f_1380`, `tuner_run` = `f_3f80`
+(garde d'entrée `f_83f0`), `tuner_view` = `f_8570`, `tuner_is_muted` = `f_8490`, `tuner_note_midi` = `f_84c0`,
+`tuner_set_ui` puis resynchronisation = `f_8254`, `tsc_tick` = `f_12b80`, `tsc_visible` = `f_12b60`,
+écran plein = `f_bd00` (3 616), bandeau = `f_f580` (3 432).
+
+Ce que `run` fait de plus que celui du B7 (lu jusqu'à l'instruction 680 sur 1 076, à vérifier au banc) :
+
+- `TunerCtl` n'a pas changé de forme. `look`, `mode_sel` et `cut` ne sont plus recopiés des ports : `run`
+  tient ses propres valeurs (`look_i`, `mode_i`, `cut_on`) et les donne au cœur.
+- Premier passage : `look_i` et `mode_i` = les ports arrondis, `cut_on` = `cut` > 0,5 ; les valeurs des ports
+  et des trois encodeurs sont mémorisées ; le cran des deux encodeurs tournants part de 1,0.
+- Passages suivants, avant `tuner_run` : `tuner_view` puis `cut_on` = ce que le cœur dit (muet ou non) ;
+  `mode_i` = 0 si AUTO, 1 si six cordes, sinon 2 + la corde visée ; puis, dans cet ordre, un port `look`,
+  `mode` ou `cut` qui a **changé** l'emporte ; `enc_mute` qui change **inverse** `cut_on` ;
+  `enc_look` et `enc_mode` : l'écart depuis la dernière valeur, ignoré au-delà de 0,3 (le port a sauté),
+  le plus petit écart vu sert de cran (plancher 0,0015), n = écart / cran arrondi, de 1 à 4 ;
+  `look_i` avance de n modulo 5, `mode_i` de n modulo 8.
+- `tuner_run` a deux arguments audio de plus : (cœur, [8], [16], [24] ou NULL si non connecté, [32], n,
+  ctl, cents, freq) — l'ordre exact in/out/in2/out2 est à lire dans `connect_port`.
+- Après : `muted`, `note`, le nom de la page (16 ports → `scr + 0x8e0`, `fresh` à 1 quand il change),
+  `pn_show`, puis `tsc_tick` pour l'écran plein (`+0x218`) et le bandeau (`+0xe38`), et l'écran texte
+  coupé tant que l'écran plein est visible (comme au B7).
